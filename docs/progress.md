@@ -44,8 +44,18 @@
 - Email enumeration protection is on (unknown email gives `INVALID_LOGIN_CREDENTIALS`).
 - Email/Password and Google sign-in were already enabled (Dec 20). No page uses the new code yet: the sign-up form is next.
 
+## 2026-12-21: sign-up / sign-in on the homepage
+- The header's "Sign in" and the hero's "Build my profile" open a dialog (`public/js/account-ui.js`, styles at the end of `style.css`).
+  - Sign up: the profile questions come first, drawn as a route with one stop per section, then Google or email/password.
+  - Sign in: email/password or Google, plus "Forgot your password?".
+  - A new Google user without a profile gets "Finish your profile".
+  - Signed in: the header shows the student's first name (opens "Your profile", which includes delete account) and Sign out; the hero button becomes "Edit my profile".
+- After sign-out or account deletion, the form is emptied so the next person on a shared computer sees nothing.
+- Browser tests (`npm run test:ui`, see tests/ui/README.md): 23 checks in the account flow and 5 in the Google flow (using the emulator's pretend Google pop-up) pass, desktop and 390px mobile.
+- Checked: our hosting headers (X-Frame-Options) do not apply to Firebase's `/__/auth/` sign-in pages, so Google sign-in works on the live site.
+
 ## Next
-- Build the sign-up / profile form on top of `auth.js` (fields listed in `PROFILE_FIELDS`), then feed, tracker, calendar (ForgeHacks ends Dec 27).
+- Feed, tracker and calendar screens (the tracker can use `tracker.js`). ForgeHacks ends Dec 27.
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
 - Build the hand-checked set of Texas opportunities. Each needs a lowercase-hyphen id (e.g. `tx-stem-scholarship-2027`) and checklist step ids, which `tracker.js` uses.
 - Check Devpost rules: repo visibility at submission, demo video, what counts as new work.

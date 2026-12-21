@@ -148,8 +148,9 @@ vite.config.ts.timestamp-*
 # Turbo Repo
 .turbo
 
-# Playwright screenshots from design previews
+# Playwright screenshots from design previews and UI tests
 .playwright-mcp/
+tests/ui/screenshots/
 
 # Local secrets for any AI/LLM API keys
 .env.local

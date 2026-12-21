@@ -5,8 +5,8 @@ Our project for [ForgeHacks](https://devpost.com) 2026 (Dec 20–27, "AI for rea
 
 Waypoint helps students find scholarships, competitions, internships and community programs they would otherwise never hear about. It matches opportunities to each student's profile, explains why they qualify, and tracks the steps to every deadline.
 
-> **Status:** the homepage is a design draft (buttons don't work yet; opportunities shown are samples).
-> Behind it is a working Firebase setup: a tested sign-up / sign-in system (Google + email, with a validated student profile) in `public/js/auth.js`, a Firestore database with locked-down security rules, hosting, and automatic rules tests.
+> **Status:** sign-up and sign-in work on the live site (email or Google, with a student profile, edit and delete). The feed, tracker and calendar sections still show samples.
+> Behind it: Firebase Authentication, a Firestore database with locked-down, tested security rules, and automatic tests (unit, rules, end-to-end and browser).
 
 ## Tech
 - HTML / CSS / JavaScript (no build step), Firebase JS SDK 13.5.1
@@ -24,7 +24,7 @@ Open http://localhost:5050. On localhost the site uses the **local emulators**, 
 ```
 firebase deploy --only hosting,firestore
 ```
-Run the tests first: `npm run test:unit`, `npm run test:rules` and `npm run test:auth` (see [tests/rules/README.md](tests/rules/README.md)).
+Run the tests first: `npm run test:unit`, `npm run test:rules`, `npm run test:auth` (see [tests/rules/README.md](tests/rules/README.md)) and `npm run test:ui` (see [tests/ui/README.md](tests/ui/README.md)).
 
 ## Team
 Suhas and Shlok.
