@@ -1,0 +1,10 @@
+{
+  "name": "forgehacks",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "firebase emulators:start",
+    "test:rules": "firebase emulators:exec --only firestore \"npm --prefix tests/rules test\"",
+    "deploy": "firebase deploy --only hosting,firestore"
+  }
+}

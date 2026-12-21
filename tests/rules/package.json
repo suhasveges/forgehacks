@@ -1,0 +1,13 @@
+{
+  "name": "forgehacks-rules-tests",
+  "private": true,
+  "type": "module",
+  "description": "Automatic tests for firestore.rules, run against the Firebase emulator (a fake database on your computer).",
+  "scripts": {
+    "test": "node --test --test-concurrency=1 rules.test.js"
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.5.1"
+  }
+}

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ForgeHacks</title>
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <main>
+    <h1>ForgeHacks</h1>
+    <p class="sub">Setup check. Sign in, then save a test profile to Firestore.</p>
+
+    <section id="signed-out">
+      <button id="google">Continue with Google</button>
+      <form id="email-form">
+        <input id="email" type="email" placeholder="Email" required autocomplete="email">
+        <input id="password" type="password" placeholder="Password (6+ characters)" required minlength="6" autocomplete="current-password">
+        <div class="row">
+          <button type="submit" data-mode="in">Sign in</button>
+          <button type="submit" data-mode="up">Create account</button>
+        </div>
+      </form>
+    </section>
+
+    <section id="signed-in" hidden>
+      <p>Signed in as <strong id="who"></strong></p>
+      <div class="row">
+        <button id="save">Save test profile</button>
+        <button id="out">Sign out</button>
+      </div>
+    </section>
+
+    <p id="status" role="status"></p>
+  </main>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+* { box-sizing: border-box; }
+body { margin: 0; font: 16px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; background: #f6f5f2; color: #1d1d1b; }
+main { max-width: 420px; margin: 12vh auto; padding: 0 20px; }
+h1 { margin: 0 0 4px; font-size: 2rem; }
+.sub { margin: 0 0 24px; color: #5c5b57; }
+form, section { display: grid; gap: 10px; }
+.row { display: flex; gap: 10px; }
+input, button { font: inherit; padding: 10px 12px; border-radius: 8px; border: 1px solid #c9c7c0; }
+button { background: #1d1d1b; color: #fff; border-color: #1d1d1b; cursor: pointer; flex: 1; }
+button:hover { opacity: .9; }
+#status.good { color: #1f6b3a; }
+#status.bad { color: #a3271f; }

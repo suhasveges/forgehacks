@@ -1,0 +1,25 @@
+# ForgeHacks project
+
+Our entry for **ForgeHacks** (Devpost, Dec 20–27, 2026; theme: AI for real problems). Two-person team: Suhas (Mac) and Shlok (Windows).
+The project idea and final name are not decided yet. "forgehacks" is a working name; update this file once we pick.
+
+## Tech and budget
+- Frontend: plain HTML, CSS and JavaScript in `public/` (no build step). Firebase JS SDK loaded from gstatic, version 13.5.1.
+- Backend: Firebase project `forgehacks-2026` (Authentication: Email/Password + Google; Firestore in nam5; Hosting at https://forgehacks-2026.web.app).
+- Free Spark plan only. No Cloud Functions or anything that needs billing. Ask the team before adding any paid service.
+- AI features: any AI API key must NEVER be in `public/` or committed. Put it in `.env.local` (git-ignored). A key in browser code is public to everyone, so calls to paid AI APIs need a server-side piece. Check the provider's age rules (many require 18+).
+
+## Security
+- `firestore.rules` denies everything by default. Add a rule only for what a feature needs, add a test for it in `tests/rules/rules.test.js`, and run the tests (`fail 0`) before every rules deploy.
+- The web config in `public/js/firebase.js` is meant to be public; data is protected by the rules.
+
+## Team workflow
+- Never commit directly to main. `git checkout main` and `git pull`, make a branch, commit, push, open a pull request; the other person reviews and merges.
+- One task per branch, small pull requests.
+- Code must work on Mac and Windows: forward slashes in paths, no OS-only commands in npm scripts.
+
+## How to work with us
+- We are beginners. Explain changes in plain language.
+- Show a short plan before anything bigger than a small change.
+- Build the thinnest working demo first; hackathon judges reward a live, working demo.
+- At the end of a session, update docs/progress.md.
