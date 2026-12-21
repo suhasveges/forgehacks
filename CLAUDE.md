@@ -1,7 +1,9 @@
-# ForgeHacks project
+# Waypoint (ForgeHacks project)
 
 Our entry for **ForgeHacks** (Devpost, Dec 20–27, 2026; theme: AI for real problems). Two-person team: Suhas (Mac) and Shlok (Windows).
-The project idea and final name are not decided yet. "forgehacks" is a working name; update this file once we pick.
+The app is **Waypoint**: an AI-powered opportunity finder that matches students to scholarships, competitions, internships and community programs, explains each match, and tracks deadlines. Starting with hand-checked Texas opportunities. The repo and Firebase project keep the old name `forgehacks`.
+
+Current state: `public/index.html` is a homepage design draft with placeholder buttons and sample (made-up) opportunities. Sign-in helpers are in `public/js/auth.js`, ready but not loaded by any page yet.
 
 ## Tech and budget
 - Frontend: plain HTML, CSS and JavaScript in `public/` (no build step). Firebase JS SDK loaded from gstatic, version 13.5.1.

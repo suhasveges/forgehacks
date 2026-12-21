@@ -46,7 +46,7 @@ Run the site locally:
 ```
 firebase emulators:start
 ```
-Open http://localhost:5050, sign in, click **Save test profile**. You should see "Firestore works". Press Ctrl+C in the terminal to stop.
+Open http://localhost:5050. You should see the Waypoint homepage. Press Ctrl+C in the terminal to stop.
 
 ## Everyday workflow
 ```
