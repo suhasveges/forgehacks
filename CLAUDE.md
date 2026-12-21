@@ -3,7 +3,7 @@
 Our entry for **ForgeHacks** (Devpost, Dec 20–27, 2026; theme: AI for real problems). Two-person team: Suhas (Mac) and Shlok (Windows).
 The app is **Waypoint**: an AI-powered opportunity finder that matches students to scholarships, competitions, internships and community programs, explains each match, and tracks deadlines. Starting with hand-checked Texas opportunities. The repo and Firebase project keep the old name `forgehacks`.
 
-Current state: `public/index.html` is a homepage design draft with placeholder buttons and sample (made-up) opportunities. The sign-up / sign-in system (no UI yet) is in `public/js/auth.js`; the profile questions and their checks are in `public/js/profile-schema.js`, mirrored by `firestore.rules`. Saved opportunities and application progress are in `public/js/tracker.js`. No page loads them yet. On localhost, `firebase.js` uses the emulators.
+Current state: `public/index.html` is the homepage. Sign-up / sign-in works there through a dialog (`public/js/account-ui.js`) that calls `public/js/auth.js`; the profile questions and checks are in `public/js/profile-schema.js`, mirrored by `firestore.rules`. Saved opportunities and application progress are in `public/js/tracker.js` (no UI yet). The feed, tracker and calendar sections show made-up samples. On localhost, `firebase.js` uses the emulators.
 
 ## Tech and budget
 - Frontend: plain HTML, CSS and JavaScript in `public/` (no build step). Firebase JS SDK loaded from gstatic, version 13.5.1.
