@@ -29,7 +29,7 @@
 - Not deployed yet: the new rules go live only after review and `firebase deploy --only firestore:rules`.
 - Local site now uses the emulators: `firebase.js` connects to the Auth and Firestore emulators on localhost (fixes the known issue from the homepage entry).
 - `npm run test:auth`: 9 end-to-end tests of `auth.js` on the emulators pass. They found that some Firebase setups say "wrong password" vs "no such user"; `auth.js` now reports both as `auth/invalid-credential`.
-- To check in the Firebase console: Authentication > Settings > "Email enumeration protection" should be on.
+- Email enumeration protection: confirmed on (see the deploy entry).
 
 ## 2026-12-21: saved opportunities and application tracker (no UI yet)
 - `public/js/tracker.js`: `saveOpportunity`, `setStatus` (saved / in-progress / submitted / accepted / not-selected), `setNote` (private, 500 chars), `setStepDone` (checklist step ids, max 20), `unsaveOpportunity`, `listSaved`, `watchSaved` (live updates for the tracker and calendar).
@@ -37,6 +37,12 @@
 - `firestore.rules`: owner-only, schema-checked, id format checked, server timestamps.
 - `deleteMyAccount` now deletes saved items too (Firestore does not delete sub-collections on its own).
 - Tests: 15 rules tests, 16 end-to-end tests (`npm run test:auth` runs auth + tracker), 7 unit tests, all pass.
+
+## 2026-12-21: deployed sign-up / sign-in and tracker rules
+- After PRs #5 and #6 merged, all tests passed on `main` (unit 7, rules 15, auth + tracker 16), then `firebase deploy --only hosting,firestore:rules`.
+- Live check against the real project with a throwaway account (deleted afterwards): under-13 profile refused, valid profile saved, extra field refused, other users' profiles, guests and other collections refused. `auth.js`, `tracker.js` and `profile-schema.js` are served on the live site.
+- Email enumeration protection is on (unknown email gives `INVALID_LOGIN_CREDENTIALS`).
+- Email/Password and Google sign-in were already enabled (Dec 20). No page uses the new code yet: the sign-up form is next.
 
 ## Next
 - Build the sign-up / profile form on top of `auth.js` (fields listed in `PROFILE_FIELDS`), then feed, tracker, calendar (ForgeHacks ends Dec 27).
