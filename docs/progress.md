@@ -54,6 +54,11 @@
 - Browser tests (`npm run test:ui`, see tests/ui/README.md): 23 checks in the account flow and 5 in the Google flow (using the emulator's pretend Google pop-up) pass, desktop and 390px mobile.
 - Checked: our hosting headers (X-Frame-Options) do not apply to Firebase's `/__/auth/` sign-in pages, so Google sign-in works on the live site.
 
+## 2026-12-21: sign-up / sign-in live
+- After PR #8 merged: unit and browser tests passed on `main`, then `firebase deploy --only hosting` (rules unchanged since the last deploy).
+- Live check in a headless browser on https://forgehacks-2026.web.app (no real accounts created): page loads signed-out, both dialogs open, empty sign-up shows the 7 field errors, no console errors, and the page uses the real Firebase (not the emulators).
+- Not yet tried on the live site: a real Google pop-up and a real email sign-up. Do one by hand with a throwaway account (then delete it from the profile dialog) before the demo.
+
 ## Next
 - Feed, tracker and calendar screens (the tracker can use `tracker.js`). ForgeHacks ends Dec 27.
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
