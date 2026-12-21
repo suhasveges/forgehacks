@@ -1,13 +1,63 @@
 rules_version = '2';
 
-// Starter rules: locked down by default.
-// Each signed-in user can read and write only their own profile at users/{their uid}.
+// Locked down by default. Each signed-in user can read, create, update and delete only
+// their own profile at users/{their uid}, and every write must match the profile schema
+// in public/js/profile-schema.js (keep the two in sync; tests/unit checks the lists).
 // Everything else is denied until we add a rule for it on purpose.
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /users/{userId} {
-      allow read, write: if request.auth != null && request.auth.uid == userId;
+
+    function isOwner(userId) {
+      return request.auth != null && request.auth.uid == userId;
     }
+
+    function optionalText(data, key, max) {
+      return !(key in data) || (data[key] is string && data[key].size() >= 1 && data[key].size() <= max);
+    }
+
+    // Field allowlist, types and limits. Same rules as validateProfile() in profile-schema.js.
+    function validProfile(data) {
+      let year = request.time.year();
+      return data.keys().hasAll(['displayName', 'birthYear', 'gradYear', 'state',
+                                 'opportunityTypes', 'interests', 'schemaVersion',
+                                 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['displayName', 'birthYear', 'gradYear', 'state', 'county',
+                                'school', 'opportunityTypes', 'interests', 'goals', 'gpa',
+                                'firstGen', 'schemaVersion', 'createdAt', 'updatedAt'])
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
+        // Under-13s are refused (COPPA). Birth year only, so a student turning 13 this year can join.
+        && data.birthYear is int && data.birthYear <= year - 13 && data.birthYear >= year - 100
+        && data.gradYear is int && data.gradYear >= year - 10 && data.gradYear <= year + 8
+        && data.state is string && data.state.matches('^[A-Z]{2}$')
+        && optionalText(data, 'county', 40)
+        && optionalText(data, 'school', 100)
+        && optionalText(data, 'goals', 300)
+        && data.opportunityTypes is list && data.opportunityTypes.size() >= 1
+        && data.opportunityTypes.toSet().size() == data.opportunityTypes.size()
+        && data.opportunityTypes.toSet().hasOnly(['scholarship', 'competition', 'internship', 'community'])
+        && data.interests is list && data.interests.size() >= 1 && data.interests.size() <= 10
+        && data.interests.toSet().size() == data.interests.size()
+        && data.interests.toSet().hasOnly([
+             'ai', 'coding', 'robotics', 'engineering', 'math', 'science', 'medicine', 'environment',
+             'business', 'entrepreneurship', 'finance', 'law', 'debate', 'writing', 'journalism',
+             'history', 'languages', 'art', 'design', 'music', 'theater', 'film',
+             'community-service', 'leadership', 'sports', 'agriculture'])
+        && (!('gpa' in data) || (data.gpa is number && data.gpa >= 0 && data.gpa <= 4))
+        && (!('firstGen' in data) || data.firstGen is bool)
+        && data.schemaVersion == 1
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId)
+        && validProfile(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

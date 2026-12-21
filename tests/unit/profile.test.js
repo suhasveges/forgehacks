@@ -1,0 +1,71 @@
+// Tests for public/js/profile-schema.js (no emulator needed).
+// Run from the ForgeHacks folder:  npm run test:unit
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import {
+  validateProfile, checkCredentials, INTERESTS, OPPORTUNITY_TYPES, PROFILE_FIELDS,
+} from '../../public/js/profile-schema.js';
+
+const NOW = new Date('2026-12-21T12:00:00');
+const good = () => ({
+  displayName: '  Alice   Doe ',
+  birthYear: '2010',
+  gradYear: 2028,
+  state: 'tx',
+  opportunityTypes: ['scholarship'],
+  interests: ['robotics', 'ai', 'robotics'],
+  county: '',
+  gpa: '3.5',
+});
+
+test('a good profile is accepted and cleaned up', () => {
+  const r = validateProfile(good(), NOW);
+  assert.equal(r.ok, true, JSON.stringify(r.errors));
+  assert.deepEqual(r.value, {
+    displayName: 'Alice Doe', birthYear: 2010, gradYear: 2028, state: 'TX',
+    opportunityTypes: ['scholarship'], interests: ['robotics', 'ai'], gpa: 3.5,
+  });
+});
+
+test('an empty profile reports every required field', () => {
+  const r = validateProfile({}, NOW);
+  assert.equal(r.ok, false);
+  for (const f of PROFILE_FIELDS.filter((f) => f.required)) assert.ok(r.errors[f.key], f.key);
+});
+
+test('under-13s are refused; turning 13 this year is allowed', () => {
+  assert.match(validateProfile({ ...good(), birthYear: 2014 }, NOW).errors.birthYear, /at least 13/);
+  assert.equal(validateProfile({ ...good(), birthYear: 2013 }, NOW).ok, true);
+});
+
+test('bad values are refused with a message', () => {
+  const cases = {
+    displayName: 'x'.repeat(61), gradYear: 2040, state: 'ZZ', opportunityTypes: ['jobs'],
+    interests: [], gpa: 4.5, firstGen: 'yes', goals: 'x'.repeat(301),
+  };
+  for (const [key, val] of Object.entries(cases)) {
+    const r = validateProfile({ ...good(), [key]: val }, NOW);
+    assert.ok(r.errors[key], `${key}=${JSON.stringify(val)} should fail`);
+  }
+});
+
+test('unknown fields are refused', () => {
+  assert.ok(validateProfile({ ...good(), isAdmin: true }, NOW).errors.isAdmin);
+});
+
+test('credentials check', () => {
+  assert.deepEqual(checkCredentials('a@b.co', 'longenough'), []);
+  assert.equal(checkCredentials('nope', 'short').length, 2);
+});
+
+test('firestore.rules uses the same lists as profile-schema.js', () => {
+  const rules = readFileSync(new URL('../../firestore.rules', import.meta.url), 'utf8');
+  const listAfter = (marker) => {
+    const start = rules.indexOf(marker);
+    const body = rules.slice(rules.indexOf('[', start) + 1, rules.indexOf(']', start));
+    return [...body.matchAll(/'([^']+)'/g)].map((m) => m[1]);
+  };
+  assert.deepEqual(listAfter('data.interests.toSet().hasOnly('), INTERESTS);
+  assert.deepEqual(listAfter('data.opportunityTypes.toSet().hasOnly('), OPPORTUNITY_TYPES);
+});
