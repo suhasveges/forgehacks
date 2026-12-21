@@ -4,7 +4,7 @@
   "type": "module",
   "description": "Browser tests for the sign-up / sign-in dialog, run against the Firebase emulators.",
   "scripts": {
-    "test": "node account-flow.test.mjs && node google-flow.test.mjs"
+    "test": "node app-home.test.mjs && node account-flow.test.mjs && node google-flow.test.mjs"
   },
   "devDependencies": {
     "playwright": "1.66.1"

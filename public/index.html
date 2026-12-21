@@ -12,8 +12,9 @@
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body data-auth="loading">
-  <!-- Homepage draft. Sign-in, sign-up and the profile form work (js/account-ui.js);
-       the feed, tracker and calendar sections are still samples. -->
+  <!-- Signed out: a description of Waypoint (main.about). Only Sign in / Sign up work there.
+       Signed in: the app (main.app, filled by js/app-home.js). Sign-in, sign-up and the
+       profile form are in js/account-ui.js. Opportunities are still samples. -->
 
   <!-- Map symbols, one per kind of opportunity. Used with <use href="#sym-..."> -->
   <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
@@ -30,11 +31,11 @@
       <svg class="wordmark-icon" aria-hidden="true"><use href="#sym-logo"/></svg>
       Waypoint
     </a>
-    <nav class="site-nav" aria-label="Main">
-      <a href="#">Feed</a>
-      <a href="#">Tracker</a>
-      <a href="#">Calendar</a>
-      <a href="#">Saved</a>
+    <!-- App tabs, only once signed in (js/app-home.js) -->
+    <nav class="site-nav" aria-label="Main" data-show="signed-in">
+      <button type="button" class="tab" data-tab="matches" aria-current="page">Matches</button>
+      <button type="button" class="tab" data-tab="tracker">Tracker <span class="tab-count" data-saved-count hidden></span></button>
+      <button type="button" class="tab" data-tab="calendar">Calendar</button>
     </nav>
     <div class="account-slot">
       <!-- js/account-ui.js sets body[data-visitor]: "new" until this browser has signed in once, then "returning" -->
@@ -48,16 +49,16 @@
     </div>
   </header>
 
-  <main>
+  <!-- Signed out: what Waypoint is. Everything here is a picture of the app; nothing in it is clickable. -->
+  <main class="about" data-show="signed-out">
     <section class="hero" aria-labelledby="hero-title">
 
       <div class="hero-text">
         <h1 id="hero-title">Find the opportunities no one told you about.</h1>
         <p class="lede">Waypoint searches hundreds of scholarship, competition, internship and program sites, shows you the ones you qualify for, and plans the steps to each deadline.</p>
         <div class="actions">
-          <button type="button" class="button button-primary" data-open="signup" data-show="signed-out">Sign up free</button>
-          <button type="button" class="button button-primary" data-open="edit" data-show="signed-in">Edit my profile</button>
-          <button type="button" class="button button-quiet">See a sample match</button>
+          <button type="button" class="button button-primary" data-open="signup">Sign up free</button>
+          <button type="button" class="button button-quiet" data-open="signin" data-visitor-only="returning">Sign in</button>
         </div>
         <p class="fine">For middle and high school students, 13 and older. Starting with opportunities in Texas.</p>
       </div>
@@ -207,9 +208,10 @@
 
         <p class="match-source">Found on 3 sites, shown once. Source checked by the Waypoint team.</p>
 
-        <div class="actions">
-          <button type="button" class="button button-primary">Save opportunity</button>
-          <button type="button" class="button button-quiet">Add my GPA</button>
+        <!-- A picture of the buttons, not real ones: they work once you sign in. -->
+        <div class="actions" aria-hidden="true">
+          <span class="button button-primary is-static">Save opportunity</span>
+          <span class="button button-quiet is-static">Add my GPA</span>
         </div>
       </article>
     </section>
@@ -300,11 +302,69 @@
         </div>
       </div>
     </section>
+
+    <section class="cta-section" aria-labelledby="cta-title">
+      <h2 id="cta-title" class="section-title">Your route starts with a two-minute profile.</h2>
+      <p class="section-lede">Free for students 13 and older.</p>
+      <div class="actions">
+        <button type="button" class="button button-primary" data-open="signup">Build my profile</button>
+        <button type="button" class="button button-quiet" data-open="signin">I have an account</button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Signed in: the app. js/app-home.js draws it from the student's profile. -->
+  <main class="app" id="app" data-show="signed-in" aria-labelledby="app-greeting">
+    <p class="draft-note"><strong>Draft.</strong> These are sample opportunities, and what you save is kept only until you reload the page. Real Texas listings are coming soon.</p>
+
+    <section class="app-top">
+      <div>
+        <h1 id="app-greeting" class="app-greeting">Welcome</h1>
+        <p class="app-summary" data-summary></p>
+      </div>
+      <button type="button" class="button button-quiet button-small" data-open="edit">Edit profile</button>
+    </section>
+
+    <ul class="app-stats" data-stats aria-label="Your numbers"></ul>
+
+    <section class="app-panel" data-panel="matches" aria-labelledby="matches-title">
+      <div class="panel-head">
+        <h2 id="matches-title" class="panel-title">Your matches</h2>
+        <div class="filters" role="group" aria-label="Show" data-filters></div>
+      </div>
+      <p class="panel-note" data-match-note></p>
+      <ol class="match-list" data-match-list></ol>
+    </section>
+
+    <section class="app-panel" data-panel="tracker" aria-labelledby="tracker-title" hidden>
+      <div class="panel-head">
+        <h2 id="tracker-title" class="panel-title">Tracker</h2>
+      </div>
+      <div class="board" data-board></div>
+    </section>
+
+    <section class="app-panel" data-panel="calendar" aria-labelledby="calendar-title" hidden>
+      <div class="panel-head">
+        <h2 id="calendar-title" class="panel-title">Calendar</h2>
+        <div class="month-nav">
+          <button type="button" class="icon-button" data-month="-1" aria-label="Previous month">&#8249;</button>
+          <p class="month-name" data-month-name aria-live="polite"></p>
+          <button type="button" class="icon-button" data-month="1" aria-label="Next month">&#8250;</button>
+        </div>
+      </div>
+      <div class="month-layout">
+        <div class="month-grid" data-month-grid></div>
+        <div>
+          <h3 class="list-title">Deadlines this month</h3>
+          <ul class="due-list" data-due-list></ul>
+        </div>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
     <p><strong>Waypoint</strong> is a ForgeHacks 2026 project by Suhas and Shlok.</p>
-    <p>This is a work in progress: accounts and profiles work; the opportunities shown are samples.</p>
+    <p>Work in progress: accounts and profiles are real; the opportunities are samples.</p>
   </footer>
 
   <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-title">
@@ -489,5 +549,6 @@
   </dialog>
 
   <script type="module" src="js/account-ui.js"></script>
+  <script type="module" src="js/app-home.js"></script>
 </body>
 </html>

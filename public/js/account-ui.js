@@ -324,6 +324,12 @@ function show(view, { text, fine } = {}) {
 async function refreshProfile() {
   profile = currentUser ? await account.loadProfile().catch(() => null) : null;
   renderHeader();
+  announceAccount();
+}
+
+// Tells the signed-in app (js/app-home.js) who is signed in and their latest profile.
+function announceAccount() {
+  document.dispatchEvent(new CustomEvent('waypoint:account', { detail: { user: currentUser, profile } }));
 }
 
 function renderHeader() {
@@ -512,4 +518,5 @@ account.onUserChanged(async (user) => {
   if (signedOut) resetProfileForm();
   renderHeader();
   if (user) await refreshProfile();
+  else announceAccount();
 });
