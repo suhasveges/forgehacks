@@ -1,39 +1,231 @@
-// Sign-in and profile helpers for Waypoint.
-// No page loads this file yet: the homepage is a design draft. When we add
-// sign-in back, import what you need, for example:
-//   import { signInWithGoogle, onUserChanged } from './js/auth.js';
-// Firestore rules allow each signed-in user to read and write only
-// users/{their uid}, which is what saveProfile and loadProfile use.
+// Sign-up, sign-in and profile functions for Waypoint. No UI yet: a page imports these.
+//
+//   import { signUpWithEmail, signInWithGoogle, completeProfile } from './js/auth.js';
+//
+// Flows:
+//   Email sign-up:  signUpWithEmail({ email, password, profile })  -> account + profile in one step
+//   Google sign-in: signInWithGoogle() -> { user, needsProfile }; if needsProfile, show the
+//                   profile form and call completeProfile(profile)
+//   Email sign-in:  signInWithEmail(email, password) -> { user, needsProfile }
+//
+// Every function returns a promise. On failure it throws a WaypointError whose .message is
+// safe to show the student and whose .fieldErrors (if any) says which form field is wrong.
+// The fields asked for, and why, are in profile-schema.js. Firestore rules check them again
+// on the server, so a modified browser cannot save bad or extra data.
 import { auth, db } from './firebase.js';
 import {
   GoogleAuthProvider, signInWithPopup, signInWithEmailAndPassword,
-  createUserWithEmailAndPassword, onAuthStateChanged, signOut,
+  createUserWithEmailAndPassword, onAuthStateChanged, signOut, sendEmailVerification,
+  sendPasswordResetEmail, updateProfile, deleteUser,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
-import { doc, setDoc, getDoc, serverTimestamp } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import {
+  doc, setDoc, getDoc, deleteDoc, serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
+import { validateProfile, checkCredentials, SCHEMA_VERSION } from './profile-schema.js';
 
-// Each function returns a promise; catch it to show the error message.
-export const signInWithGoogle = () => signInWithPopup(auth, new GoogleAuthProvider());
-export const signInWithEmail = (email, password) => signInWithEmailAndPassword(auth, email, password);
-export const createAccount = (email, password) => createUserWithEmailAndPassword(auth, email, password);
-export const signOutUser = () => signOut(auth);
+export class WaypointError extends Error {
+  constructor(message, { code = 'waypoint/error', fieldErrors = null, cause } = {}) {
+    super(message, { cause });
+    this.name = 'WaypointError';
+    this.code = code;
+    this.fieldErrors = fieldErrors;
+  }
+}
+
+// Plain-language messages for the Firebase errors a student can actually hit.
+const MESSAGES = {
+  'auth/email-already-in-use': 'An account with this email already exists. Sign in instead.',
+  'auth/invalid-email': 'That email address does not look right.',
+  'auth/weak-password': 'Choose a stronger password (at least 8 characters).',
+  'auth/invalid-credential': 'Email or password is incorrect.',
+  'auth/wrong-password': 'Email or password is incorrect.',
+  'auth/user-not-found': 'Email or password is incorrect.',
+  'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
+  'auth/network-request-failed': 'No connection. Check your internet and try again.',
+  'auth/popup-closed-by-user': 'The Google window was closed before sign-in finished.',
+  'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site.',
+  'auth/account-exists-with-different-credential': 'This email already uses a different sign-in method.',
+  'auth/requires-recent-login': 'For your security, sign in again and then retry.',
+  'permission-denied': 'That change was not allowed. Check your answers and try again.',
+};
+
+function toWaypointError(err) {
+  if (err instanceof WaypointError) return err;
+  const code = err?.code || 'waypoint/unknown';
+  return new WaypointError(MESSAGES[code] || 'Something went wrong. Try again.', { code, cause: err });
+}
+
+function requireUser() {
+  const user = auth.currentUser;
+  if (!user) throw new WaypointError('Sign in first.', { code: 'waypoint/signed-out' });
+  return user;
+}
+
+const profileRef = (uid) => doc(db, 'users', uid);
+
+function checkedProfile(profile) {
+  const result = validateProfile(profile);
+  if (!result.ok) {
+    throw new WaypointError('Some answers need fixing.', { code: 'waypoint/invalid-profile', fieldErrors: result.errors });
+  }
+  return result.value;
+}
+
+async function hasProfile(uid) {
+  return (await getDoc(profileRef(uid))).exists();
+}
+
+// ---- Sign up and sign in ----
+
+// Creates an email account and saves the profile. Everything is checked BEFORE the account is
+// created, so a typo in the form never leaves a half-made account behind.
+// Returns { user, profileSaved }. If profileSaved is false the account exists but the profile
+// write failed (e.g. network); show the form again and call completeProfile.
+export async function signUpWithEmail({ email, password, profile }) {
+  const credentialErrors = checkCredentials(email, password);
+  const profileResult = validateProfile(profile);
+  if (credentialErrors.length || !profileResult.ok) {
+    const fieldErrors = { ...profileResult.errors };
+    if (credentialErrors.length) fieldErrors.credentials = credentialErrors.join(' ');
+    throw new WaypointError('Some answers need fixing.', { code: 'waypoint/invalid-profile', fieldErrors });
+  }
+
+  let user;
+  try {
+    ({ user } = await createUserWithEmailAndPassword(auth, email.trim(), password));
+  } catch (err) {
+    throw toWaypointError(err);
+  }
+
+  // Name on the Auth account too, so emails from Firebase can greet them. Not critical.
+  updateProfile(user, { displayName: profileResult.value.displayName }).catch(() => {});
+  // Verification email: we don't block sign-up on it, but the app can check user.emailVerified.
+  sendEmailVerification(user).catch(() => {});
+
+  try {
+    await writeNewProfile(user.uid, profileResult.value);
+    return { user, profileSaved: true };
+  } catch (err) {
+    console.error('Profile save failed after sign-up', err);
+    return { user, profileSaved: false };
+  }
+}
+
+export async function signInWithEmail(email, password) {
+  try {
+    const { user } = await signInWithEmailAndPassword(auth, String(email).trim(), password);
+    return { user, needsProfile: !(await hasProfile(user.uid)) };
+  } catch (err) {
+    throw toWaypointError(err);
+  }
+}
+
+// Google gives us a verified email and a name. New Google users still need the profile form.
+export async function signInWithGoogle() {
+  try {
+    const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
+    return { user, needsProfile: !(await hasProfile(user.uid)) };
+  } catch (err) {
+    throw toWaypointError(err);
+  }
+}
+
+export async function signOutUser() {
+  await signOut(auth);
+}
 
 // Calls callback(user) now and whenever someone signs in or out; user is null when signed out.
 export const onUserChanged = (callback) => onAuthStateChanged(auth, callback);
 
-function profileRef() {
-  const user = auth.currentUser;
-  if (!user) throw new Error('Sign in before reading or saving a profile.');
-  return doc(db, 'users', user.uid);
+// Always reports success, even for unknown emails, so nobody can test which emails have accounts.
+export async function resetPassword(email) {
+  try {
+    await sendPasswordResetEmail(auth, String(email).trim());
+  } catch (err) {
+    if (['auth/invalid-email', 'auth/too-many-requests', 'auth/network-request-failed'].includes(err?.code)) {
+      throw toWaypointError(err);
+    }
+  }
+  return 'If that email has an account, a reset link is on its way.';
 }
 
-// Saves fields (for example { grade: 10, interests: ['robotics'] }) into the
-// signed-in user's profile, keeping fields it does not mention.
-export async function saveProfile(fields) {
-  await setDoc(profileRef(), { ...fields, updatedAt: serverTimestamp() }, { merge: true });
+export async function resendVerificationEmail() {
+  try {
+    await sendEmailVerification(requireUser());
+  } catch (err) {
+    throw toWaypointError(err);
+  }
+}
+
+// ---- Profile ----
+
+async function writeNewProfile(uid, value) {
+  await setDoc(profileRef(uid), {
+    ...value,
+    schemaVersion: SCHEMA_VERSION,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  });
+}
+
+// Saves the profile for a signed-in user who does not have one yet (Google sign-up, or an
+// email sign-up whose profile save failed). If a profile exists, it is updated instead.
+export async function completeProfile(profile) {
+  const user = requireUser();
+  const value = checkedProfile(profile);
+  try {
+    if (await hasProfile(user.uid)) return await updateMyProfile(profile);
+    await writeNewProfile(user.uid, value);
+  } catch (err) {
+    throw toWaypointError(err);
+  }
 }
 
 // Returns the signed-in user's profile, or null if they have not saved one.
 export async function loadProfile() {
-  const snap = await getDoc(profileRef());
-  return snap.exists() ? snap.data() : null;
+  const user = requireUser();
+  try {
+    const snap = await getDoc(profileRef(user.uid));
+    return snap.exists() ? snap.data() : null;
+  } catch (err) {
+    throw toWaypointError(err);
+  }
+}
+
+// Changes some answers, e.g. updateMyProfile({ interests: ['robotics', 'ai'] }).
+// The whole profile is re-checked and rewritten, so an optional field set to '' or null is removed.
+export async function updateMyProfile(changes) {
+  const user = requireUser();
+  try {
+    const snap = await getDoc(profileRef(user.uid));
+    if (!snap.exists()) throw new WaypointError('Finish your profile first.', { code: 'waypoint/no-profile' });
+    const { schemaVersion, createdAt, updatedAt, ...current } = snap.data();
+    const value = checkedProfile({ ...current, ...changes });
+    await setDoc(profileRef(user.uid), {
+      ...value,
+      schemaVersion: SCHEMA_VERSION,
+      createdAt,
+      updatedAt: serverTimestamp(),
+    });
+  } catch (err) {
+    throw toWaypointError(err);
+  }
+}
+
+// Deletes the profile and the account (students can leave and take their data with them).
+// Firebase requires a recent sign-in; if it was too long ago this throws
+// code 'auth/requires-recent-login' and the page should ask them to sign in again.
+export async function deleteMyAccount() {
+  const user = requireUser();
+  // Check first, so we never delete the profile and then fail to delete the account.
+  const lastSignIn = Date.parse(user.metadata?.lastSignInTime || '');
+  if (!(Date.now() - lastSignIn < 5 * 60 * 1000)) {
+    throw new WaypointError(MESSAGES['auth/requires-recent-login'], { code: 'auth/requires-recent-login' });
+  }
+  try {
+    await deleteDoc(profileRef(user.uid));
+    await deleteUser(user);
+  } catch (err) {
+    throw toWaypointError(err);
+  }
 }

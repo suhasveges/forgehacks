@@ -20,7 +20,16 @@
 - Added the Impeccable and Playwright CLI skills for Claude Code. The Impeccable scan of the homepage is clean.
 - Known issue: the local site (emulators) still talks to the real Firebase project for sign-in and data; `firebase.js` does not connect to the emulators yet.
 
+## 2026-12-21: sign-up / sign-in system (no UI yet)
+- `public/js/profile-schema.js`: the profile questions, why each is needed, and `validateProfile()`. Required: name, birth year, graduation year, state, opportunity types, interests. Optional: county, school, goals, unweighted GPA, first-gen. Deliberately not stored: email in the profile (Auth has it), exact birth date, address/ZIP, phone, income, race, citizenship.
+- `public/js/auth.js`: `signUpWithEmail` (checks everything before creating the account, sends a verification email), `signInWithEmail`, `signInWithGoogle` (both return `needsProfile`), `completeProfile`, `loadProfile`, `updateMyProfile`, `resetPassword` (does not reveal which emails exist), `resendVerificationEmail`, `deleteMyAccount`, `signOutUser`, `onUserChanged`. Errors come back as `WaypointError` with a student-friendly message and per-field errors.
+- `firestore.rules`: profiles must match the schema (field allowlist, types, limits, under-13s refused, server timestamps, `createdAt` cannot change). Owners can delete their profile.
+- Tests: 11 rules tests (emulator) and 7 schema tests (`npm run test:unit`) pass. Checked that breaking the age rule makes the tests fail.
+- Gotcha: on Suhas's Mac, port 8080 (Firestore emulator) can be taken by another local app; the rules test now reads `FIRESTORE_EMULATOR_HOST`.
+- Not deployed yet: the new rules go live only after review and `firebase deploy --only firestore:rules`.
+
 ## Next
-- Turn the homepage draft into real pages: profile form, feed, tracker, calendar (ForgeHacks ends Dec 27).
+- Build the sign-up / profile form on top of `auth.js` (fields listed in `PROFILE_FIELDS`), then feed, tracker, calendar (ForgeHacks ends Dec 27).
+- Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
 - Build the hand-checked set of Texas opportunities.
 - Check Devpost rules: repo visibility at submission, demo video, what counts as new work.

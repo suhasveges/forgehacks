@@ -4,6 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "firebase emulators:start",
+    "test:unit": "node --test tests/unit/profile.test.js",
     "test:rules": "firebase emulators:exec --only firestore \"npm --prefix tests/rules test\"",
     "deploy": "firebase deploy --only hosting,firestore"
   }

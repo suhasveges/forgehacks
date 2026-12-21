@@ -1,19 +1,22 @@
 // Automatic tests for firestore.rules, run on the Firebase emulator (a fake, empty database
-// on your computer). Nothing here touches the real ForgeHacks database.
+// on your computer). Nothing here touches the real Waypoint database.
 // Run from the ForgeHacks folder: see tests/rules/README.md.
 import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc } from 'firebase/firestore';
+import { doc, getDoc, setDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 const RULES = readFileSync(fileURLToPath(new URL('../../firestore.rules', import.meta.url)), 'utf8');
 let env;
 
+// `firebase emulators:exec` sets FIRESTORE_EMULATOR_HOST (e.g. 127.0.0.1:8080); use it if present.
+const [HOST, PORT] = (process.env.FIRESTORE_EMULATOR_HOST || '127.0.0.1:8080').split(':');
+
 before(async () => {
   env = await initializeTestEnvironment({
     projectId: 'demo-forgehacks',
-    firestore: { rules: RULES, host: '127.0.0.1', port: 8080 },
+    firestore: { rules: RULES, host: HOST, port: Number(PORT) },
   });
 });
 after(async () => { await env.cleanup(); });
@@ -21,21 +24,105 @@ beforeEach(async () => { await env.clearFirestore(); });
 
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
+const YEAR = new Date().getUTCFullYear();
 
-test('a user can write and read their own profile', async () => {
-  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), { name: 'Alice' }));
-  await assertSucceeds(getDoc(doc(as('alice'), 'users/alice')));
+// A complete, valid new profile, exactly as auth.js writes it.
+const profile = (overrides = {}) => ({
+  displayName: 'Alice Doe',
+  birthYear: YEAR - 16,
+  gradYear: YEAR + 2,
+  state: 'TX',
+  county: 'Travis',
+  opportunityTypes: ['scholarship', 'competition'],
+  interests: ['robotics', 'ai'],
+  goals: 'Study computer engineering.',
+  gpa: 3.8,
+  firstGen: true,
+  schemaVersion: 1,
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
+  ...overrides,
 });
 
-test("a user cannot read or write someone else's profile", async () => {
-  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/bob'), { name: 'Bob' }));
+// Saves a profile with rules off, as an existing document to test updates against.
+const seed = (uid, data = {}) => env.withSecurityRulesDisabled((c) =>
+  setDoc(doc(c.firestore(), `users/${uid}`), profile({ createdAt: Timestamp.fromMillis(0), updatedAt: Timestamp.fromMillis(0), ...data })));
+
+test('a user can create, read and delete their own profile', async () => {
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), profile()));
+  await assertSucceeds(getDoc(doc(as('alice'), 'users/alice')));
+  await assertSucceeds(deleteDoc(doc(as('alice'), 'users/alice')));
+});
+
+test('only the required fields are enough', async () => {
+  const minimal = profile();
+  for (const k of ['county', 'goals', 'gpa', 'firstGen']) delete minimal[k];
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), minimal));
+});
+
+test("a user cannot read, write or delete someone else's profile", async () => {
+  await seed('bob');
   await assertFails(getDoc(doc(as('alice'), 'users/bob')));
-  await assertFails(setDoc(doc(as('alice'), 'users/bob'), { name: 'hacked' }));
+  await assertFails(setDoc(doc(as('alice'), 'users/bob'), profile()));
+  await assertFails(deleteDoc(doc(as('alice'), 'users/bob')));
 });
 
 test('signed-out visitors cannot read or write profiles', async () => {
   await assertFails(getDoc(doc(guest(), 'users/alice')));
-  await assertFails(setDoc(doc(guest(), 'users/alice'), { name: 'x' }));
+  await assertFails(setDoc(doc(guest(), 'users/alice'), profile()));
+});
+
+test('under-13s are refused', async () => {
+  await assertFails(setDoc(doc(as('kid'), 'users/kid'), profile({ birthYear: YEAR - 12 })));
+  await assertSucceeds(setDoc(doc(as('teen'), 'users/teen'), profile({ birthYear: YEAR - 13 })));
+});
+
+test('missing required fields are refused', async () => {
+  for (const key of ['displayName', 'birthYear', 'gradYear', 'state', 'opportunityTypes', 'interests']) {
+    const p = profile();
+    delete p[key];
+    await assertFails(setDoc(doc(as('alice'), 'users/alice'), p));
+  }
+});
+
+test('extra fields are refused (no sneaking in data the app did not ask for)', async () => {
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ isAdmin: true })));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ phone: '5125550100' })));
+});
+
+test('wrong types and out-of-range values are refused', async () => {
+  const bad = [
+    { displayName: '' },
+    { displayName: 'x'.repeat(61) },
+    { birthYear: '2009' },
+    { gradYear: YEAR + 20 },
+    { state: 'Texas' },
+    { opportunityTypes: [] },
+    { opportunityTypes: ['jobs'] },
+    { interests: ['robotics', 'robotics'] },
+    { interests: ['hacking'] },
+    { interests: ['ai', 'coding', 'robotics', 'engineering', 'math', 'science', 'medicine', 'environment', 'business', 'finance', 'law'] },
+    { goals: 'x'.repeat(301) },
+    { gpa: 5 },
+    { firstGen: 'yes' },
+    { schemaVersion: 2 },
+  ];
+  for (const override of bad) {
+    await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile(override)), JSON.stringify(override));
+  }
+});
+
+test('timestamps must come from the server', async () => {
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ createdAt: Timestamp.fromMillis(0) })));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ updatedAt: Timestamp.fromMillis(0) })));
+});
+
+test('updates keep createdAt and must still be valid', async () => {
+  await seed('alice');
+  const keep = { createdAt: Timestamp.fromMillis(0) };
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), profile({ ...keep, interests: ['music'] })));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ createdAt: serverTimestamp() })));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ ...keep, birthYear: YEAR - 5 })));
 });
 
 test('every other collection is denied by default', async () => {

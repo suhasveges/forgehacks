@@ -18,3 +18,12 @@ Windows (PowerShell or Command Prompt):
 npx firebase-tools emulators:exec --only firestore --project demo-forgehacks "npm --prefix tests/rules test"
 ```
 `demo-forgehacks` is a pretend project ID: the emulator runs only locally with it, so nothing can reach the real project.
+
+**"Port 8080 is not open / port taken"?** Another app on your computer is using port 8080. Find it with `lsof -nP -iTCP:8080 -sTCP:LISTEN` (Mac) or `netstat -ano | findstr :8080` (Windows) and close it, then run the tests again.
+
+## Profile schema tests (no emulator, no Java)
+`public/js/profile-schema.js` (the sign-up questions and their checks) has its own quick tests:
+```
+npm run test:unit
+```
+One of them checks that the interest and opportunity-type lists in `firestore.rules` match the ones in `profile-schema.js`, so the browser and the server never disagree.
