@@ -59,8 +59,18 @@
 - Live check in a headless browser on https://forgehacks-2026.web.app (no real accounts created): page loads signed-out, both dialogs open, empty sign-up shows the 7 field errors, no console errors, and the page uses the real Firebase (not the emulators).
 - Not yet tried on the live site: a real Google pop-up and a real email sign-up. Do one by hand with a throwaway account (then delete it from the profile dialog) before the demo.
 
+## 2026-12-21: simpler sign-up for middle and high schoolers
+- Header: a first-time visitor sees **Sign up** (with a smaller "Sign in" next to it); once someone has signed in on that browser it shows **Sign in**. Only a "has signed in here before" flag is kept in the browser (`localStorage`), no personal data. Deleting the account clears it. The hero button is now "Sign up free".
+- Sign-up is 3 short steps with a progress bar instead of one long form: (1) Google, or email + password, (2) name, birth year, grade, state, county, (3) kinds of opportunities and interests. A Google sign-up goes straight to steps 2 and 3. If the email is already taken, the form jumps back to step 1 and shows the message under Email.
+- Students pick their **grade (6th to 12th)** instead of a graduation year; the page converts it (`gradYearForGrade` in `profile-schema.js`, school year rolls over in August). Stored data and `firestore.rules` are unchanged. States show full names.
+- School, goals, GPA and first-gen moved out of sign-up into "Your profile" (edit), under "More details (optional)".
+- Look: one height for every text box, dropdown and button (`--control-h`), field borders dark enough to see (3.2:1), custom dropdown arrow, Show/Hide on passwords, a narrow dialog for signing in and a wider one only for editing, Back / Continue stay on screen on long steps.
+- Tests: unit 8, rules 15, auth + tracker 16, browser 46 checks (account flow + Google), all pass. A deliberate break of the returning-visitor logic made the browser test fail, so the check is real.
+- Still 13+ only: under-13 needs parent consent (COPPA), which we don't support, so 6th and 7th graders under 13 can't sign up yet.
+
 ## Next
 - Feed, tracker and calendar screens (the tracker can use `tracker.js`). ForgeHacks ends Dec 27.
+- Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
 - Build the hand-checked set of Texas opportunities. Each needs a lowercase-hyphen id (e.g. `tx-stem-scholarship-2027`) and checklist step ids, which `tracker.js` uses.
 - Check Devpost rules: repo visibility at submission, demo video, what counts as new work.

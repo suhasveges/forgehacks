@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   validateProfile, checkCredentials, INTERESTS, OPPORTUNITY_TYPES, PROFILE_FIELDS,
+  gradYearForGrade, gradeForGradYear, GRADES,
 } from '../../public/js/profile-schema.js';
 
 const NOW = new Date('2026-12-21T12:00:00');
@@ -68,4 +69,20 @@ test('firestore.rules uses the same lists as profile-schema.js', () => {
   };
   assert.deepEqual(listAfter('data.interests.toSet().hasOnly('), INTERESTS);
   assert.deepEqual(listAfter('data.opportunityTypes.toSet().hasOnly('), OPPORTUNITY_TYPES);
+});
+
+test('grade and graduation year convert both ways, and roll over in August', () => {
+  // December 2026: this school year's seniors graduate in 2027.
+  assert.equal(gradYearForGrade(12, NOW), 2027);
+  assert.equal(gradYearForGrade(6, NOW), 2033);
+  assert.equal(gradeForGradYear(2029, NOW), 10);
+  for (const g of GRADES) assert.equal(gradeForGradYear(gradYearForGrade(g, NOW), NOW), g);
+  // June 2027 is still the 2026-27 school year; August 2027 starts the next one.
+  assert.equal(gradYearForGrade(12, new Date('2027-06-15T12:00:00')), 2027);
+  assert.equal(gradYearForGrade(12, new Date('2027-08-15T12:00:00')), 2028);
+  // Already graduated, or not in grades 6 to 12 yet
+  assert.equal(gradeForGradYear(2026, NOW), null);
+  assert.equal(gradeForGradYear(2034, NOW), null);
+  // Every grade's year passes the profile check (and the matching rule in firestore.rules)
+  for (const g of GRADES) assert.equal(validateProfile({ ...good(), gradYear: gradYearForGrade(g, NOW) }, NOW).ok, true);
 });
