@@ -156,3 +156,6 @@ vite.config.ts.timestamp-*
 
 # Personal Claude Code settings (each person's own; Impeccable puts its hooks here)
 .claude/settings.local.json
+
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
