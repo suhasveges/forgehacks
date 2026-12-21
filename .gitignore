@@ -153,3 +153,6 @@ vite.config.ts.timestamp-*
 
 # Local secrets for any AI/LLM API keys
 .env.local
+
+# Personal Claude Code settings (each person's own; Impeccable puts its hooks here)
+.claude/settings.local.json
