@@ -27,3 +27,10 @@ npx firebase-tools emulators:exec --only firestore --project demo-forgehacks "np
 npm run test:unit
 ```
 One of them checks that the interest and opportunity-type lists in `firestore.rules` match the ones in `profile-schema.js`, so the browser and the server never disagree.
+
+## Sign-up / sign-in tests (Auth + Firestore emulators)
+`auth.integration.test.js` runs the real `public/js/auth.js` against the local emulators: sign-up, sign-in, profile updates, password reset and account deletion. From the ForgeHacks folder (Mac: put the same `PATH=...` in front as above):
+```
+npm run test:auth
+```
+It refuses to run unless both emulators are on your computer, so it can never touch real accounts. `gstatic-loader.mjs` lets Node load the browser's Firebase imports from `node_modules`.

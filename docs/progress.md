@@ -18,7 +18,7 @@
 - Replaced the sign-in test page with a homepage design draft: a "route" of deadlines with explained matches, a legend of the four opportunity types, a sample match with an eligibility checklist, how it works, and a tracker and calendar preview. Buttons are placeholders; all opportunities shown are made up.
 - Sign-in code moved from `public/js/app.js` to `public/js/auth.js` as ready-to-use functions (not loaded by any page yet).
 - Added the Impeccable and Playwright CLI skills for Claude Code. The Impeccable scan of the homepage is clean.
-- Known issue: the local site (emulators) still talks to the real Firebase project for sign-in and data; `firebase.js` does not connect to the emulators yet.
+- Known issue (fixed 2026-12-21): the local site talked to the real Firebase project.
 
 ## 2026-12-21: sign-up / sign-in system (no UI yet)
 - `public/js/profile-schema.js`: the profile questions, why each is needed, and `validateProfile()`. Required: name, birth year, graduation year, state, opportunity types, interests. Optional: county, school, goals, unweighted GPA, first-gen. Deliberately not stored: email in the profile (Auth has it), exact birth date, address/ZIP, phone, income, race, citizenship.
@@ -27,6 +27,9 @@
 - Tests: 11 rules tests (emulator) and 7 schema tests (`npm run test:unit`) pass. Checked that breaking the age rule makes the tests fail.
 - Gotcha: on Suhas's Mac, port 8080 (Firestore emulator) can be taken by another local app; the rules test now reads `FIRESTORE_EMULATOR_HOST`.
 - Not deployed yet: the new rules go live only after review and `firebase deploy --only firestore:rules`.
+- Local site now uses the emulators: `firebase.js` connects to the Auth and Firestore emulators on localhost (fixes the known issue from the homepage entry).
+- `npm run test:auth`: 9 end-to-end tests of `auth.js` on the emulators pass. They found that some Firebase setups say "wrong password" vs "no such user"; `auth.js` now reports both as `auth/invalid-credential`.
+- To check in the Firebase console: Authentication > Settings > "Email enumeration protection" should be on.
 
 ## Next
 - Build the sign-up / profile form on top of `auth.js` (fields listed in `PROFILE_FIELDS`), then feed, tracker, calendar (ForgeHacks ends Dec 27).

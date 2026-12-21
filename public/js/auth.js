@@ -38,8 +38,6 @@ const MESSAGES = {
   'auth/invalid-email': 'That email address does not look right.',
   'auth/weak-password': 'Choose a stronger password (at least 8 characters).',
   'auth/invalid-credential': 'Email or password is incorrect.',
-  'auth/wrong-password': 'Email or password is incorrect.',
-  'auth/user-not-found': 'Email or password is incorrect.',
   'auth/too-many-requests': 'Too many tries. Wait a few minutes and try again.',
   'auth/network-request-failed': 'No connection. Check your internet and try again.',
   'auth/popup-closed-by-user': 'The Google window was closed before sign-in finished.',
@@ -49,9 +47,14 @@ const MESSAGES = {
   'permission-denied': 'That change was not allowed. Check your answers and try again.',
 };
 
+// Projects without "email enumeration protection" (and the emulator) say whether the email or
+// the password was wrong. Report both as one code so a page can't reveal which emails have accounts.
+const SAME_AS_INVALID_CREDENTIAL = ['auth/wrong-password', 'auth/user-not-found'];
+
 function toWaypointError(err) {
   if (err instanceof WaypointError) return err;
-  const code = err?.code || 'waypoint/unknown';
+  let code = err?.code || 'waypoint/unknown';
+  if (SAME_AS_INVALID_CREDENTIAL.includes(code)) code = 'auth/invalid-credential';
   return new WaypointError(MESSAGES[code] || 'Something went wrong. Try again.', { code, cause: err });
 }
 

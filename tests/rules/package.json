@@ -4,7 +4,8 @@
   "type": "module",
   "description": "Automatic tests for firestore.rules, run against the Firebase emulator (a fake database on your computer).",
   "scripts": {
-    "test": "node --test --test-concurrency=1 rules.test.js"
+    "test": "node --test --test-concurrency=1 rules.test.js",
+    "test:auth": "node --import ./register-gstatic.mjs --test --test-concurrency=1 auth.integration.test.js"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^6.0.0",
