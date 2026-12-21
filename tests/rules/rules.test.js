@@ -5,7 +5,7 @@ import { test, before, after, beforeEach } from 'node:test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { initializeTestEnvironment, assertSucceeds, assertFails } from '@firebase/rules-unit-testing';
-import { doc, getDoc, setDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
+import { doc, getDoc, getDocs, collection, setDoc, updateDoc, deleteDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 
 const RULES = readFileSync(fileURLToPath(new URL('../../firestore.rules', import.meta.url)), 'utf8');
 let env;
@@ -123,6 +123,46 @@ test('updates keep createdAt and must still be valid', async () => {
   await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), profile({ ...keep, interests: ['music'] })));
   await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ createdAt: serverTimestamp() })));
   await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ ...keep, birthYear: YEAR - 5 })));
+});
+
+// ---- Saved opportunities: users/{uid}/saved/{opportunityId} ----
+const saved = (overrides = {}) => ({
+  status: 'saved', completedSteps: [], createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...overrides,
+});
+
+test('a user can save, update, list and remove their own saved opportunities', async () => {
+  const ref = doc(as('alice'), 'users/alice/saved/tx-stem-scholarship');
+  await assertSucceeds(setDoc(ref, saved()));
+  await assertSucceeds(updateDoc(ref, { status: 'in-progress', note: 'Ask Ms. Lee for a letter', completedSteps: ['essay'], updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDocs(collection(as('alice'), 'users/alice/saved')));
+  await assertSucceeds(deleteDoc(ref));
+});
+
+test("a user cannot see or change someone else's saved opportunities", async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/bob/saved/x'), saved({ createdAt: Timestamp.fromMillis(0), updatedAt: Timestamp.fromMillis(0) })));
+  await assertFails(getDocs(collection(as('alice'), 'users/bob/saved')));
+  await assertFails(getDoc(doc(as('alice'), 'users/bob/saved/x')));
+  await assertFails(setDoc(doc(as('alice'), 'users/bob/saved/y'), saved()));
+  await assertFails(deleteDoc(doc(as('alice'), 'users/bob/saved/x')));
+  await assertFails(getDoc(doc(guest(), 'users/bob/saved/x')));
+});
+
+test('bad saved items are refused', async () => {
+  const ref = doc(as('alice'), 'users/alice/saved/tx-stem-scholarship');
+  for (const override of [
+    { status: 'won' }, { note: '' }, { note: 'x'.repeat(501) }, { completedSteps: 'essay' },
+    { completedSteps: ['a', 'a'] }, { completedSteps: Array.from({ length: 21 }, (_, i) => `s${i}`) },
+    { deadline: '2027-01-01' }, { updatedAt: Timestamp.fromMillis(0) }, { createdAt: Timestamp.fromMillis(0) },
+  ]) {
+    await assertFails(setDoc(ref, saved(override)), JSON.stringify(override).slice(0, 80));
+  }
+  await assertFails(setDoc(doc(as('alice'), 'users/alice/saved/Bad_ID!'), saved()));
+});
+
+test('createdAt of a saved item cannot change', async () => {
+  const ref = doc(as('alice'), 'users/alice/saved/x');
+  await assertSucceeds(setDoc(ref, saved()));
+  await assertFails(updateDoc(ref, { createdAt: Timestamp.fromMillis(0), updatedAt: serverTimestamp() }));
 });
 
 test('every other collection is denied by default', async () => {

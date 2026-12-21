@@ -28,8 +28,8 @@ npm run test:unit
 ```
 One of them checks that the interest and opportunity-type lists in `firestore.rules` match the ones in `profile-schema.js`, so the browser and the server never disagree.
 
-## Sign-up / sign-in tests (Auth + Firestore emulators)
-`auth.integration.test.js` runs the real `public/js/auth.js` against the local emulators: sign-up, sign-in, profile updates, password reset and account deletion. From the ForgeHacks folder (Mac: put the same `PATH=...` in front as above):
+## Sign-up, sign-in and tracker tests (Auth + Firestore emulators)
+`auth.integration.test.js` and `tracker.integration.test.js` run the real `public/js/auth.js` and `public/js/tracker.js` against the local emulators: sign-up, sign-in, profile updates, password reset, account deletion, and saving and tracking opportunities. From the ForgeHacks folder (Mac: put the same `PATH=...` in front as above):
 ```
 npm run test:auth
 ```

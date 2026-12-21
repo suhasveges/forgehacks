@@ -19,7 +19,7 @@ import {
   sendPasswordResetEmail, updateProfile, deleteUser,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js';
 import {
-  doc, setDoc, getDoc, deleteDoc, serverTimestamp,
+  doc, setDoc, getDoc, deleteDoc, serverTimestamp, collection, getDocs, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { validateProfile, checkCredentials, SCHEMA_VERSION } from './profile-schema.js';
 
@@ -51,14 +51,14 @@ const MESSAGES = {
 // the password was wrong. Report both as one code so a page can't reveal which emails have accounts.
 const SAME_AS_INVALID_CREDENTIAL = ['auth/wrong-password', 'auth/user-not-found'];
 
-function toWaypointError(err) {
+export function toWaypointError(err) {
   if (err instanceof WaypointError) return err;
   let code = err?.code || 'waypoint/unknown';
   if (SAME_AS_INVALID_CREDENTIAL.includes(code)) code = 'auth/invalid-credential';
   return new WaypointError(MESSAGES[code] || 'Something went wrong. Try again.', { code, cause: err });
 }
 
-function requireUser() {
+export function requireUser() {
   const user = auth.currentUser;
   if (!user) throw new WaypointError('Sign in first.', { code: 'waypoint/signed-out' });
   return user;
@@ -215,7 +215,7 @@ export async function updateMyProfile(changes) {
   }
 }
 
-// Deletes the profile and the account (students can leave and take their data with them).
+// Deletes saved opportunities, the profile and the account (students can leave and take their data with them).
 // Firebase requires a recent sign-in; if it was too long ago this throws
 // code 'auth/requires-recent-login' and the page should ask them to sign in again.
 export async function deleteMyAccount() {
@@ -226,6 +226,13 @@ export async function deleteMyAccount() {
     throw new WaypointError(MESSAGES['auth/requires-recent-login'], { code: 'auth/requires-recent-login' });
   }
   try {
+    // Firestore does not delete sub-collections with their parent, so remove saved items first.
+    const saved = await getDocs(collection(db, 'users', user.uid, 'saved'));
+    for (let i = 0; i < saved.docs.length; i += 400) {
+      const batch = writeBatch(db);
+      saved.docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
     await deleteDoc(profileRef(user.uid));
     await deleteUser(user);
   } catch (err) {
