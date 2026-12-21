@@ -153,3 +153,5 @@ vite.config.ts.timestamp-*
 
 # Local secrets for any AI/LLM API keys
 .env.local
+# Playwright CLI output (may contain credentials)
+.playwright-cli/
