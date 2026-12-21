@@ -16,7 +16,7 @@ See [docs/SETUP.md](docs/SETUP.md) for first-time setup on Mac or Windows. Then,
 ```
 firebase emulators:start
 ```
-Open http://localhost:5000. The local site still talks to the **real** Firebase project; the emulator UI is at http://localhost:4000.
+Open http://localhost:5050. The local site still talks to the **real** Firebase project; the emulator UI is at http://localhost:4000.
 
 ## Deploy
 ```
