@@ -1,8 +1,8 @@
 # Browser tests for sign-up and sign-in
 
 These open the real homepage in a headless Chrome and use the dialog the way a student would, against the local emulators (never the real project):
-- `account-flow.test.mjs`: sign-up (empty form errors, under-13 blocked), header name, edit profile, sign out, wrong password, sign in, password reset, delete account, the form is cleared after sign-out, mobile layout.
-- `google-flow.test.mjs`: Google sign-up from the form, Google sign-in, and a new Google user getting "Finish your profile". It uses the Auth emulator's pretend Google pop-up.
+- `account-flow.test.mjs`: Sign up vs Sign in in the header (new vs returning visitor), the 3 sign-up steps (errors per step, under-13 blocked, Back keeps answers, grade picker, Show password), a taken email sending you back to step 1, header name, edit profile with optional details, sign out, wrong password, sign in, password reset, delete account, the form is cleared afterwards, phone layout (buttons stay on screen).
+- `google-flow.test.mjs`: "Sign up with Google" then the two profile steps, Google sign-in, and a new Google user from Sign in getting "Finish your profile". It uses the Auth emulator's pretend Google pop-up.
 
 ## One-time setup (ForgeHacks folder)
 ```

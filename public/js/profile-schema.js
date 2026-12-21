@@ -41,7 +41,7 @@ export const US_STATES = [
 export const PROFILE_FIELDS = [
   { key: 'displayName', label: 'Your name', required: true, type: 'text', maxLength: 60 },
   { key: 'birthYear', label: 'Birth year', required: true, type: 'year' },
-  { key: 'gradYear', label: 'High school graduation year', required: true, type: 'year' },
+  { key: 'gradYear', label: 'Grade (stored as graduation year)', required: true, type: 'year' },
   { key: 'state', label: 'State', required: true, type: 'choice', options: US_STATES, default: 'TX' },
   { key: 'county', label: 'County', required: false, type: 'text', maxLength: 40 },
   { key: 'school', label: 'School', required: false, type: 'text', maxLength: 100 },
@@ -51,6 +51,24 @@ export const PROFILE_FIELDS = [
   { key: 'gpa', label: 'Unweighted GPA (0 to 4.0)', required: false, type: 'number', min: 0, max: 4 },
   { key: 'firstGen', label: 'First in your family to go to college?', required: false, type: 'boolean' },
 ];
+
+// Students pick a grade (6th to 12th); we store the graduation year, which never goes stale.
+// A school year runs August to June, so from August on, this year's seniors graduate next year.
+export const GRADES = [6, 7, 8, 9, 10, 11, 12];
+
+export function seniorClassYear(now = new Date()) {
+  return now.getMonth() >= 7 ? now.getFullYear() + 1 : now.getFullYear();
+}
+
+export function gradYearForGrade(grade, now = new Date()) {
+  return seniorClassYear(now) + (12 - grade);
+}
+
+// Returns 6 to 12, or null if that graduation year is not a current middle or high school grade.
+export function gradeForGradYear(gradYear, now = new Date()) {
+  const grade = 12 - (gradYear - seniorClassYear(now));
+  return GRADES.includes(grade) ? grade : null;
+}
 
 export const MIN_PASSWORD_LENGTH = 8;
 
@@ -89,14 +107,14 @@ export function validateProfile(input, now = new Date()) {
   else value.displayName = name;
 
   const birthYear = Number(data.birthYear);
-  if (isBlank(data.birthYear) || !Number.isInteger(birthYear)) errors.birthYear = 'Enter your birth year, like 2009.';
+  if (isBlank(data.birthYear) || !Number.isInteger(birthYear)) errors.birthYear = 'Enter the year you were born, like 2011.';
   else if (birthYear > year - MIN_AGE) errors.birthYear = `You must be at least ${MIN_AGE} to use Waypoint.`;
   else if (birthYear < year - 100) errors.birthYear = 'Check your birth year.';
   else value.birthYear = birthYear;
 
   const gradYear = Number(data.gradYear);
-  if (isBlank(data.gradYear) || !Number.isInteger(gradYear)) errors.gradYear = 'Enter your graduation year, like 2028.';
-  else if (gradYear < year - 10 || gradYear > year + 8) errors.gradYear = 'Check your graduation year.';
+  if (isBlank(data.gradYear) || !Number.isInteger(gradYear)) errors.gradYear = 'Choose your grade.';
+  else if (gradYear < year - 10 || gradYear > year + 8) errors.gradYear = 'Choose your grade.';
   else value.gradYear = gradYear;
 
   const state = typeof data.state === 'string' ? data.state.trim().toUpperCase() : data.state;

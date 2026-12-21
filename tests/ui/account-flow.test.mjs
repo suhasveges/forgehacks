@@ -34,54 +34,76 @@ const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED
 
 await page.goto(HOME);
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
-await expect(page.getByRole('button', { name: 'Sign in' }).first().isVisible(), 'signed-out header shows Sign in');
+const header = page.locator('.site-header');
+await expect(header.getByRole('button', { name: 'Sign up' }).isVisible(), 'a first-time visitor sees Sign up in the header');
+await expect(header.getByRole('button', { name: 'Sign in' }).isVisible(), '...and a smaller Sign in for people who already have an account');
 await page.screenshot({ path: `${OUT}/01-home.png` });
 
-// Open sign-up and submit empty: errors shown
-await page.getByRole('button', { name: 'Build my profile' }).click();
-await expect(dlg.isVisible(), 'Build my profile opens the dialog');
-await page.waitForTimeout(400);
-await page.screenshot({ path: `${OUT}/02-signup-empty.png`, fullPage: false });
-await dlg.getByRole('button', { name: 'Create account' }).click();
-await expect(dlg.locator('[data-view="profile"] .form-alert').isVisible(), 'empty submit shows an error summary');
-const errCount = await dlg.locator('.field-error').count();
-await expect(errCount >= 6, `field errors shown (${errCount})`);
-await expect(page.evaluate(() => document.activeElement?.id === 'p-displayName'), 'focus moves to the first problem');
-await dlg.screenshot({ path: `${OUT}/03-signup-errors.png` });
+// Step 1, account: empty Continue shows errors on this step only
+const next = () => prof.locator('[data-submit]').click();
+await header.getByRole('button', { name: 'Sign up' }).click();
+await expect(dlg.isVisible(), 'Sign up opens the dialog');
+await expect(page.locator('#account-title').textContent().then((t) => t === 'Create your account'), 'step 1 is Create your account');
+await expect(prof.locator('[data-progress] [aria-current="step"]').textContent().then((t) => t === 'Account'), 'progress shows step 1');
+await page.waitForTimeout(300);
+await page.screenshot({ path: `${OUT}/02-signup-step1.png` });
+await next();
+await expect(dlg.locator('.field-error').count().then((n) => n === 2), 'empty step 1 shows 2 errors (email, password)');
+await expect(page.evaluate(() => document.activeElement?.id === 'p-email'), 'focus moves to the first problem');
+await prof.getByLabel('Email').fill('maya@example.com');
+await prof.getByLabel('Password', { exact: true }).fill('correct-horse-9');
+await prof.getByRole('button', { name: 'Show' }).click();
+await expect(prof.getByLabel('Password', { exact: true }).getAttribute('type').then((t) => t === 'text'), 'Show reveals the password');
+await prof.getByRole('button', { name: 'Hide' }).click();
+await next();
 
-// Under-13 is blocked
+// Step 2, about you: errors, under-13 blocked, grade becomes a graduation year
+await expect(page.locator('#account-title').textContent().then((t) => t === 'About you'), 'step 2 is About you');
+await next();
+await expect(dlg.locator('.field-error').count().then((n) => n === 3), 'empty step 2 shows 3 errors (name, birth year, grade)');
+await dlg.screenshot({ path: `${OUT}/03-signup-step2-errors.png` });
 await prof.getByLabel('Your name').fill('Maya Lopez');
 await prof.getByLabel('Birth year').fill(String(new Date().getFullYear() - 10));
-await prof.getByLabel('High school graduation year').selectOption(String(new Date().getFullYear() + 2));
+await prof.getByLabel('Grade').selectOption({ label: '10th grade' });
+await prof.getByLabel('County').fill('Harris');
+await next();
+await expect(dlg.locator('#err-birthYear').textContent().then((t) => /at least 13/.test(t)), 'under-13 birth year is blocked');
+await prof.getByLabel('Birth year').fill(String(new Date().getFullYear() - 16));
+await next();
+
+// Step 3, interests; Back keeps answers
+await expect(page.locator('#account-title').textContent().then((t) => t === 'What are you looking for?'), 'step 3 is What are you looking for?');
+await prof.getByRole('button', { name: 'Back' }).click();
+await expect(prof.getByLabel('Your name').inputValue().then((v) => v === 'Maya Lopez'), 'Back keeps the answers');
+await next();
+await next();
+await expect(dlg.locator('.field-error').count().then((n) => n === 2), 'empty step 3 shows 2 errors (kinds, interests)');
 await dlg.getByText('Scholarships', { exact: true }).click();
 await dlg.getByText('Internships', { exact: true }).click();
 for (const t of ['Robotics', 'AI', 'Coding']) await dlg.locator('.chip', { hasText: new RegExp(`^${t}$`) }).click();
 await expect(dlg.locator('#interest-count').textContent().then((t) => t.includes('3 of 10')), 'interest counter updates');
-await prof.getByLabel('County').fill('Harris');
-await prof.getByLabel('Email').fill('maya@example.com');
-await prof.getByLabel('Password').fill('correct-horse-9');
-await dlg.getByRole('button', { name: 'Create account' }).click();
-await expect(dlg.locator('#err-birthYear').textContent().then((t) => /at least 13/.test(t)), 'under-13 birth year is blocked');
-
-// Valid sign-up
-await prof.getByLabel('Birth year').fill(String(new Date().getFullYear() - 16));
-await dlg.getByRole('button', { name: 'Create account' }).click();
+await expect(prof.getByRole('button', { name: 'Create account' }).isVisible(), 'last step button says Create account');
+await dlg.screenshot({ path: `${OUT}/04-signup-step3.png` });
+await prof.getByRole('button', { name: 'Create account' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await expect(dlg.locator('[data-done-text]').textContent().then((t) => t.includes('Maya')), 'sign-up succeeds and greets by name');
-await dlg.screenshot({ path: `${OUT}/04-signup-done.png` });
+await dlg.screenshot({ path: `${OUT}/05-signup-done.png` });
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 await expect(page.locator('.account-first').textContent().then((t) => t === 'Maya'), 'header shows the student name');
 await expect(page.getByRole('button', { name: 'Edit my profile' }).first().isVisible(), 'hero button becomes Edit my profile');
-await page.screenshot({ path: `${OUT}/05-signed-in.png` });
+await page.screenshot({ path: `${OUT}/06-signed-in.png` });
 
 // Edit profile: prefilled, change, save
 await page.locator('.account-name').click();
 await expect(prof.getByLabel('Your name').inputValue().then((v) => v === 'Maya Lopez'), 'edit form is prefilled');
-await expect(dlg.locator('[data-account-leg]').isHidden(), 'edit form hides email/password');
+await expect(prof.locator('[data-step="account"]').isHidden(), 'edit form hides email/password');
+await expect(prof.getByLabel('Grade').locator('option:checked').textContent().then((t) => t === '10th grade'), 'grade is shown back as 10th grade');
+await expect(prof.getByLabel('School').isVisible(), 'edit form shows the optional details');
 await prof.getByLabel('County').fill('');
 await dlg.locator('.chip', { hasText: /^Music$/ }).click();
-await dlg.screenshot({ path: `${OUT}/06-edit.png` });
+await prof.getByLabel('School').fill('Lamar High School');
+await dlg.screenshot({ path: `${OUT}/07-edit.png` });
 await dlg.getByRole('button', { name: 'Save changes' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await expect(dlg.locator('[data-done-text]').textContent().then((t) => t === 'Changes saved.'), 'edits save');
@@ -89,31 +111,57 @@ await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
 await page.locator('.account-name').click();
 await expect(prof.getByLabel('County').inputValue().then((v) => v === ''), 'cleared county stays cleared');
 await expect(dlg.locator('.chip:has(input[value="music"]:checked)').count().then((n) => n === 1), 'new interest saved');
+await expect(prof.getByLabel('School').inputValue().then((v) => v === 'Lamar High School'), 'optional school saved');
 await page.keyboard.press('Escape');
 
 // Sign out, then wrong password, then right password
 await page.getByRole('button', { name: 'Sign out' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 log('ok: sign out');
+await expect(header.getByRole('button', { name: 'Sign up' }).isHidden(), 'a returning visitor no longer sees Sign up in the header');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
 const signin = dlg.locator('[data-view="signin"]');
 await signin.getByLabel('Email').fill('maya@example.com');
 await signin.getByLabel('Password').fill('wrong-password');
-await signin.getByRole('button', { name: 'Sign in' }).click();
+await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await signin.locator('.form-alert:not([hidden])').waitFor();
 await expect(signin.locator('.form-alert').textContent().then((t) => t === 'Email or password is incorrect.'), 'wrong password gives a friendly error');
-await dlg.screenshot({ path: `${OUT}/07-signin-error.png` });
+await dlg.screenshot({ path: `${OUT}/08-signin-error.png` });
 await signin.getByLabel('Password').fill('correct-horse-9');
-await signin.getByRole('button', { name: 'Sign in' }).click();
+await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 await dlg.waitFor({ state: 'hidden', timeout: 5000 });
 log('ok: correct password signs in and closes the dialog');
+
+// Signing up again with the same email: the error shows on step 1, where the email is
+await page.getByRole('button', { name: 'Sign out' }).click();
+await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
+await page.getByRole('button', { name: 'Sign up free' }).click();
+await prof.getByLabel('Email').fill('maya@example.com');
+await prof.getByLabel('Password', { exact: true }).fill('another-pass-1');
+await next();
+await prof.getByLabel('Your name').fill('Maya Again');
+await prof.getByLabel('Birth year').fill(String(new Date().getFullYear() - 15));
+await prof.getByLabel('Grade').selectOption({ label: '9th grade' });
+await next();
+await dlg.getByText('Competitions', { exact: true }).click();
+await dlg.locator('.chip', { hasText: /^Math$/ }).click();
+await prof.getByRole('button', { name: 'Create account' }).click();
+await dlg.locator('#err-email').waitFor();
+await expect(page.locator('#account-title').textContent().then((t) => t === 'Create your account'), 'a taken email sends you back to step 1');
+await expect(dlg.locator('#err-email').textContent().then((t) => /already exists/.test(t)), '...with the message under Email');
+await page.keyboard.press('Escape');
+await page.getByRole('button', { name: 'Sign in' }).first().click();
+await signin.getByLabel('Email').fill('maya@example.com');
+await signin.getByLabel('Password').fill('correct-horse-9');
+await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
+await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 
 // Reset password view
 await page.getByRole('button', { name: 'Sign out' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
-await dlg.getByRole('button', { name: 'Forgot your password?' }).click();
+await dlg.getByRole('button', { name: 'Forgot password?' }).click();
 await dlg.locator('[data-view="reset"]').getByLabel('Email').fill('maya@example.com');
 await dlg.getByRole('button', { name: 'Send reset link' }).click();
 await dlg.locator('[data-view="reset"] .form-alert.is-success').waitFor();
@@ -124,11 +172,11 @@ await page.keyboard.press('Escape');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
 await signin.getByLabel('Email').fill('maya@example.com');
 await signin.getByLabel('Password').fill('correct-horse-9');
-await signin.getByRole('button', { name: 'Sign in' }).click();
+await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 await page.locator('.account-name').click();
 await dlg.getByRole('button', { name: 'Delete my account' }).click();
-await dlg.screenshot({ path: `${OUT}/08-delete.png` });
+await dlg.screenshot({ path: `${OUT}/09-delete.png` });
 await dlg.locator('[data-view="delete"]').getByRole('button', { name: 'Delete my account' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
@@ -137,15 +185,24 @@ log('ok: account deleted and signed out');
 // Mobile layout
 await page.setViewportSize({ width: 390, height: 844 });
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
-await page.screenshot({ path: `${OUT}/09-mobile-home.png` });
-await page.getByRole('button', { name: 'Build my profile' }).click();
+await expect(header.getByRole('button', { name: 'Sign up' }).isVisible(), 'after deleting the account, the header says Sign up again');
+await page.screenshot({ path: `${OUT}/10-mobile-home.png` });
+await page.getByRole('button', { name: 'Sign up free' }).click();
 await page.waitForTimeout(400);
-await expect(prof.getByLabel('Your name').inputValue().then((v) => v === ''), 'after delete, the form no longer shows the old answers');
+await expect(prof.getByLabel('Email').inputValue().then((v) => v === ''), 'after delete, the form no longer shows the old email');
+await expect(prof.getByLabel('Your name').inputValue().then((v) => v === ''), 'after delete, the form no longer shows the old name');
 await expect(dlg.locator('[name="interests"]:checked').count().then((n) => n === 0), 'after delete, no interests are still picked');
-await page.screenshot({ path: `${OUT}/10-mobile-signup.png` });
-await dlg.evaluate((d) => { d.scrollTop = 900; });
-await page.waitForTimeout(200);
-await page.screenshot({ path: `${OUT}/11-mobile-signup-scrolled.png` });
+await page.screenshot({ path: `${OUT}/11-mobile-signup.png` });
+await prof.getByLabel('Email').fill('leo@example.com');
+await prof.getByLabel('Password', { exact: true }).fill('correct-horse-9');
+await next();
+await prof.getByLabel('Your name').fill('Leo Park');
+await prof.getByLabel('Birth year').fill(String(new Date().getFullYear() - 13));
+await prof.getByLabel('Grade').selectOption({ label: '8th grade' });
+await next();
+await page.screenshot({ path: `${OUT}/12-mobile-step3.png` });
+const footInView = await prof.locator('.form-foot').evaluate((el) => el.getBoundingClientRect().bottom <= window.innerHeight + 1);
+await expect(footInView, 'on a phone, the Back / Create account buttons stay on screen on the long interests step');
 const overflow = await page.evaluate(() => document.querySelector('#account-dialog').scrollWidth - document.querySelector('#account-dialog').clientWidth);
 await expect(overflow <= 0, `no sideways scrolling on mobile (overflow ${overflow}px)`);
 

@@ -41,14 +41,19 @@ async function googlePopup(trigger, { newAccount }) {
   }
 }
 
-// 1) Google sign-up from the profile form: answers are checked first, then saved
-await page.getByRole('button', { name: 'Build my profile' }).click();
+// 1) "Sign up with Google" on step 1: Google first, then the two profile steps
+await page.locator('.site-header').getByRole('button', { name: 'Sign up' }).click();
+await googlePopup(() => prof.getByRole('button', { name: 'Sign up with Google' }).click(), { newAccount: true });
+await page.waitForFunction(() => document.querySelector('#account-title').textContent === 'Finish your profile');
+console.log('• ok: after Google, a new student goes to "Finish your profile"; name prefilled from Google:',
+  JSON.stringify(await prof.getByLabel('Your name').inputValue()));
 await prof.getByLabel('Your name').fill('Ana Ruiz');
 await prof.getByLabel('Birth year').fill(String(YEAR - 15));
-await prof.getByLabel('High school graduation year').selectOption(String(YEAR + 3));
+await prof.getByLabel('Grade').selectOption({ label: '9th grade' });
+await prof.locator('[data-submit]').click();
 await dlg.getByText('Competitions', { exact: true }).click();
 await dlg.locator('.chip', { hasText: /^Math$/ }).click();
-await googlePopup(() => prof.getByRole('button', { name: 'Continue with Google' }).click(), { newAccount: true });
+await prof.getByRole('button', { name: 'Save my profile' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 console.log('• ok: Google sign-up done:', await dlg.locator('[data-done-text]').textContent());
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
@@ -59,7 +64,7 @@ console.log('• ok: header shows', await page.locator('.account-first').textCon
 await page.getByRole('button', { name: 'Sign out' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
-await googlePopup(() => dlg.locator('[data-view="signin"]').getByRole('button', { name: 'Continue with Google' }).click(), { newAccount: false });
+await googlePopup(() => dlg.locator('[data-view="signin"]').getByRole('button', { name: 'Sign in with Google' }).click(), { newAccount: false });
 await dlg.waitFor({ state: 'hidden' });
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 console.log('• ok: Google sign-in with an existing profile closes the dialog');
@@ -68,10 +73,11 @@ console.log('• ok: Google sign-in with an existing profile closes the dialog')
 await page.getByRole('button', { name: 'Sign out' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
-await googlePopup(() => dlg.locator('[data-view="signin"]').getByRole('button', { name: 'Continue with Google' }).click(), { newAccount: true });
+await googlePopup(() => dlg.locator('[data-view="signin"]').getByRole('button', { name: 'Sign in with Google' }).click(), { newAccount: true });
 await page.waitForFunction(() => document.querySelector('#account-title').textContent === 'Finish your profile');
-const accountLegHidden = await dlg.locator('[data-account-leg]').isHidden();
-console.log('• ok: new Google user sees "Finish your profile"; email/password hidden:', accountLegHidden);
+const accountStepHidden = await prof.locator('[data-step="account"]').isHidden();
+if (!accountStepHidden) errors.push('email/password step should be hidden for a signed-in Google user');
+console.log('• ok: new Google user from Sign in sees "Finish your profile" without the email/password step');
 await page.waitForTimeout(300);
 await dlg.screenshot({ path: `${OUT}/13-finish-profile.png` });
 

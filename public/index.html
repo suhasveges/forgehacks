@@ -37,11 +37,14 @@
       <a href="#">Saved</a>
     </nav>
     <div class="account-slot">
-      <button type="button" class="button button-quiet" data-open="signin" data-show="signed-out">Sign in</button>
+      <!-- js/account-ui.js sets body[data-visitor]: "new" until this browser has signed in once, then "returning" -->
+      <button type="button" class="nav-link" data-open="signin" data-show="signed-out" data-visitor-only="new">Sign in</button>
+      <button type="button" class="button button-primary button-small" data-open="signup" data-show="signed-out" data-visitor-only="new">Sign up</button>
+      <button type="button" class="button button-quiet button-small" data-open="signin" data-show="signed-out" data-visitor-only="returning">Sign in</button>
       <button type="button" class="account-name" data-open="edit" data-show="signed-in" aria-label="Edit my profile">
         <span class="account-initial" aria-hidden="true"></span><span class="account-first"></span>
       </button>
-      <button type="button" class="button button-quiet" data-action="sign-out" data-show="signed-in">Sign out</button>
+      <button type="button" class="nav-link" data-action="sign-out" data-show="signed-in">Sign out</button>
     </div>
   </header>
 
@@ -52,11 +55,11 @@
         <h1 id="hero-title">Find the opportunities no one told you about.</h1>
         <p class="lede">Waypoint searches hundreds of scholarship, competition, internship and program sites, shows you the ones you qualify for, and plans the steps to each deadline.</p>
         <div class="actions">
-          <button type="button" class="button button-primary" data-open="signup" data-show="signed-out">Build my profile</button>
+          <button type="button" class="button button-primary" data-open="signup" data-show="signed-out">Sign up free</button>
           <button type="button" class="button button-primary" data-open="edit" data-show="signed-in">Edit my profile</button>
           <button type="button" class="button button-quiet">See a sample match</button>
         </div>
-        <p class="fine">Free for students. Starting with opportunities in Texas.</p>
+        <p class="fine">For middle and high school students, 13 and older. Starting with opportunities in Texas.</p>
       </div>
 
       <div class="route-panel">
@@ -306,7 +309,7 @@
 
   <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-title">
     <div class="dialog-head">
-      <h2 id="account-title" class="dialog-title">Build your profile</h2>
+      <h2 id="account-title" class="dialog-title">Create your account</h2>
       <button type="button" class="dialog-close" data-action="close" aria-label="Close">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
       </button>
@@ -314,11 +317,11 @@
 
     <!-- Sign in -->
     <section class="view" data-view="signin" hidden>
-      <p class="dialog-lede">Welcome back. Pick up your route where you left it.</p>
+      <p class="dialog-lede">Welcome back. Your saved opportunities are waiting.</p>
       <p class="form-alert" role="alert" hidden></p>
       <button type="button" class="button button-google" data-action="google">
         <svg class="google-mark" viewBox="0 0 18 18" aria-hidden="true"><use href="#google-mark"/></svg>
-        <span data-label>Continue with Google</span>
+        <span data-label>Sign in with Google</span>
       </button>
       <p class="or"><span>or use your email</span></p>
       <form class="stack" data-form="signin" novalidate>
@@ -327,20 +330,23 @@
           <input id="signin-email" name="email" type="email" autocomplete="email" required>
         </div>
         <div class="field">
-          <label for="signin-password">Password</label>
-          <input id="signin-password" name="password" type="password" autocomplete="current-password" required>
+          <div class="label-row">
+            <label for="signin-password">Password</label>
+            <button type="button" class="link link-small" data-open="reset">Forgot password?</button>
+          </div>
+          <div class="input-wrap">
+            <input id="signin-password" name="password" type="password" autocomplete="current-password" required>
+            <button type="button" class="reveal" data-action="reveal" aria-controls="signin-password" aria-pressed="false">Show</button>
+          </div>
         </div>
         <button type="submit" class="button button-primary button-wide">Sign in</button>
       </form>
-      <div class="dialog-links">
-        <button type="button" class="link" data-open="reset">Forgot your password?</button>
-        <p>New to Waypoint? <button type="button" class="link" data-open="signup">Build your profile</button></p>
-      </div>
+      <p class="dialog-switch">New to Waypoint? <button type="button" class="link" data-open="signup">Sign up</button></p>
     </section>
 
     <!-- Password reset -->
     <section class="view" data-view="reset" hidden>
-      <p class="dialog-lede">Enter your account's email and we'll send a link to choose a new password.</p>
+      <p class="dialog-lede">Enter the email you signed up with and we'll send a link to choose a new password.</p>
       <p class="form-alert" role="alert" hidden></p>
       <form class="stack" data-form="reset" novalidate>
         <div class="field">
@@ -349,125 +355,117 @@
         </div>
         <button type="submit" class="button button-primary button-wide">Send reset link</button>
       </form>
-      <div class="dialog-links"><button type="button" class="link" data-open="signin">Back to sign in</button></div>
+      <p class="dialog-switch"><button type="button" class="link" data-open="signin">Back to sign in</button></p>
     </section>
 
-    <!-- Profile: used to sign up, to finish a Google sign-up, and to edit -->
+    <!-- Sign up (3 steps), finishing a Google sign-up (2 steps), and editing (everything on one page).
+         js/account-ui.js shows the right steps for each. -->
     <section class="view" data-view="profile" hidden>
+      <ol class="progress-steps" data-progress aria-label="Sign-up steps"></ol>
       <p class="dialog-lede" data-lede></p>
       <form data-form="profile" novalidate>
         <p class="form-alert" role="alert" hidden></p>
-        <ol class="form-route">
-          <li class="leg">
-            <span class="leg-mark" aria-hidden="true"></span>
-            <fieldset>
-              <legend>About you</legend>
-              <div class="field">
-                <label for="p-displayName">Your name</label>
-                <input id="p-displayName" name="displayName" autocomplete="name" maxlength="60" required>
-              </div>
-              <div class="field-row">
-                <div class="field">
-                  <label for="p-birthYear">Birth year</label>
-                  <input id="p-birthYear" name="birthYear" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="2009" required>
-                  <p class="hint">You need to be 13 or older.</p>
-                </div>
-                <div class="field">
-                  <label for="p-gradYear">High school graduation year</label>
-                  <select id="p-gradYear" name="gradYear" required></select>
-                </div>
-              </div>
-            </fieldset>
-          </li>
-          <li class="leg">
-            <span class="leg-mark" aria-hidden="true"></span>
-            <fieldset>
-              <legend>Where you live</legend>
-              <p class="leg-why">Many awards are only for one state or county.</p>
-              <div class="field-row">
-                <div class="field field-short">
-                  <label for="p-state">State</label>
-                  <select id="p-state" name="state" required></select>
-                </div>
-                <div class="field">
-                  <label for="p-county">County <span class="optional">optional</span></label>
-                  <input id="p-county" name="county" maxlength="40" placeholder="Harris">
-                </div>
-              </div>
-              <div class="field">
-                <label for="p-school">School <span class="optional">optional</span></label>
-                <input id="p-school" name="school" maxlength="100">
-              </div>
-            </fieldset>
-          </li>
-          <li class="leg">
-            <span class="leg-mark" aria-hidden="true"></span>
-            <fieldset class="group" id="p-opportunityTypes" aria-describedby="err-opportunityTypes">
-              <legend>What you're looking for</legend>
-              <div class="type-options">
-                <label class="type-option"><input type="checkbox" name="opportunityTypes" value="scholarship"><svg class="sym" aria-hidden="true"><use href="#sym-scholarship"/></svg>Scholarships</label>
-                <label class="type-option"><input type="checkbox" name="opportunityTypes" value="competition"><svg class="sym" aria-hidden="true"><use href="#sym-competition"/></svg>Competitions</label>
-                <label class="type-option"><input type="checkbox" name="opportunityTypes" value="internship"><svg class="sym" aria-hidden="true"><use href="#sym-internship"/></svg>Internships</label>
-                <label class="type-option"><input type="checkbox" name="opportunityTypes" value="community"><svg class="sym" aria-hidden="true"><use href="#sym-community"/></svg>Community programs</label>
-              </div>
-            </fieldset>
-            <fieldset class="group" id="p-interests" aria-describedby="interest-count err-interests">
-              <legend class="sub-legend">Your interests</legend>
-              <p class="hint" id="interest-count" aria-live="polite">Pick 1 to 10.</p>
-              <div class="chips" data-chips></div>
-            </fieldset>
-          </li>
-          <li class="leg">
-            <span class="leg-mark" aria-hidden="true"></span>
-            <fieldset>
-              <legend>Optional details</legend>
-              <p class="leg-why">These help Waypoint find more matches. Skip anything you'd rather not share.</p>
-              <div class="field">
-                <label for="p-goals">Your goals, in a sentence or two</label>
-                <textarea id="p-goals" name="goals" rows="2" maxlength="300" placeholder="I want to study computer engineering and build robots that help farmers."></textarea>
-              </div>
-              <div class="field-row">
-                <div class="field field-short">
-                  <label for="p-gpa">Unweighted GPA</label>
-                  <input id="p-gpa" name="gpa" inputmode="decimal" maxlength="4" placeholder="3.6">
-                </div>
-                <fieldset class="field group" id="p-firstGen">
-                  <legend class="label">First in your family to go to college?</legend>
-                  <div class="radios">
-                    <label><input type="radio" name="firstGen" value="yes"> Yes</label>
-                    <label><input type="radio" name="firstGen" value="no"> No</label>
-                    <label><input type="radio" name="firstGen" value="" checked> Skip</label>
-                  </div>
-                </fieldset>
-              </div>
-            </fieldset>
-          </li>
-          <li class="leg leg-finish" data-account-leg>
-            <span class="leg-mark" aria-hidden="true"></span>
-            <fieldset>
-              <legend>Save your profile</legend>
-              <button type="button" class="button button-google" data-action="google-signup">
-                <svg class="google-mark" viewBox="0 0 18 18" aria-hidden="true"><use href="#google-mark"/></svg>
-                <span data-label>Continue with Google</span>
-              </button>
-              <p class="or"><span>or create an account with your email</span></p>
-              <div class="field">
-                <label for="p-email">Email</label>
-                <input id="p-email" name="email" type="email" autocomplete="email">
-              </div>
-              <div class="field">
-                <label for="p-password">Password</label>
-                <input id="p-password" name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="password-hint">
-                <p class="hint" id="password-hint">At least 8 characters.</p>
-              </div>
-            </fieldset>
-          </li>
-        </ol>
-        <div class="form-foot">
-          <button type="submit" class="button button-primary button-wide" data-submit>Create account</button>
-          <p class="fine" data-signin-link>Already have an account? <button type="button" class="link" data-open="signin">Sign in</button></p>
-          <button type="button" class="link link-danger" data-open="delete" data-edit-only hidden>Delete my account</button>
+
+        <div class="step stack" data-step="account">
+          <button type="button" class="button button-google" data-action="google-signup">
+            <svg class="google-mark" viewBox="0 0 18 18" aria-hidden="true"><use href="#google-mark"/></svg>
+            <span data-label>Sign up with Google</span>
+          </button>
+          <p class="or"><span>or use your email</span></p>
+          <div class="field">
+            <label for="p-email">Email</label>
+            <input id="p-email" name="email" type="email" autocomplete="email">
+          </div>
+          <div class="field">
+            <label for="p-password">Password</label>
+            <div class="input-wrap">
+              <input id="p-password" name="password" type="password" autocomplete="new-password" minlength="8" aria-describedby="password-hint">
+              <button type="button" class="reveal" data-action="reveal" aria-controls="p-password" aria-pressed="false">Show</button>
+            </div>
+            <p class="hint" id="password-hint">At least 8 characters.</p>
+          </div>
         </div>
+
+        <div class="step stack" data-step="about">
+          <h3 class="step-heading">About you</h3>
+          <div class="field">
+            <label for="p-displayName">Your name</label>
+            <input id="p-displayName" name="displayName" autocomplete="name" maxlength="60" required>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="p-birthYear">Birth year</label>
+              <input id="p-birthYear" name="birthYear" inputmode="numeric" maxlength="4" autocomplete="bday-year" placeholder="2011" aria-describedby="age-hint" required>
+              <p class="hint" id="age-hint">You need to be 13 or older.</p>
+            </div>
+            <div class="field">
+              <label for="p-gradYear">Grade</label>
+              <select id="p-gradYear" name="gradYear" required></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field">
+              <label for="p-state">State</label>
+              <select id="p-state" name="state" required></select>
+            </div>
+            <div class="field">
+              <label for="p-county">County <span class="optional">optional</span></label>
+              <input id="p-county" name="county" maxlength="40" placeholder="Harris">
+            </div>
+          </div>
+        </div>
+
+        <div class="step stack" data-step="interests">
+          <h3 class="step-heading">What you're looking for</h3>
+          <fieldset class="group" id="p-opportunityTypes">
+            <legend class="label">Kinds of opportunities</legend>
+            <div class="type-options">
+              <label class="type-option"><input type="checkbox" name="opportunityTypes" value="scholarship"><svg class="sym" aria-hidden="true"><use href="#sym-scholarship"/></svg>Scholarships</label>
+              <label class="type-option"><input type="checkbox" name="opportunityTypes" value="competition"><svg class="sym" aria-hidden="true"><use href="#sym-competition"/></svg>Competitions</label>
+              <label class="type-option"><input type="checkbox" name="opportunityTypes" value="internship"><svg class="sym" aria-hidden="true"><use href="#sym-internship"/></svg>Internships</label>
+              <label class="type-option"><input type="checkbox" name="opportunityTypes" value="community"><svg class="sym" aria-hidden="true"><use href="#sym-community"/></svg>Community programs</label>
+            </div>
+          </fieldset>
+          <fieldset class="group" id="p-interests" aria-describedby="interest-count">
+            <legend class="label">Your interests</legend>
+            <p class="hint" id="interest-count" aria-live="polite">Pick 1 to 10.</p>
+            <div class="chips" data-chips></div>
+          </fieldset>
+        </div>
+
+        <div class="step stack" data-step="more">
+          <h3 class="step-heading">More details <span class="optional">optional</span></h3>
+          <p class="hint step-why">These find you more matches. Skip anything you'd rather not share.</p>
+          <div class="field">
+            <label for="p-school">School</label>
+            <input id="p-school" name="school" maxlength="100">
+          </div>
+          <div class="field">
+            <label for="p-goals">Your goals, in a sentence or two</label>
+            <textarea id="p-goals" name="goals" rows="2" maxlength="300" placeholder="I want to study computer engineering and build robots that help farmers."></textarea>
+          </div>
+          <div class="field field-short">
+            <label for="p-gpa">Unweighted GPA</label>
+            <input id="p-gpa" name="gpa" inputmode="decimal" maxlength="4" placeholder="3.6">
+          </div>
+          <fieldset class="group" id="p-firstGen">
+            <legend class="label">First in your family to go to college?</legend>
+            <div class="radios">
+              <label><input type="radio" name="firstGen" value="yes"> Yes</label>
+              <label><input type="radio" name="firstGen" value="no"> No</label>
+              <label><input type="radio" name="firstGen" value="" checked> Skip</label>
+            </div>
+          </fieldset>
+        </div>
+
+        <div class="form-foot">
+          <div class="step-buttons">
+            <button type="button" class="button button-quiet" data-back>Back</button>
+            <button type="submit" class="button button-primary" data-submit>Continue</button>
+          </div>
+          <p class="dialog-switch" data-signin-link>Already have an account? <button type="button" class="link" data-open="signin">Sign in</button></p>
+        </div>
+        <button type="button" class="link link-danger" data-open="delete" data-edit-only hidden>Delete my account</button>
       </form>
     </section>
 
@@ -475,9 +473,9 @@
     <section class="view" data-view="delete" hidden>
       <p class="dialog-lede">This deletes your profile, your saved opportunities and your login. It can't be undone.</p>
       <p class="form-alert" role="alert" hidden></p>
-      <div class="actions">
-        <button type="button" class="button button-danger" data-action="delete">Delete my account</button>
+      <div class="step-buttons">
         <button type="button" class="button button-quiet" data-open="edit">Keep my account</button>
+        <button type="button" class="button button-danger" data-action="delete">Delete my account</button>
       </div>
     </section>
 
@@ -486,7 +484,7 @@
       <span class="done-mark" aria-hidden="true"></span>
       <p class="done-text" data-done-text></p>
       <p class="fine" data-done-fine></p>
-      <button type="button" class="button button-primary" data-action="close">Back to Waypoint</button>
+      <button type="button" class="button button-primary button-wide" data-action="close">Back to Waypoint</button>
     </section>
   </dialog>
 
