@@ -3,36 +3,296 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ForgeHacks</title>
+  <title>Waypoint</title>
+  <meta name="description" content="Waypoint finds scholarships, competitions, internships and community programs you qualify for, and plans the steps to each deadline.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;500;700;800&display=swap">
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
+  <!-- Draft homepage. Buttons and links are placeholders and do nothing yet.
+       Sign-in code lives in js/auth.js and is not loaded on this page. -->
+
+  <!-- Map symbols, one per kind of opportunity. Used with <use href="#sym-..."> -->
+  <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
+    <symbol id="sym-scholarship" viewBox="0 0 20 20"><circle cx="10" cy="10" r="7.5"/></symbol>
+    <symbol id="sym-competition" viewBox="0 0 20 20"><path d="M10 2.2 18.4 17H1.6Z"/></symbol>
+    <symbol id="sym-internship" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.5"/></symbol>
+    <symbol id="sym-community" viewBox="0 0 20 20"><path d="M10 1.5 18.5 10 10 18.5 1.5 10Z"/></symbol>
+    <symbol id="sym-logo" viewBox="0 0 24 24"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9Zm0 4.1 2.8 2.8L12 12.2 9.2 9.4Z"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <a class="wordmark" href="#" aria-label="Waypoint home">
+      <svg class="wordmark-icon" aria-hidden="true"><use href="#sym-logo"/></svg>
+      Waypoint
+    </a>
+    <nav class="site-nav" aria-label="Main">
+      <a href="#">Feed</a>
+      <a href="#">Tracker</a>
+      <a href="#">Calendar</a>
+      <a href="#">Saved</a>
+    </nav>
+    <button type="button" class="button button-quiet">Sign in</button>
+  </header>
+
   <main>
-    <h1>ForgeHacks</h1>
-    <p class="sub">Setup check. Sign in, then save a test profile to Firestore.</p>
+    <section class="hero" aria-labelledby="hero-title">
 
-    <section id="signed-out">
-      <button id="google">Continue with Google</button>
-      <form id="email-form">
-        <input id="email" type="email" placeholder="Email" required autocomplete="email">
-        <input id="password" type="password" placeholder="Password (6+ characters)" required minlength="6" autocomplete="current-password">
-        <div class="row">
-          <button type="submit" data-mode="in">Sign in</button>
-          <button type="submit" data-mode="up">Create account</button>
+      <div class="hero-text">
+        <h1 id="hero-title">Find the opportunities no one told you about.</h1>
+        <p class="lede">Waypoint searches hundreds of scholarship, competition, internship and program sites, shows you the ones you qualify for, and plans the steps to each deadline.</p>
+        <div class="actions">
+          <button type="button" class="button button-primary">Build my profile</button>
+          <button type="button" class="button button-quiet">See a sample match</button>
         </div>
-      </form>
-    </section>
+        <p class="fine">Free for students. Starting with opportunities in Texas.</p>
+      </div>
 
-    <section id="signed-in" hidden>
-      <p>Signed in as <strong id="who"></strong></p>
-      <div class="row">
-        <button id="save">Save test profile</button>
-        <button id="out">Sign out</button>
+      <div class="route-panel">
+        <p class="route-caption">Sample route for a 10th grader in Houston</p>
+        <ol class="route">
+          <li class="stop stop-today">
+            <time class="stop-date" datetime="2026-12-21">Today</time>
+            <span class="stop-mark" aria-hidden="true"></span>
+            <div class="stop-body">
+              <p class="stop-title">4 matches on your route</p>
+            </div>
+          </li>
+          <li class="stop is-soon">
+            <div class="stop-date">
+              <time datetime="2027-01-09">Jan 9</time>
+              <span class="days-left">19 days</span>
+            </div>
+            <svg class="stop-mark sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
+            <div class="stop-body">
+              <h2 class="stop-title">Bayou City STEM Scholars Award</h2>
+              <p class="stop-meta"><span class="visually-hidden">Scholarship. </span>$2,500 scholarship</p>
+              <p class="stop-why">You qualify because you're a 10th grader in Harris County who listed robotics.</p>
+              <p class="stop-next"><strong>Next step:</strong> write the 300-word essay</p>
+            </div>
+          </li>
+          <li class="stop is-soon">
+            <div class="stop-date">
+              <time datetime="2027-01-17">Jan 17</time>
+              <span class="days-left">27 days</span>
+            </div>
+            <svg class="stop-mark sym sym-competition" aria-hidden="true"><use href="#sym-competition"/></svg>
+            <div class="stop-body">
+              <h2 class="stop-title">Lone Star Climate Solutions Challenge</h2>
+              <p class="stop-meta">Team competition, statewide</p>
+              <p class="stop-why">Open to Texas high schoolers in teams of 2 to 4, and you said you want to study environmental science.</p>
+              <p class="stop-next"><strong>Next step:</strong> find one or more teammates</p>
+            </div>
+          </li>
+          <li class="stop">
+            <div class="stop-date">
+              <time datetime="2027-02-01">Feb 1</time>
+              <span class="days-left">42 days</span>
+            </div>
+            <svg class="stop-mark sym sym-internship" aria-hidden="true"><use href="#sym-internship"/></svg>
+            <div class="stop-body">
+              <h2 class="stop-title">Summer Lab Assistant, Gulf Coast Research Institute</h2>
+              <p class="stop-meta">Paid summer internship</p>
+              <p class="stop-why">Takes students 15 and older, and you listed lab safety training as a skill.</p>
+              <p class="stop-next"><strong>Next step:</strong> ask a teacher for a recommendation</p>
+            </div>
+          </li>
+          <li class="stop">
+            <div class="stop-date">
+              <time datetime="2027-03-03">Mar 3</time>
+              <span class="days-left">72 days</span>
+            </div>
+            <svg class="stop-mark sym sym-community" aria-hidden="true"><use href="#sym-community"/></svg>
+            <div class="stop-body">
+              <h2 class="stop-title">Neighborhood Tree Census</h2>
+              <p class="stop-meta">Weekend community program</p>
+              <p class="stop-why">Runs near Houston on Saturdays and counts toward your school's service hours.</p>
+              <p class="stop-next"><strong>Next step:</strong> sign up for an orientation date</p>
+            </div>
+          </li>
+        </ol>
       </div>
     </section>
 
-    <p id="status" role="status"></p>
+    <section class="legend-section" aria-labelledby="legend-title">
+      <h2 id="legend-title" class="section-title">Four kinds of opportunities in one feed</h2>
+      <p class="section-lede">Most tools stop at scholarships. Waypoint puts everything a student can apply for in one place, each with its own map symbol.</p>
+      <ul class="legend">
+        <li>
+          <svg class="sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
+          <div>
+            <h3>Scholarships</h3>
+            <p>Money for college from local foundations, companies and universities.</p>
+          </div>
+        </li>
+        <li>
+          <svg class="sym sym-competition" aria-hidden="true"><use href="#sym-competition"/></svg>
+          <div>
+            <h3>Competitions</h3>
+            <p>Science fairs, coding contests, and essay and art prizes.</p>
+          </div>
+        </li>
+        <li>
+          <svg class="sym sym-internship" aria-hidden="true"><use href="#sym-internship"/></svg>
+          <div>
+            <h3>Internships</h3>
+            <p>Paid and unpaid work with labs, companies and city offices.</p>
+          </div>
+        </li>
+        <li>
+          <svg class="sym sym-community" aria-hidden="true"><use href="#sym-community"/></svg>
+          <div>
+            <h3>Community programs</h3>
+            <p>Volunteering, leadership camps and free summer programs.</p>
+          </div>
+        </li>
+      </ul>
+      <p class="legend-note"><span class="soon-ring" aria-hidden="true"></span>A yellow ring around a symbol means the deadline is less than 30 days away.</p>
+    </section>
+
+    <section class="match-section" aria-labelledby="match-title">
+      <div class="match-intro">
+        <h2 id="match-title" class="section-title">Every match tells you why</h2>
+        <p class="section-lede">Waypoint reads each listing's rules and checks them against your profile, so you can see exactly why you qualify and what's still missing.</p>
+        <ul class="ai-notes">
+          <li>Eligibility rules are pulled from the listing, not guessed.</li>
+          <li>Deadlines are read from the official page.</li>
+          <li>The same opportunity posted on several sites shows up once.</li>
+          <li>Matches are ranked by how well they fit your goals.</li>
+        </ul>
+      </div>
+
+      <article class="match-card" aria-label="Sample match">
+        <div class="match-head">
+          <svg class="sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
+          <div>
+            <h3>Bayou City STEM Scholars Award</h3>
+            <p class="match-meta">$2,500 scholarship, due January 9, 2027</p>
+          </div>
+        </div>
+
+        <h4 class="check-title">Why you match</h4>
+        <ul class="checks">
+          <li class="check is-met">
+            <span class="check-icon" aria-hidden="true"></span>
+            <div><strong>In grades 9 to 12</strong><span>You're in 10th grade.</span></div>
+          </li>
+          <li class="check is-met">
+            <span class="check-icon" aria-hidden="true"></span>
+            <div><strong>Lives in Harris County</strong><span>Your profile says Houston.</span></div>
+          </li>
+          <li class="check is-met">
+            <span class="check-icon" aria-hidden="true"></span>
+            <div><strong>Interested in a STEM field</strong><span>You listed robotics.</span></div>
+          </li>
+          <li class="check is-unknown">
+            <span class="check-icon" aria-hidden="true"></span>
+            <div><strong>GPA of 3.0 or higher</strong><span>Add your GPA to check this one.</span></div>
+          </li>
+        </ul>
+
+        <p class="match-source">Found on 3 sites, shown once. Source checked by the Waypoint team.</p>
+
+        <div class="actions">
+          <button type="button" class="button button-primary">Save opportunity</button>
+          <button type="button" class="button button-quiet">Add my GPA</button>
+        </div>
+      </article>
+    </section>
+
+    <section class="steps-section" aria-labelledby="steps-title">
+      <h2 id="steps-title" class="section-title">How Waypoint works</h2>
+      <ol class="steps">
+        <li>
+          <h3>Tell us about you</h3>
+          <p>Your grade, city, interests, skills and goals. It takes a few minutes.</p>
+        </li>
+        <li>
+          <h3>Waypoint reads the sources</h3>
+          <p>Scholarship sites, school districts, museums and city programs, checked and kept up to date.</p>
+        </li>
+        <li>
+          <h3>You get matches with reasons</h3>
+          <p>Ranked by fit, each with a plain explanation of why you qualify.</p>
+        </li>
+        <li>
+          <h3>You save and track</h3>
+          <p>Your tracker and calendar show the next step for every application.</p>
+        </li>
+      </ol>
+    </section>
+
+    <section class="plan-section" aria-labelledby="plan-title">
+      <h2 id="plan-title" class="section-title">Know what to do next</h2>
+      <p class="section-lede">Saved opportunities move through your tracker, and every deadline and step lands on your calendar.</p>
+
+      <div class="plan-grid">
+        <div class="tracker" aria-label="Sample application tracker">
+          <div class="tracker-col">
+            <h3>Saved <span class="count">2</span></h3>
+            <ul>
+              <li>
+                <svg class="sym sym-competition" aria-hidden="true"><use href="#sym-competition"/></svg>
+                <span>Lone Star Climate Solutions Challenge<small>Due Jan 17</small></span>
+              </li>
+              <li>
+                <svg class="sym sym-community" aria-hidden="true"><use href="#sym-community"/></svg>
+                <span>Neighborhood Tree Census<small>Due Mar 3</small></span>
+              </li>
+            </ul>
+          </div>
+          <div class="tracker-col">
+            <h3>Applying <span class="count">2</span></h3>
+            <ul>
+              <li>
+                <svg class="sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
+                <span>Bayou City STEM Scholars Award<small>2 of 3 steps done</small></span>
+                <span class="progress" aria-hidden="true"><span style="width: 66%"></span></span>
+              </li>
+              <li>
+                <svg class="sym sym-internship" aria-hidden="true"><use href="#sym-internship"/></svg>
+                <span>Summer Lab Assistant<small>1 of 4 steps done</small></span>
+                <span class="progress" aria-hidden="true"><span style="width: 25%"></span></span>
+              </li>
+            </ul>
+          </div>
+          <div class="tracker-col">
+            <h3>Submitted <span class="count">1</span></h3>
+            <ul>
+              <li>
+                <svg class="sym sym-competition" aria-hidden="true"><use href="#sym-competition"/></svg>
+                <span>Houston Young Writers Prize<small>Sent Dec 12</small></span>
+              </li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="calendar" aria-label="Sample deadline calendar for January 2027">
+          <h3>January 2027</h3>
+          <div class="cal-grid">
+            <span class="cal-dow">Sun</span><span class="cal-dow">Mon</span><span class="cal-dow">Tue</span><span class="cal-dow">Wed</span><span class="cal-dow">Thu</span><span class="cal-dow">Fri</span><span class="cal-dow">Sat</span>
+            <span></span><span></span><span></span><span></span><span></span>
+            <span>1</span><span>2</span>
+            <span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span class="cal-deadline">9</span>
+            <span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span>
+            <span class="cal-deadline">17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span>
+            <span>24</span><span class="cal-step">25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span>
+            <span>31</span>
+          </div>
+          <ul class="cal-key">
+            <li><span class="cal-deadline" aria-hidden="true"></span>Jan 9 and 17: deadlines</li>
+            <li><span class="cal-step" aria-hidden="true"></span>Jan 25: ask for your recommendation letter</li>
+          </ul>
+        </div>
+      </div>
+    </section>
   </main>
-  <script type="module" src="js/app.js"></script>
+
+  <footer class="site-footer">
+    <p><strong>Waypoint</strong> is a ForgeHacks 2026 project by Suhas and Shlok.</p>
+    <p>This is a design draft: the buttons don't work yet, and the opportunities shown are samples.</p>
+  </footer>
 </body>
 </html>

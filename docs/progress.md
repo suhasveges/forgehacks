@@ -13,6 +13,14 @@
 - Fixed: local hosting port 5000 clashes with macOS AirPlay Receiver, so it is now 5050 (http://localhost:5050).
 - Added .gitattributes so Mac and Windows line endings do not create fake changes.
 
+## 2026-12-21: Waypoint homepage draft
+- Picked the name **Waypoint** and the idea (opportunity finder for students; see CLAUDE.md).
+- Replaced the sign-in test page with a homepage design draft: a "route" of deadlines with explained matches, a legend of the four opportunity types, a sample match with an eligibility checklist, how it works, and a tracker and calendar preview. Buttons are placeholders; all opportunities shown are made up.
+- Sign-in code moved from `public/js/app.js` to `public/js/auth.js` as ready-to-use functions (not loaded by any page yet).
+- Added the Impeccable and Playwright CLI skills for Claude Code. The Impeccable scan of the homepage is clean.
+- Known issue: the local site (emulators) still talks to the real Firebase project for sign-in and data; `firebase.js` does not connect to the emulators yet.
+
 ## Next
-- Decide the idea and name (ForgeHacks ends Dec 27).
+- Turn the homepage draft into real pages: profile form, feed, tracker, calendar (ForgeHacks ends Dec 27).
+- Build the hand-checked set of Texas opportunities.
 - Check Devpost rules: repo visibility at submission, demo video, what counts as new work.

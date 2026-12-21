@@ -1,10 +1,12 @@
-# ForgeHacks (working name)
+# Waypoint
 
 Our project for [ForgeHacks](https://devpost.com) 2026 (Dec 20–27, "AI for real problems").
 **Live site:** https://forgehacks-2026.web.app
 
-> The idea and final name are still being decided. This repo currently holds the working Firebase setup:
-> sign-in (Google + email), a Firestore database with locked-down security rules, hosting, and automatic rules tests.
+Waypoint helps students find scholarships, competitions, internships and community programs they would otherwise never hear about. It matches opportunities to each student's profile, explains why they qualify, and tracks the steps to every deadline.
+
+> **Status:** the homepage is a design draft (buttons don't work yet; opportunities shown are samples).
+> Behind it is a working Firebase setup: sign-in helpers (Google + email) in `public/js/auth.js`, a Firestore database with locked-down security rules, hosting, and automatic rules tests.
 
 ## Tech
 - HTML / CSS / JavaScript (no build step), Firebase JS SDK 13.5.1
