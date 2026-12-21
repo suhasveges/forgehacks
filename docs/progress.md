@@ -31,8 +31,15 @@
 - `npm run test:auth`: 9 end-to-end tests of `auth.js` on the emulators pass. They found that some Firebase setups say "wrong password" vs "no such user"; `auth.js` now reports both as `auth/invalid-credential`.
 - To check in the Firebase console: Authentication > Settings > "Email enumeration protection" should be on.
 
+## 2026-12-21: saved opportunities and application tracker (no UI yet)
+- `public/js/tracker.js`: `saveOpportunity`, `setStatus` (saved / in-progress / submitted / accepted / not-selected), `setNote` (private, 500 chars), `setStepDone` (checklist step ids, max 20), `unsaveOpportunity`, `listSaved`, `watchSaved` (live updates for the tracker and calendar).
+- Stored at `users/{uid}/saved/{opportunityId}`: only the student's progress. Opportunity details (title, deadline, steps) will come from the opportunity data, looked up by id.
+- `firestore.rules`: owner-only, schema-checked, id format checked, server timestamps.
+- `deleteMyAccount` now deletes saved items too (Firestore does not delete sub-collections on its own).
+- Tests: 15 rules tests, 16 end-to-end tests (`npm run test:auth` runs auth + tracker), 7 unit tests, all pass.
+
 ## Next
 - Build the sign-up / profile form on top of `auth.js` (fields listed in `PROFILE_FIELDS`), then feed, tracker, calendar (ForgeHacks ends Dec 27).
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
-- Build the hand-checked set of Texas opportunities.
+- Build the hand-checked set of Texas opportunities. Each needs a lowercase-hyphen id (e.g. `tx-stem-scholarship-2027`) and checklist step ids, which `tracker.js` uses.
 - Check Devpost rules: repo visibility at submission, demo video, what counts as new work.

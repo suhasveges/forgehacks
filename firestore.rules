@@ -58,6 +58,29 @@ service cloud.firestore {
         && request.resource.data.createdAt == resource.data.createdAt;
     }
 
+    // Saved opportunities and application progress (public/js/tracker.js).
+    // Only the student's progress lives here; the opportunity details come from opportunity data.
+    function validSaved(data) {
+      return data.keys().hasAll(['status', 'completedSteps', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['status', 'note', 'completedSteps', 'createdAt', 'updatedAt'])
+        && data.status in ['saved', 'in-progress', 'submitted', 'accepted', 'not-selected']
+        && (!('note' in data) || (data.note is string && data.note.size() >= 1 && data.note.size() <= 500))
+        && data.completedSteps is list && data.completedSteps.size() <= 20
+        && data.completedSteps.toSet().size() == data.completedSteps.size()
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/saved/{opportunityId} {
+      allow read, delete: if isOwner(userId);
+      allow create: if isOwner(userId)
+        && opportunityId.matches('^[a-z0-9-]{1,80}$')
+        && validSaved(request.resource.data)
+        && request.resource.data.createdAt == request.time;
+      allow update: if isOwner(userId)
+        && validSaved(request.resource.data)
+        && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
     match /{document=**} {
       allow read, write: if false;
     }

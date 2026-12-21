@@ -4,16 +4,7 @@
 import { test, before, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 
-const AUTH_HOST = process.env.FIREBASE_AUTH_EMULATOR_HOST;
-const FS_HOST = process.env.FIRESTORE_EMULATOR_HOST;
-const PROJECT = 'forgehacks-2026'; // matches public/js/firebase.js; the emulator copy only
-
-// Safety: refuse to run unless both emulators are on this computer.
-const isLocal = (h) => /^(127\.0\.0\.1|localhost|\[::1\]):\d+$/.test(h || '');
-if (!isLocal(AUTH_HOST) || !isLocal(FS_HOST)) {
-  throw new Error('Run these tests through `npm run test:auth` so they use the local emulators.');
-}
-globalThis.__WAYPOINT_EMULATORS__ = { auth: `http://${AUTH_HOST}`, firestore: FS_HOST };
+import { AUTH_HOST, PROJECT, wipeEmulators, adminGet } from './emulator-env.js';
 
 const { auth, usingEmulators } = await import('../../public/js/firebase.js');
 const waypoint = await import('../../public/js/auth.js');
@@ -31,11 +22,6 @@ const goodProfile = (overrides = {}) => ({
   ...overrides,
 });
 const PASSWORD = 'correct-horse-9';
-
-async function wipeEmulators() {
-  await fetch(`http://${AUTH_HOST}/emulator/v1/projects/${PROJECT}/accounts`, { method: 'DELETE' });
-  await fetch(`http://${FS_HOST}/emulator/v1/projects/${PROJECT}/databases/(default)/documents`, { method: 'DELETE' });
-}
 
 async function rejectsWith(promise, code) {
   await assert.rejects(promise, (err) => {
@@ -137,14 +123,15 @@ test('password reset answers the same for known and unknown emails', async () =>
   assert.equal(known, unknown);
 });
 
-test('deleting the account removes the profile and the login', async () => {
+test('deleting the account removes saved items, the profile and the login', async () => {
   const { user } = await waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
   const uid = user.uid;
+  const { saveOpportunity } = await import('../../public/js/tracker.js');
+  await saveOpportunity('tx-stem-scholarship');
+  assert.ok(await adminGet(`users/${uid}/saved/tx-stem-scholarship`));
   await waypoint.deleteMyAccount();
   assert.equal(auth.currentUser, null);
   await rejectsWith(waypoint.signInWithEmail('maya@example.com', PASSWORD), 'auth/invalid-credential');
-  const res = await fetch(`http://${FS_HOST}/v1/projects/${PROJECT}/databases/(default)/documents/users/${uid}`, {
-    headers: { Authorization: 'Bearer owner' }, // emulator admin access, to check the document is gone
-  });
-  assert.equal(res.status, 404);
+  assert.equal(await adminGet(`users/${uid}`), null);
+  assert.equal(await adminGet(`users/${uid}/saved/tx-stem-scholarship`), null, 'saved items deleted too');
 });
