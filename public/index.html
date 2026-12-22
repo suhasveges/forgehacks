@@ -318,7 +318,8 @@
 
   <!-- Signed in: the app. js/app-home.js draws it from the student's profile. -->
   <main class="app" id="app" data-show="signed-in" aria-labelledby="app-greeting">
-    <p class="draft-note"><strong>Draft.</strong> These are sample opportunities, and what you save or add to your Tracker is kept only until you reload the page. Real Texas listings are coming soon.</p>
+    <!-- On the Calendar tab, its title sits at the very top (js/app-home.js shows it) -->
+    <h2 id="calendar-title" class="page-title" data-tab-title="calendar" hidden>Calendar</h2>
 
     <section class="app-top">
       <div>
@@ -390,10 +391,9 @@
 
     <section class="app-panel" data-panel="calendar" aria-labelledby="calendar-title" hidden>
       <div class="panel-head">
-        <h2 id="calendar-title" class="panel-title">Calendar</h2>
         <div class="month-nav">
           <button type="button" class="icon-button" data-month="-1" aria-label="Previous month">&#8249;</button>
-          <p class="month-name" data-month-name aria-live="polite"></p>
+          <p class="month-name panel-title" data-month-name aria-live="polite"></p>
           <button type="button" class="icon-button" data-month="1" aria-label="Next month">&#8250;</button>
         </div>
       </div>
@@ -405,6 +405,8 @@
         </div>
       </div>
     </section>
+
+    <p class="draft-note" data-draft-note><strong>Draft.</strong> These are sample opportunities, and what you save or add to your Tracker is kept only until you reload the page. Real Texas listings are coming soon.</p>
   </main>
 
   <footer class="site-footer">

@@ -107,6 +107,14 @@ await app.locator('[data-filter="scholarship"]').click();
 await app.locator('.match-details summary').first().click();
 await expect(app.locator('.match-details[open] .check').count().then((n) => n >= 2), 'details list the checks');
 
+// The draft note is at the bottom of the app, not the top
+await expect(page.evaluate(() => {
+  const app = document.querySelector('main.app');
+  const note = app.querySelector('[data-draft-note]');
+  return note && app.lastElementChild === note && note.offsetParent !== null && note.textContent.startsWith('Draft.');
+}), 'the draft note is still shown, at the bottom of the app');
+await expect(app.locator('[data-tab-title="calendar"]').isHidden(), 'no Calendar title on Matches');
+
 // Save two
 await app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').click();
 await expect(app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').getAttribute('aria-pressed').then((v) => v === 'true'), 'Save marks it saved');
@@ -149,6 +157,7 @@ await page.locator('[data-tab="tracker"]').click();
 const tracker = app.locator('[data-panel="tracker"]');
 await expect(tracker.isVisible(), 'Tracker tab opens the tracker');
 await expect(app.locator('[data-panel="matches"]').isHidden(), '...and hides matches');
+await expect(app.locator('[data-tab-title="calendar"]').isHidden(), '...and the Calendar title');
 await expect(app.locator('[data-stats]').isHidden(), '...and the numbers (they belong to Matches)');
 await expect(tracker.locator('.mine-group[aria-label="Happening now"] .mine-title').allTextContents().then((t) => t.join() === 'Bayou City STEM Scholars Award'), 'the accepted match is under Happening now');
 
@@ -227,6 +236,13 @@ await expect(app.locator('[data-save="bayou-city-stem-scholars-2027"]').count().
 // Calendar
 await page.locator('[data-tab="calendar"]').click();
 await expect(app.locator('[data-stats]').isHidden(), 'the numbers are hidden on the Calendar too');
+await expect(app.locator('[data-tab-title="calendar"]').isVisible(), 'the Calendar title is at the top of the page');
+await expect(page.evaluate(() => {
+  const app = document.querySelector('main.app');
+  const title = app.querySelector('[data-tab-title="calendar"]');
+  return app.firstElementChild === title && title.textContent === 'Calendar';
+}), '...above everything else, where the draft note was');
+await expect(app.locator('[data-panel="calendar"] .panel-head').textContent().then((t) => !t.includes('Calendar') && /\d{4}/.test(t)), 'the month, year and arrows take the old title spot above the calendar');
 const thisMonth = await app.locator('[data-month-name]').textContent();
 await app.getByRole('button', { name: 'Next month' }).click();
 await expect(app.locator('[data-month-name]').textContent().then((t) => t !== thisMonth), 'calendar moves to the next month');
