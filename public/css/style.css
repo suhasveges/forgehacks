@@ -667,6 +667,16 @@ body[data-auth="loading"] main { visibility: hidden; }
   cursor: pointer;
 }
 .account-name:hover { background: var(--meadow); }
+
+/* Settings in the header (replaces Sign out): gear + word */
+.nav-settings { display: inline-flex; align-items: center; gap: 0.4rem; }
+.nav-icon { width: 1.125rem; height: 1.125rem; flex: none; }
+/* Phones: just the gear, so the name and Settings stay on the logo's line. The word stays for screen readers. */
+@media (max-width: 480px) {
+  .nav-settings { width: var(--control-h-small); padding: 0; justify-content: center; }
+  .nav-icon { width: 1.375rem; height: 1.375rem; }
+  .nav-settings-text { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 .account-initial {
   display: grid;
   place-items: center;
@@ -942,13 +952,44 @@ body[data-auth="loading"] main { visibility: hidden; }
   background: var(--surface);
   box-shadow: 0 -1px 0 var(--contour);
 }
-[data-form="profile"] > .link-danger { display: block; margin: calc(var(--pad) + 1.25rem) auto 0; }
-[data-form="profile"] > .link-danger[hidden] { display: none; }
 .field:has([aria-invalid="true"]) > .hint { display: none; }
 .step-buttons { display: flex; gap: 0.75rem; }
 .step-buttons > .button { flex: 1 1 0; }
 .step-buttons > [data-back] { flex: 0 0 auto; }
 .step-buttons > [hidden] { display: none; }
+
+/* Settings: a list of account actions, Delete set apart at the bottom */
+.settings-email { color: var(--ink); overflow-wrap: anywhere; }
+.settings-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--contour);
+  border-radius: var(--radius-control);
+  overflow: hidden;
+}
+.settings-list + .settings-list { margin-top: 1rem; }
+.settings-list > li + li { border-top: 1px solid var(--contour); }
+.settings-list > li[hidden] { display: none; }
+.settings-row {
+  font: inherit;
+  display: grid;
+  gap: 0.15rem;
+  width: 100%;
+  padding: 0.85rem 1rem;
+  border: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.settings-row:hover { background: var(--meadow); }
+.settings-row:focus-visible { outline-offset: -3px; }
+.settings-row:disabled { cursor: progress; opacity: 0.7; }
+.settings-label { font-weight: 700; }
+.settings-hint { font-size: var(--step--1); color: var(--ink-soft); }
+.settings-list-danger .settings-label { color: var(--alert); }
+.view[data-view="settings"] .form-alert { margin-bottom: 1rem; }
 
 /* Done */
 .view-done { display: grid; justify-items: start; gap: 0.75rem; }

@@ -87,6 +87,12 @@
 - Tests: Google test rewritten (36 checks: not signed in until Create account, closing or Esc deletes the unfinished login, a finished account is never deleted, reload). Header test checks Sign up sits next to Sign in after sign-out. Browser 108 checks pass 3 runs in a row; unit 8, rules 15, auth 16 pass.
 - Known test noise: the Firestore emulator sometimes answers an empty 400 on its write stream after sign-in/out (old code too); the app test allows only that exact one.
 
+## 2026-12-22: Settings replaces Sign out
+- Signed in, the header shows the student's name and a **Settings** button (gear icon) where Sign out used to be. On phones (480px and narrower) it is just the gear; screen readers still hear "Settings". Both the name and Settings open the Settings panel in the account dialog (`data-view="settings"`).
+- Settings shows "Signed in as <email>" and lists: **Edit profile** (the existing profile form), **Change password** (emails a reset link to your own address; hidden for Google accounts, which have no Waypoint password), **Sign out** (closes the dialog, then signs out), and **Delete account** (set apart in red, opens the existing confirmation; "Keep my account" now goes back to Settings).
+- The "Delete my account" link at the bottom of the profile form is gone, since it lives in Settings now.
+- Tests: the browser tests sign out through Settings, and new checks cover the panel (title, email, all four options, Change password message, name opens Settings too, Keep my account goes back, no delete link in the form, Google accounts have no Change password). Browser and unit tests pass.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?

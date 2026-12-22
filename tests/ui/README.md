@@ -1,9 +1,9 @@
 # Browser tests for sign-up and sign-in
 
 These open the real homepage in a headless Chrome and use the dialog the way a student would, against the local emulators (never the real project):
-- `account-flow.test.mjs`: Sign in and Sign up side by side in the header (also after sign-out), the 3 sign-up steps (errors per step, under-13 blocked, Back keeps answers, grade picker, Show password), a taken email sending you back to step 1, header name, edit profile with optional details, sign out, wrong password, sign in, password reset, delete account, the form is cleared afterwards, phone layout (buttons stay on screen).
+- `account-flow.test.mjs`: Sign in and Sign up side by side in the header (also after sign-out), the 3 sign-up steps (errors per step, under-13 blocked, Back keeps answers, grade picker, Show password), a taken email sending you back to step 1, header name and Settings (Edit profile, Change password, Sign out, Delete account), edit profile with optional details, sign out from Settings, wrong password, sign in, password reset, delete account, the form is cleared afterwards, phone layout (buttons stay on screen).
 - `app-home.test.mjs`: signed out, only Sign in / Sign up can be clicked; signed in, the app shows matches from the profile, filters, save, tracker steps, calendar months, phone layout, and sign-out clears it.
-- `google-flow.test.mjs`: "Sign up with Google" then the two profile steps, not signed in until Create account; closing or Esc before that deletes the unfinished login; a finished account is never deleted; Google sign-in; a new Google user from Sign in; reload mid sign-up. It uses the Auth emulator's pretend Google pop-up.
+- `google-flow.test.mjs`: "Sign up with Google" then the two profile steps, not signed in until Create account; closing or Esc before that deletes the unfinished login; a finished account is never deleted; Google sign-in; a new Google user from Sign in; Settings for a Google account has no Change password; reload mid sign-up. It uses the Auth emulator's pretend Google pop-up.
 
 ## One-time setup (ForgeHacks folder)
 ```

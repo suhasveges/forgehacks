@@ -1,5 +1,5 @@
 // Connects the homepage's sign-in / sign-up dialog (index.html) to auth.js.
-// Views: signin, reset, profile, delete, done. The profile view has three modes:
+// Views: signin, reset, profile, settings, delete, done. The profile view has three modes:
 //   signup  3 short steps: account, about you, interests (then the account is created)
 //   finish  2 steps for someone signed in without a profile (e.g. a new Google user). Until they
 //           finish, they are NOT treated as signed in (body[data-auth="pending"]), and closing
@@ -222,14 +222,14 @@ function handleError(scope, err) {
 
 // ---------- Views ----------
 
-const VIEW_TITLES = { signin: 'Sign in', reset: 'Reset your password', delete: 'Delete your account', done: 'All set' };
+const VIEW_TITLES = { signin: 'Sign in', reset: 'Reset your password', settings: 'Settings', delete: 'Delete your account', done: 'All set' };
 
 // Focuses the first question on screen (in the delete view, the safe "Keep my account" button).
 function focusFirst(scope) {
   const step = scope.querySelector('.step:not([hidden])');
   const target = step
     ? step.querySelector('input, select')
-    : scope.querySelector('input:not([type="hidden"])') || scope.querySelector('.button');
+    : scope.querySelector('input:not([type="hidden"])') || scope.querySelector('.button, .settings-row');
   target?.focus();
 }
 
@@ -271,7 +271,6 @@ function renderProfile() {
     mode === 'edit' ? 'Save changes' : !last ? 'Continue' : 'Create account';
   profileForm.querySelector('[data-back]').hidden = !steps || stepIndex === 0;
   profileForm.querySelector('[data-signin-link]').hidden = !(mode === 'signup' && stepIndex === 0);
-  profileForm.querySelector('[data-edit-only]').hidden = mode !== 'edit';
   dialog.scrollTop = 0;
 }
 
@@ -283,6 +282,7 @@ function goToStep(index) {
 
 function show(view, { text, fine } = {}) {
   if (view === 'edit' && !profile) view = currentUser ? 'finish' : 'signup';
+  if (view === 'settings' && !profile) view = currentUser ? 'finish' : 'signin';
   const isProfile = view in STEPS;
   const name = isProfile ? 'profile' : view;
 
@@ -299,6 +299,7 @@ function show(view, { text, fine } = {}) {
   } else {
     dialog.dataset.mode = view;
     title.textContent = VIEW_TITLES[view];
+    if (view === 'settings') renderSettings(section);
     if (view === 'done') {
       section.querySelector('[data-done-text]').textContent = text || '';
       section.querySelector('[data-done-fine]').textContent = fine || '';
@@ -308,6 +309,14 @@ function show(view, { text, fine } = {}) {
   if (!dialog.open) dialog.showModal();
   dialog.scrollTop = 0;
   focusFirst(section);
+}
+
+// Fills in the Settings panel for whoever is signed in.
+// "Change password" only makes sense for email accounts: Google accounts have no Waypoint password.
+function renderSettings(section) {
+  section.querySelector('[data-settings-email]').textContent = currentUser?.email || 'your account';
+  const hasPassword = Boolean(currentUser?.providerData?.some((p) => p.providerId === 'password'));
+  section.querySelector('[data-password-only]').hidden = !hasPassword;
 }
 
 // ---------- Actions ----------
@@ -477,6 +486,25 @@ async function sendReset(e) {
   }
 }
 
+// Sends a password reset link to the signed-in student's own email.
+async function changePassword(button) {
+  const scope = dialog.querySelector('[data-view="settings"]');
+  clearErrors(scope);
+  const email = currentUser?.email;
+  if (!email) return showAlert(scope, 'Something went wrong. Try again.');
+  try {
+    await busy(button, 'Sending…', () => account.resetPassword(email));
+    showAlert(scope, `We sent a link to ${email}. Open it to choose a new password.`, { success: true });
+  } catch (err) {
+    handleError(scope, err);
+  }
+}
+
+async function signOutFromSettings() {
+  if (dialog.open) dialog.close();
+  await account.signOutUser();
+}
+
 async function deleteAccount(button) {
   const scope = dialog.querySelector('[data-view="delete"]');
   clearErrors(scope);
@@ -514,7 +542,8 @@ document.addEventListener('click', (e) => {
   if (!action) return;
   const run = {
     close: () => { if (!busyCount) dialog.close(); },
-    'sign-out': () => account.signOutUser(),
+    'sign-out': () => signOutFromSettings(),
+    'change-password': () => changePassword(action),
     google: () => googleSignin(action),
     'google-signup': () => googleSignup(action),
     delete: () => deleteAccount(action),
