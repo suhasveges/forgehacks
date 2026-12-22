@@ -138,8 +138,7 @@ await expect(app.locator('[data-filter="scholarship"]').getAttribute('aria-press
 await expect(app.locator('.match').count().then((n) => n === 1), '...and shows only the one being applied to');
 await app.locator('[data-filter="internship"]').click();
 await expect(app.locator('.match').count().then((n) => n === 0), 'a kind with none shows the empty note');
-await app.getByRole('button', { name: 'Show all matches' }).click();
-await expect(stat('all').getAttribute('aria-pressed').then((v) => v === 'true'), '"Show all matches" goes back to all');
+await expect(app.getByRole('button', { name: 'Show all matches' }).count().then((n) => n === 0), '...with no "Show all matches" button');
 await stat('soon').click();
 await expect(app.locator('.match.is-soon').count().then(async (n) => n === await app.locator('.match').count()), '"due in 30 days" shows only ones due soon');
 await stat('soon').click();

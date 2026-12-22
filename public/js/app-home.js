@@ -282,9 +282,7 @@ function drawMatches() {
       : 'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.',
   ].filter(Boolean).join(' ');
   if (!shown.length) {
-    list.replaceChildren(h('li', { class: 'empty' },
-      h('p', { text: VIEWS[view].empty }),
-      view !== 'all' && h('button', { type: 'button', class: 'button button-quiet button-small', 'data-view': 'all', text: 'Show all matches' })));
+    list.replaceChildren(h('li', { class: 'empty', text: VIEWS[view].empty }));
     return;
   }
   list.replaceChildren(...shown.map((m) => h('li', { class: `match${m.dueIn < 30 ? ' is-soon' : ''}` },
