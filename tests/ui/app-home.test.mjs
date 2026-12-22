@@ -118,6 +118,33 @@ await expect(app.locator('[data-panel="tracker"]').isVisible(), 'Tracker tab ope
 await expect(app.locator('[data-panel="matches"]').isHidden(), '...and hides matches');
 await app.getByRole('button', { name: 'Start applying' }).first().click();
 await expect(app.locator('.board-col[aria-label="Applying"] .board-card').count().then((n) => n === 1), 'Start applying moves it to Applying');
+
+// The 4 numbers filter the matches, still split into the kind tabs
+const stat = (v) => app.locator(`.stat-button[data-view="${v}"]`);
+await expect(stat('all').getAttribute('aria-pressed').then((v) => v === 'true'), 'numbers: "matches for you" is picked to start');
+await expect(stat('saved').locator('strong').textContent().then((t) => t === '2'), 'numbers: 2 saved');
+await expect(stat('applying').locator('strong').textContent().then((t) => t === '1'), 'numbers: 1 applying now');
+await stat('saved').click();
+await expect(app.locator('[data-panel="matches"]').isVisible(), 'clicking "saved" opens the matches');
+await expect(app.locator('[data-filter]').count().then((n) => n === 4), '...still with the 4 kind tabs');
+await expect(app.locator('[data-filter="scholarship"]').textContent().then((t) => t.endsWith(' 1')), '...counting only saved ones (1 scholarship)');
+await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === 'Lone Star Climate Solutions Challenge'), '...staying on the kind tab you were on (the saved competition)');
+await app.locator('[data-filter="scholarship"]').click();
+await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === 'Bayou City STEM Scholars Award'), '...and the saved scholarship on its tab');
+await page.screenshot({ path: `${OUT}/app-01c-saved-filter.png`, fullPage: true });
+await app.locator('[data-filter="competition"]').click();
+await stat('applying').click();
+await expect(app.locator('[data-filter="scholarship"]').getAttribute('aria-pressed').then((v) => v === 'true'), '"applying now" jumps to the kind that has one');
+await expect(app.locator('.match').count().then((n) => n === 1), '...and shows only the one being applied to');
+await app.locator('[data-filter="internship"]').click();
+await expect(app.locator('.match').count().then((n) => n === 0), 'a kind with none shows the empty note');
+await app.getByRole('button', { name: 'Show all matches' }).click();
+await expect(stat('all').getAttribute('aria-pressed').then((v) => v === 'true'), '"Show all matches" goes back to all');
+await stat('soon').click();
+await expect(app.locator('.match.is-soon').count().then(async (n) => n === await app.locator('.match').count()), '"due in 30 days" shows only ones due soon');
+await stat('soon').click();
+await expect(stat('all').getAttribute('aria-pressed').then((v) => v === 'true'), 'clicking the picked number again goes back to all matches');
+await page.locator('[data-tab="tracker"]').click();
 await app.locator('.board-col[aria-label="Applying"] input[type="checkbox"]').first().check();
 await expect(app.locator('[role="progressbar"]').getAttribute('aria-valuenow').then((v) => v === '1'), 'ticking a step moves the progress bar');
 await app.getByRole('button', { name: /Mark as sent/ }).click();

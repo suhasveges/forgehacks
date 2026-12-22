@@ -89,6 +89,20 @@ const TYPES = {
 };
 const TAG_LABELS = { ai: 'AI', 'community-service': 'community service' };
 const tagLabel = (t) => TAG_LABELS[t] || t.replace(/-/g, ' ');
+// The 4 numbers above the matches are also buttons: each shows only the matches it counts,
+// still split into the kind tabs (Scholarships, Competitions, ...).
+const VIEWS = {
+  all: { label: 'matches for you', pick: () => true, empty: 'No matches of this kind yet. Try another tab.' },
+  soon: { label: 'due in the next 30 days', pick: (m) => m.dueIn < 30, empty: 'Nothing of this kind is due in the next 30 days.' },
+  saved: { label: 'saved', pick: (m) => saved.has(m.id), empty: 'You have not saved any of this kind yet.' },
+  applying: { label: 'applying now', pick: (m) => saved.get(m.id)?.status === 'in-progress', empty: 'You are not applying to any of this kind yet. Start one from the Tracker.' },
+};
+const VIEW_NOTES = {
+  soon: 'Only the ones due in the next 30 days.',
+  saved: 'Only the ones you saved.',
+  applying: 'Only the ones you are applying to now.',
+};
+
 const COLUMNS = [
   { status: 'saved', title: 'Saved', empty: 'Save a match and it shows up here.' },
   { status: 'in-progress', title: 'Applying', empty: 'Start an application to track its steps.' },
@@ -101,6 +115,7 @@ let profile = null;
 let signedIn = false;
 let tab = 'matches';
 let filter = null; // which kind of match is shown; null = pick the kind of the best match
+let view = 'all'; // which of the 4 numbers is picked (a key of VIEWS)
 let month = startOfMonth(new Date());
 // opportunityId -> { status, done: Set of step indexes }. Same shape tracker.js stores.
 let saved = new Map();
@@ -206,16 +221,11 @@ function drawTop() {
 }
 
 function drawStats() {
-  const soon = matches.filter((m) => m.dueIn < 30).length;
-  const applying = [...saved.values()].filter((s) => s.status === 'in-progress').length;
-  const stats = [
-    [matches.length, 'matches for you'],
-    [soon, 'due in the next 30 days'],
-    [saved.size, 'saved'],
-    [applying, 'applying now'],
-  ];
-  app.querySelector('[data-stats]').replaceChildren(...stats.map(([n, label]) =>
-    h('li', { class: 'stat' }, h('strong', { text: String(n) }), h('span', { text: label }))));
+  app.querySelector('[data-stats]').replaceChildren(...Object.entries(VIEWS).map(([v, { label, pick }]) =>
+    h('li', { class: 'stat' }, h('button', {
+      type: 'button', class: 'stat-button', 'data-view': v, 'aria-pressed': String(view === v),
+      disabled: !profile,
+    }, h('strong', { text: String(matches.filter(pick).length) }), h('span', { text: label })))));
   const badge = document.querySelector('[data-saved-count]');
   badge.textContent = String(saved.size);
   badge.hidden = !saved.size;
@@ -245,7 +255,8 @@ function daysLeft(m) {
 
 function drawMatches() {
   const filters = app.querySelector('[data-filters]');
-  const counts = Object.fromEntries(Object.keys(TYPES).map((t) => [t, matches.filter((m) => m.type === t).length]));
+  const inView = matches.filter(VIEWS[view].pick);
+  const counts = Object.fromEntries(Object.keys(TYPES).map((t) => [t, inView.filter((m) => m.type === t).length]));
   // No "All" tab: one kind is always picked. It starts on the kind of the student's best match.
   if (!(filter in TYPES)) filter = matches[0]?.type || Object.keys(TYPES)[0];
   filters.replaceChildren(
@@ -263,12 +274,17 @@ function drawMatches() {
       h('button', { type: 'button', class: 'button button-primary', 'data-open': 'edit', text: 'Finish my profile' })));
     return;
   }
-  const shown = matches.filter((m) => m.type === filter);
-  note.textContent = profile.state !== 'TX'
-    ? "Waypoint only has Texas opportunities so far, so these may not be open to you yet."
-    : 'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.';
+  const shown = inView.filter((m) => m.type === filter);
+  note.textContent = [
+    VIEW_NOTES[view],
+    profile.state !== 'TX'
+      ? "Waypoint only has Texas opportunities so far, so these may not be open to you yet."
+      : 'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.',
+  ].filter(Boolean).join(' ');
   if (!shown.length) {
-    list.replaceChildren(h('li', { class: 'empty', text: 'No matches of this kind yet. Try another tab.' }));
+    list.replaceChildren(h('li', { class: 'empty' },
+      h('p', { text: VIEWS[view].empty }),
+      view !== 'all' && h('button', { type: 'button', class: 'button button-quiet button-small', 'data-view': 'all', text: 'Show all matches' })));
     return;
   }
   list.replaceChildren(...shown.map((m) => h('li', { class: `match${m.dueIn < 30 ? ' is-soon' : ''}` },
@@ -357,7 +373,7 @@ function toggleSave(id) {
 }
 
 app.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-save], [data-move], [data-filter], [data-month]');
+  const t = e.target.closest('[data-save], [data-move], [data-filter], [data-view], [data-month]');
   if (!t) return;
   if (t.dataset.save) {
     toggleSave(t.dataset.save);
@@ -371,6 +387,16 @@ app.addEventListener('click', (e) => {
     filter = t.dataset.filter;
     render();
     app.querySelector(`[data-filter="${filter}"]`)?.focus();
+  } else if (t.dataset.view) {
+    // Pressing the picked number again goes back to all matches.
+    const fromStat = t.classList.contains('stat-button');
+    view = fromStat && t.dataset.view === view ? 'all' : t.dataset.view;
+    tab = 'matches';
+    // Stay on the same kind tab if it has any; otherwise jump to the first kind that does.
+    const inView = matches.filter(VIEWS[view].pick);
+    if (!inView.some((m) => m.type === filter)) filter = Object.keys(TYPES).find((k) => inView.some((m) => m.type === k)) || filter;
+    render();
+    app.querySelector(fromStat ? `.stat-button[data-view="${t.dataset.view}"]` : `[data-filter="${filter}"]`)?.focus();
   } else if (t.dataset.month) {
     month = new Date(month.getFullYear(), month.getMonth() + Number(t.dataset.month), 1);
     drawCalendar();
@@ -405,6 +431,7 @@ document.addEventListener('waypoint:account', (e) => {
     saved = new Map();
     tab = 'matches';
     filter = null;
+    view = 'all';
     month = startOfMonth(new Date());
     app.dataset.state = 'signed-out';
     drawTabs();
