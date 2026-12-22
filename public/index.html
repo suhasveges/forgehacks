@@ -42,7 +42,7 @@
       <!-- Signed out (or mid sign-up): Sign in and Sign up, always side by side -->
       <button type="button" class="nav-link" data-open="signin" data-show="signed-out">Sign in</button>
       <button type="button" class="button button-primary button-small" data-open="signup" data-show="signed-out">Sign up</button>
-      <!-- Signed in: your name opens your profile; Settings has password, sign out and delete -->
+      <!-- Signed in: your name is the only way to your profile; Settings has password, sign out and delete -->
       <button type="button" class="account-name" data-open="edit" data-show="signed-in" aria-label="Edit my profile">
         <span class="account-initial" aria-hidden="true"></span><span class="account-first"></span>
       </button>
@@ -325,7 +325,6 @@
         <h1 id="app-greeting" class="app-greeting">Welcome</h1>
         <p class="app-summary" data-summary></p>
       </div>
-      <button type="button" class="button button-quiet button-small" data-open="edit">Edit profile</button>
     </section>
 
     <ul class="app-stats" data-stats aria-label="Your numbers"></ul>
@@ -531,17 +530,11 @@
       </form>
     </section>
 
-    <!-- Settings (signed in): one place for everything about the account -->
+    <!-- Settings (signed in): password, sign out, delete. Editing the profile is only from the header name. -->
     <section class="view" data-view="settings" hidden>
       <p class="dialog-lede">Signed in as <strong class="settings-email" data-settings-email></strong></p>
       <p class="form-alert" role="alert" hidden></p>
       <ul class="settings-list">
-        <li>
-          <button type="button" class="settings-row" data-open="edit">
-            <span class="settings-label">Edit profile</span>
-            <span class="settings-hint">Your name, grade, interests and optional details</span>
-          </button>
-        </li>
         <li data-password-only>
           <button type="button" class="settings-row" data-action="change-password">
             <span class="settings-label" data-label>Change password</span>

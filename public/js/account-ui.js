@@ -229,7 +229,7 @@ function focusFirst(scope) {
   const step = scope.querySelector('.step:not([hidden])');
   const target = step
     ? step.querySelector('input, select')
-    : scope.querySelector('input:not([type="hidden"])') || scope.querySelector('.button, .settings-row');
+    : scope.querySelector('input:not([type="hidden"])') || scope.querySelector('.button, li:not([hidden]) > .settings-row');
   target?.focus();
 }
 

@@ -106,9 +106,10 @@ await header.getByRole('button', { name: 'Settings', exact: true }).click();
 await settings.waitFor({ state: 'visible' });
 await expect(page.locator('#account-title').textContent().then((t) => t === 'Settings'), 'Settings opens with its title');
 await expect(settings.locator('[data-settings-email]').textContent().then((t) => t === 'maya@example.com'), 'Settings shows who is signed in');
-for (const name of ['Edit profile', 'Change password', 'Sign out', 'Delete account']) {
+for (const name of ['Change password', 'Sign out', 'Delete account']) {
   await expect(settings.getByRole('button', { name: new RegExp(`^${name}`) }).isVisible(), `Settings has ${name}`);
 }
+await expect(settings.getByRole('button', { name: /^Edit profile/ }).count().then((n) => n === 0), 'Settings has no Edit profile (it is only in the header name)');
 await dlg.screenshot({ path: `${OUT}/06b-settings.png` });
 await settings.getByRole('button', { name: /^Change password/ }).click();
 await settings.locator('.form-alert.is-success').waitFor();
@@ -116,9 +117,8 @@ await expect(settings.locator('.form-alert').textContent().then((t) => t.include
 await page.keyboard.press('Escape');
 await header.getByRole('button', { name: 'Settings', exact: true }).click();
 await expect(settings.locator('.form-alert').isHidden(), 'reopening Settings clears the old message');
-await settings.getByRole('button', { name: /^Edit profile/ }).click();
-await expect(prof.isVisible(), 'Edit profile in Settings opens the profile form');
 await page.keyboard.press('Escape');
+await expect(page.locator('main.app').getByRole('button', { name: 'Edit profile' }).count().then((n) => n === 0), 'the app page has no Edit profile button (only the header name)');
 
 // Edit profile from the header name: prefilled, change, save
 await page.locator('.account-name').click();
