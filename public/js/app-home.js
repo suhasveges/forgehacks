@@ -82,20 +82,20 @@ const OPPORTUNITIES = [
 ];
 
 const TYPES = {
-  scholarship: { label: 'Scholarship', plural: 'Scholarships' },
-  competition: { label: 'Competition', plural: 'Competitions' },
-  internship: { label: 'Internship', plural: 'Internships' },
-  community: { label: 'Volunteering', plural: 'Volunteering' }, // id kept: see the samples above
+  scholarship: { label: 'Scholarship', plural: 'Scholarships', noun: 'scholarships' },
+  competition: { label: 'Competition', plural: 'Competitions', noun: 'competitions' },
+  internship: { label: 'Internship', plural: 'Internships', noun: 'internships' },
+  community: { label: 'Volunteering', plural: 'Volunteering', noun: 'volunteering opportunities' }, // id kept: see the samples above
 };
 const TAG_LABELS = { ai: 'AI', 'community-service': 'community service' };
 const tagLabel = (t) => TAG_LABELS[t] || t.replace(/-/g, ' ');
 // The 4 numbers above the matches are also buttons: each shows only the matches it counts,
 // still split into the kind tabs (Scholarships, Competitions, ...).
 const VIEWS = {
-  all: { label: 'matches for you', pick: () => true, empty: 'No matches of this kind yet. Try another tab.' },
-  soon: { label: 'due in the next 30 days', pick: (m) => m.dueIn < 30, empty: 'Nothing of this kind is due in the next 30 days.' },
-  saved: { label: 'saved', pick: (m) => saved.has(m.id), empty: 'You have not saved any of this kind yet.' },
-  applying: { label: 'applying now', pick: (m) => saved.get(m.id)?.status === 'in-progress', empty: 'You are not applying to any of this kind yet. Start one from the Tracker.' },
+  all: { label: 'matches for you', pick: () => true, empty: (n) => `No ${n} match you yet. Try another tab.` },
+  soon: { label: 'due in the next 30 days', pick: (m) => m.dueIn < 30, empty: (n) => `No ${n} are due in the next 30 days.` },
+  saved: { label: 'saved', pick: (m) => saved.has(m.id), empty: (n) => `You have not saved any ${n} yet.` },
+  applying: { label: 'applying now', pick: (m) => saved.get(m.id)?.status === 'in-progress', empty: (n) => `You are not applying to any ${n} yet. Start one from the Tracker.` },
 };
 const VIEW_NOTES = {
   soon: 'Only the ones due in the next 30 days.',
@@ -282,7 +282,7 @@ function drawMatches() {
       : 'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.',
   ].filter(Boolean).join(' ');
   if (!shown.length) {
-    list.replaceChildren(h('li', { class: 'empty', text: VIEWS[view].empty }));
+    list.replaceChildren(h('li', { class: 'empty', text: VIEWS[view].empty(TYPES[filter].noun) }));
     return;
   }
   list.replaceChildren(...shown.map((m) => h('li', { class: `match${m.dueIn < 30 ? ' is-soon' : ''}` },
