@@ -122,6 +122,10 @@
 - On the Calendar tab, the month, year and arrows now sit where the "Calendar" heading was, right above the calendar, and the **Calendar** heading moved up to the very top of the page, where the draft note used to be. Matches and Tracker have no title there.
 - Tests: the draft note is the last thing in the app; the Calendar title shows only on Calendar and is first on the page; the month and arrows replace the old heading. Browser and unit tests pass.
 
+## 2026-12-22: No greeting on the Calendar
+- The greeting ("Good afternoon, Ana" and the grade / county line) is hidden on the Calendar tab, so it starts with the Calendar title and the month. Matches and Tracker still greet the student.
+- Tests: greeting hidden on Calendar, shown on Matches and Tracker. Browser and unit tests pass.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?

@@ -114,6 +114,7 @@ await expect(page.evaluate(() => {
   return note && app.lastElementChild === note && note.offsetParent !== null && note.textContent.startsWith('Draft.');
 }), 'the draft note is still shown, at the bottom of the app');
 await expect(app.locator('[data-tab-title="calendar"]').isHidden(), 'no Calendar title on Matches');
+await expect(app.locator('#app-greeting').isVisible(), 'the greeting shows on Matches');
 
 // Save two
 await app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').click();
@@ -158,6 +159,7 @@ const tracker = app.locator('[data-panel="tracker"]');
 await expect(tracker.isVisible(), 'Tracker tab opens the tracker');
 await expect(app.locator('[data-panel="matches"]').isHidden(), '...and hides matches');
 await expect(app.locator('[data-tab-title="calendar"]').isHidden(), '...and the Calendar title');
+await expect(app.locator('#app-greeting').isVisible(), '...and still greets you');
 await expect(app.locator('[data-stats]').isHidden(), '...and the numbers (they belong to Matches)');
 await expect(tracker.locator('.mine-group[aria-label="Happening now"] .mine-title').allTextContents().then((t) => t.join() === 'Bayou City STEM Scholars Award'), 'the accepted match is under Happening now');
 
@@ -237,6 +239,7 @@ await expect(app.locator('[data-save="bayou-city-stem-scholars-2027"]').count().
 await page.locator('[data-tab="calendar"]').click();
 await expect(app.locator('[data-stats]').isHidden(), 'the numbers are hidden on the Calendar too');
 await expect(app.locator('[data-tab-title="calendar"]').isVisible(), 'the Calendar title is at the top of the page');
+await expect(app.locator('#app-greeting').isHidden(), 'no greeting on the Calendar');
 await expect(page.evaluate(() => {
   const app = document.querySelector('main.app');
   const title = app.querySelector('[data-tab-title="calendar"]');

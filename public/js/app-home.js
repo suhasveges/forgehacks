@@ -258,6 +258,8 @@ function drawTabs() {
   app.querySelector('[data-stats]').hidden = tab !== 'matches';
   // A tab's title at the very top of the page (only Calendar has one)
   app.querySelectorAll('[data-tab-title]').forEach((t) => { t.hidden = t.dataset.tabTitle !== tab; });
+  // The greeting is for Matches and Tracker; Calendar starts with its own title.
+  app.querySelector('.app-top').hidden = tab === 'calendar';
 }
 
 function saveButton(m) {
