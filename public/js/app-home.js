@@ -46,23 +46,32 @@ const OPPORTUNITIES = [
     tags: ['law', 'business', 'leadership', 'debate', 'history', 'community-service'],
     steps: ['Write a 250-word statement', 'Choose two departments', 'Submit the form'],
   },
+  // Volunteering: every one is a DRAFT (draft: true shows a "Draft" tag on its card) until
+  // real, hand-checked listings replace them. Their type stays 'community', the value saved in
+  // profiles and allowed by firestore.rules; only the labels say Volunteering.
   {
-    id: 'texas-youth-leadership-camp-2027', type: 'community', title: 'Texas Youth Leadership Camp',
-    org: 'Hill Country Youth Alliance', value: 'Free, one week in Austin', grades: [8, 11], dueIn: 58,
-    tags: ['leadership', 'community-service', 'debate', 'business', 'sports'],
-    steps: ['Answer 3 short questions', 'Get a reference from a coach or teacher'],
-  },
-  {
-    id: 'neighborhood-tree-census-2027', type: 'community', title: 'Neighborhood Tree Census',
+    id: 'neighborhood-tree-census-2027', type: 'community', draft: true, title: 'Neighborhood Tree Census',
     org: 'Houston Parks Volunteers', value: 'Saturdays, counts as service hours', grades: [6, 12], dueIn: 72,
     tags: ['environment', 'community-service', 'science', 'agriculture'],
     steps: ['Pick an orientation date'],
   },
   {
-    id: 'art-on-the-bayou-2027', type: 'community', title: 'Art on the Bayou Summer Studio',
-    org: 'Eastside Arts Center', value: 'Free summer program', grades: [6, 10], dueIn: 64,
-    tags: ['art', 'design', 'music', 'film', 'theater'],
-    steps: ['Send 3 pieces of your work', 'Pick your session'],
+    id: 'weekend-pantry-crew-2027', type: 'community', draft: true, title: 'Weekend Pantry Crew',
+    org: 'Riverbend Community Pantry', value: 'Sort and pack food, 3-hour shifts', grades: [7, 12], dueIn: 45,
+    tags: ['community-service', 'leadership', 'business'],
+    steps: ['Fill in the volunteer form', 'Get a parent permission form signed', 'Pick your first shift'],
+  },
+  {
+    id: 'summer-reading-buddies-2027', type: 'community', draft: true, title: 'Summer Reading Buddies',
+    org: 'Friends of the Bayou Library', value: 'Read with young kids, 2 hours a week', grades: [8, 12], dueIn: 64,
+    tags: ['writing', 'languages', 'community-service', 'theater'],
+    steps: ['Answer 3 short questions', 'Come to a one-hour training'],
+  },
+  {
+    id: 'shelter-pet-helpers-2027', type: 'community', draft: true, title: 'Shelter Pet Helpers',
+    org: 'Pecan Creek Animal Shelter', value: 'Walk dogs and clean kennels, weekends', grades: [9, 12], dueIn: 38,
+    tags: ['medicine', 'science', 'community-service', 'environment'],
+    steps: ['Fill in the volunteer form', 'Watch the safety video', 'Book your first visit'],
   },
   {
     id: 'first-gen-futures-2027', type: 'scholarship', title: 'First-Gen Futures Scholarship',
@@ -76,7 +85,7 @@ const TYPES = {
   scholarship: { label: 'Scholarship', plural: 'Scholarships' },
   competition: { label: 'Competition', plural: 'Competitions' },
   internship: { label: 'Internship', plural: 'Internships' },
-  community: { label: 'Community program', plural: 'Community' },
+  community: { label: 'Volunteering', plural: 'Volunteering' }, // id kept: see the samples above
 };
 const TAG_LABELS = { ai: 'AI', 'community-service': 'community service' };
 const tagLabel = (t) => TAG_LABELS[t] || t.replace(/-/g, ' ');
@@ -265,7 +274,7 @@ function drawMatches() {
   list.replaceChildren(...shown.map((m) => h('li', { class: `match${m.dueIn < 30 ? ' is-soon' : ''}` },
     h('div', { class: 'match-mark' }, sym(m.type)),
     h('div', { class: 'match-main' },
-      h('h3', { class: 'match-title', text: m.title }),
+      h('h3', { class: 'match-title' }, m.title, m.draft && h('span', { class: 'draft-tag', text: 'Draft' })),
       h('p', { class: 'match-sub', text: `${TYPES[m.type].label} · ${m.value} · ${m.org}` }),
       h('p', { class: 'match-why', text: m.reason }),
       h('details', { class: 'match-details' },

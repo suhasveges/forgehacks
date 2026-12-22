@@ -98,6 +98,12 @@
 - The **All** tab on Matches is gone. The tabs are Scholarships, Competitions, Internships and Community, and one is always picked. Matches opens on the kind of the student's best match (Scholarships if there are no matches), and goes back to that after sign-out.
 - Tests: no All tab, 4 tabs with exactly one picked, opens on the best match's kind, each tab shows only its kind. Browser and unit tests pass.
 
+## 2026-12-22: Volunteering replaces Community
+- On Matches, the **Community** tab is now **Volunteering**. Its samples are four made-up volunteering listings (Shelter Pet Helpers, Neighborhood Tree Census, Weekend Pantry Crew, Summer Reading Buddies), each marked with a **Draft** tag until real, hand-checked listings replace them. The leadership camp and summer art studio samples are gone.
+- The homepage ("Four kinds of opportunities") and the profile form now say Volunteering instead of Community programs.
+- The value saved in profiles is still `community`, so existing accounts and `firestore.rules` did not change; only the labels did.
+- Tests: the Volunteering tab has the right name, shows 4 samples, each marked Draft. Browser (133 checks) and unit tests pass. The known Firestore emulator 400 failed one run and the next run passed.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?

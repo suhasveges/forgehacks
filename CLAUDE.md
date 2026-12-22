@@ -1,7 +1,7 @@
 # Waypoint (ForgeHacks project)
 
 Our entry for **ForgeHacks** (Devpost, Dec 20–27, 2026; theme: AI for real problems). Two-person team: Suhas (Mac) and Shlok (Windows).
-The app is **Waypoint**: an AI-powered opportunity finder that matches students to scholarships, competitions, internships and community programs, explains each match, and tracks deadlines. Starting with hand-checked Texas opportunities. The repo and Firebase project keep the old name `forgehacks`.
+The app is **Waypoint**: an AI-powered opportunity finder that matches students to scholarships, competitions, internships and volunteering, explains each match, and tracks deadlines. Starting with hand-checked Texas opportunities. The repo and Firebase project keep the old name `forgehacks`.
 
 Current state: `public/index.html` is the homepage. Signed out it is a description of the app (only Sign in / Sign up work); signed in it shows the app draft (`public/js/app-home.js`: matches, tracker, calendar on sample data, saves not kept yet). Sign-up / sign-in works through a dialog (`public/js/account-ui.js`) that calls `public/js/auth.js`; the profile questions and checks are in `public/js/profile-schema.js`, mirrored by `firestore.rules`. Saved opportunities and application progress are in `public/js/tracker.js` (no UI yet). On localhost, `firebase.js` uses the emulators.
 
