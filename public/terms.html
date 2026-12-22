@@ -9,6 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;700;800&display=swap">
+  <!-- Light or dark before the page is drawn, so it never flashes the wrong colors.
+       Same key and choices as js/theme.js, which keeps it up to date afterwards. -->
+  <script>
+    (function () {
+      var choice = null;
+      try { choice = localStorage.getItem('waypoint-theme'); } catch (e) {}
+      var dark = choice === 'dark' || (choice !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches);
+      document.documentElement.dataset.theme = dark ? 'dark' : 'light';
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -82,5 +92,6 @@
     <p><strong>Waypoint</strong> is a ForgeHacks 2026 project by Suhas and Shlok.</p>
     <p class="footer-links"><a href="terms.html" aria-current="page">Terms of Service</a><a href="privacy.html">Privacy Policy</a></p>
   </footer>
+  <script type="module" src="js/theme.js"></script>
 </body>
 </html>
