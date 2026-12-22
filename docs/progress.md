@@ -106,8 +106,8 @@
 
 ## 2026-12-22: The 4 numbers filter the matches
 - The four numbers above Matches (**matches for you**, **due in the next 30 days**, **saved**, **applying now**) are now buttons. Clicking one shows only those matches, still split into the Scholarships / Competitions / Internships / Volunteering tabs, and each tab's count changes to match. The picked number gets a blue underline.
-- Clicking the picked number again (or **Show all matches** when a tab is empty) goes back to all matches. If the tab you were on has none, it jumps to the first kind that has some. Clicking a number from the Tracker or Calendar opens Matches.
-- Tests: the counts, saved/applying/due-soon filtering per tab, the jump, the empty note and going back to all. Browser and unit tests pass.
+- Clicking the picked number again goes back to all matches. An empty tab just says there are none (no extra button). If the tab you were on has none, it jumps to the first kind that has some. Clicking a number from the Tracker or Calendar opens Matches.
+- Tests: the counts, saved/applying/due-soon filtering per tab, the jump, the empty note (no button) and going back to all. Browser and unit tests pass.
 
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
