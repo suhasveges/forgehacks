@@ -142,6 +142,13 @@
 - The pages describe only what the app does today (sample listings, saves not kept yet). Each later change (light/dark mode, real listings, saves that last) updates them in the same pull request, so main is always safe to deploy.
 - Tests: unit 9, rules 18, sign-up + tracker 18, browser 218 checks; all pass. Each new check was broken on purpose once to see it fail.
 
+## 2026-12-22: Light and dark mode
+- Settings has **Appearance**: Same as device (the default), Light or Dark. It changes at once and is kept in this browser only (`localStorage`, never in the account); the Privacy Policy now says so.
+- Dark mode is the same map read at night: dark green-grey paper, light ink, a lighter sign green and alert red that work as text and as button fills, with dark text on them. The yellow deadline color stays the same.
+- No flash: a small script in each page's `<head>` sets the theme before anything is drawn. `js/theme.js` keeps it right afterwards, also when the device switches or another tab changes it.
+- All fixed white text on buttons is now a token (`--on-fill`), so new styles work in both modes.
+- Tests: `tests/unit/contrast.test.js` checks every color pairing in both modes (WCAG AA) and that every page sets the theme before its stylesheet; it was broken on purpose once to see it fail. `tests/ui/theme.test.mjs` checks the device setting, Settings, reload with no flash, and the Terms / Privacy pages. Unit 13 and browser 245 checks pass. A code review found five problems, now fixed and tested (focus landing on a theme option, another tab leaving the radios stale, blocked storage forgetting a choice, old Safari failing to load the sign-in dialog, and dark text colors printing light-on-white).
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Add a team contact email to the Privacy Policy and Terms (none yet), and add both links to the Google sign-in consent screen (Google Cloud console, Google Auth Platform, Branding).

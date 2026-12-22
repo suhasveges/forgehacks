@@ -9,6 +9,7 @@
 // Google sign-ups both agree before Create account. Editing a profile doesn't show it.
 // Student text is always written with textContent, never innerHTML.
 import * as account from './auth.js';
+import { getThemeChoice, setThemeChoice } from './theme.js';
 import {
   validateProfile, checkCredentials, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
   TERMS_REQUIRED,
@@ -238,7 +239,8 @@ function focusFirst(scope) {
   const step = scope.querySelector('.step:not([hidden])');
   const target = step
     ? step.querySelector('input, select')
-    : scope.querySelector('input:not([type="hidden"])') || scope.querySelector('.button, li:not([hidden]) > .settings-row');
+    : scope.querySelector('input:not([type="hidden"]):not([name="theme"])') || scope.querySelector('.button, li:not([hidden]) > .settings-row');
+  // (Settings starts on its first row: landing on a theme radio, Space or an arrow key would switch the theme.)
   target?.focus();
 }
 
@@ -328,7 +330,17 @@ function renderSettings(section) {
   section.querySelector('[data-settings-email]').textContent = currentUser?.email || 'your account';
   const hasPassword = Boolean(currentUser?.providerData?.some((p) => p.providerId === 'password'));
   section.querySelector('[data-password-only]').hidden = !hasPassword;
+  section.querySelector(`[name="theme"][value="${getThemeChoice()}"]`).checked = true;
 }
+
+// Appearance: applies at once and is kept in this browser (js/theme.js), not in the account.
+dialog.querySelector('.theme-options').addEventListener('change', (e) => {
+  if (e.target.name === 'theme') setThemeChoice(e.target.value);
+});
+// Another tab may change it while Settings is open: keep the picked radio in step.
+addEventListener('waypoint:theme', () => {
+  dialog.querySelector(`[name="theme"][value="${getThemeChoice()}"]`).checked = true;
+});
 
 // ---------- Actions ----------
 

@@ -19,6 +19,9 @@
   --rule: #c4cbc2;       /* dividers */
   --alert: #b42318;      /* errors (6.5:1 on white) */
   --field-border: #7d8a83; /* 3.3:1 on white, enough to see a text box's edge */
+  --on-fill: #ffffff;     /* text and marks on an ink, sign or alert fill */
+  --on-blaze: #1b2b25;    /* text on the yellow, dark in both themes */
+  --backdrop: rgb(27 43 37 / 0.6); /* behind an open dialog */
 
   /* Type: Overpass for everything. Scale after the classic 16 / 21 / 24 / 36 / 48 / 72 steps. */
   --font: "Overpass", system-ui, sans-serif;
@@ -40,6 +43,32 @@
 *, *::before, *::after { box-sizing: border-box; }
 
 html { color-scheme: light; }
+
+/* Dark mode: the same map read at night. <html data-theme="dark"> is set by the inline script in
+   each page's <head> and by js/theme.js (Settings, Appearance). Sign green and alert red are
+   lighter here so they work both as text and as fills, and text on fills turns dark (--on-fill).
+   tests/unit/contrast.test.js checks every pairing in both themes. Screen only: printed pages stay
+   light, because printers drop the dark background but would keep the light text. */
+@media screen {
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #111a16;
+  --sheet: #18231e;
+  --ink: #e3e9e4;
+  --ink-soft: #a7b4ad;
+  --sign: #5cc59a;
+  --sign-dark: #86d8b6;
+  --sign-tint: #1f3b30;
+  --blaze: #f2c014;
+  --blaze-tint: #3b3214;
+  --rule: #34433c;
+  --alert: #ff8f80;
+  --field-border: #7f8f87;
+  --on-fill: #0e1713;
+  --on-blaze: #1b2b25;
+  --backdrop: rgb(0 0 0 / 0.7);
+}
+}
 
 body {
   margin: 0;
@@ -100,7 +129,7 @@ a { color: inherit; }
   text-decoration: none;
 }
 .button-small { min-height: var(--control-h-small); padding: 0.15rem 1rem 0; }
-.button-primary { background: var(--sign); color: #fff; border-color: var(--sign); }
+.button-primary { background: var(--sign); color: var(--on-fill); border-color: var(--sign); }
 .button-primary:hover { background: var(--sign-dark); border-color: var(--sign-dark); }
 .button-quiet { background: transparent; color: var(--ink); border-color: var(--ink); }
 .button-quiet:hover { background: var(--sheet); }
@@ -152,7 +181,7 @@ a { color: inherit; }
   min-width: 1.4rem;
   padding: 0.1rem 0.3rem 0;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-fill);
   font-size: 0.75rem;
   font-weight: 700;
   line-height: 1.3rem;
@@ -417,7 +446,7 @@ a { color: inherit; }
   content: "";
   width: 0.4rem;
   height: 0.72rem;
-  border: solid #fff;
+  border: solid var(--on-fill);
   border-width: 0 2.5px 2.5px 0;
   transform: translateY(-1px) rotate(45deg);
 }
@@ -456,7 +485,7 @@ a { color: inherit; }
   height: 2.5rem;
   padding-top: 0.2rem;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-fill);
   font-size: var(--step-1);
   font-weight: 800;
   margin-bottom: 1rem;
@@ -540,7 +569,7 @@ a { color: inherit; }
   padding-top: 0.15rem;
 }
 .cal-grid > .cal-dow { height: auto; color: var(--ink-soft); font-weight: 600; padding-bottom: 0.25rem; }
-.cal-grid > .cal-deadline { background: var(--sign); color: #fff; font-weight: 800; }
+.cal-grid > .cal-deadline { background: var(--sign); color: var(--on-fill); font-weight: 800; }
 .cal-grid > .cal-step { box-shadow: inset 0 0 0 2px var(--sign); font-weight: 800; }
 
 .cal-key {
@@ -634,7 +663,7 @@ body[data-auth="loading"] main { visibility: hidden; }
   height: 2rem;
   padding-top: 0.15rem;
   background: var(--ink);
-  color: #fff;
+  color: var(--on-fill);
   font-size: var(--step--1);
 }
 
@@ -655,7 +684,7 @@ body[data-auth="loading"] main { visibility: hidden; }
   scroll-padding: 5rem 0 7rem;
 }
 .account-dialog[data-mode="edit"] { width: min(36rem, calc(100vw - 2rem)); }
-.account-dialog::backdrop { background: rgb(27 43 37 / 0.6); }
+.account-dialog::backdrop { background: var(--backdrop); }
 
 .dialog-head {
   position: sticky;
@@ -743,7 +772,7 @@ body[data-auth="loading"] main { visibility: hidden; }
   outline-offset: 0;
   border-color: var(--sign);
 }
-.field ::placeholder { color: color-mix(in srgb, var(--ink-soft) 65%, white); }
+.field ::placeholder { color: color-mix(in srgb, var(--ink-soft) 65%, var(--sheet)); }
 
 /* Password box with a Show / Hide button inside it */
 .input-wrap { position: relative; }
@@ -773,7 +802,7 @@ body[data-auth="loading"] main { visibility: hidden; }
   margin-bottom: 1.25rem;
   padding: 0.75rem 1rem;
   border-left: 4px solid var(--alert);
-  background: color-mix(in srgb, var(--alert) 7%, white);
+  background: color-mix(in srgb, var(--alert) 7%, var(--sheet));
   color: var(--alert);
   font-weight: 700;
 }
@@ -824,7 +853,7 @@ body[data-auth="loading"] main { visibility: hidden; }
   cursor: pointer;
 }
 .chip:hover { border-color: var(--ink); }
-.chip:has(:checked) { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--on-fill); }
 .chip:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
 
 /* The real checkboxes sit invisibly on top of their labels, so they stay keyboard and screen-reader friendly. */
@@ -863,8 +892,8 @@ body[data-auth="loading"] main { visibility: hidden; }
 }
 .button-google:hover { border-color: var(--ink); background: var(--paper); }
 .google-mark { width: 1.15rem; height: 1.15rem; flex: none; margin-top: -0.15rem; }
-.button-danger { background: var(--alert); border-color: var(--alert); color: #fff; }
-.button-danger:hover { background: color-mix(in srgb, var(--alert) 85%, black); }
+.button-danger { background: var(--alert); border-color: var(--alert); color: var(--on-fill); }
+.button-danger:hover { background: color-mix(in srgb, var(--alert) 85%, var(--ink)); }
 
 .or {
   display: flex;
@@ -940,6 +969,29 @@ a.settings-row { text-decoration: none; }
 .settings-row:disabled { cursor: progress; opacity: 0.7; }
 .settings-label { font-weight: 700; }
 .settings-hint { font-size: var(--step--1); color: var(--ink-soft); }
+/* Appearance: three square options in a row, the chosen one filled like a picked chip */
+.settings-appearance { display: grid; gap: 0.15rem; min-width: 0; padding: 0.9rem 1rem 1rem; }
+.settings-appearance > legend { float: left; width: 100%; padding: 0; }
+.settings-appearance > legend + * { clear: both; }
+.theme-options { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 0.6rem; }
+.theme-options label {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: var(--control-h-small);
+  padding: 0.3rem 0.4rem 0.15rem;
+  border: 1px solid var(--field-border);
+  text-align: center;
+  font-size: var(--step--1);
+  font-weight: 700;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.theme-options label + label { border-left: 0; }
+.theme-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.theme-options label:hover { background: var(--paper); }
+.theme-options label:has(:checked) { background: var(--ink); border-color: var(--ink); color: var(--on-fill); }
+.theme-options label:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; z-index: 1; }
 .settings-list-danger { border-color: var(--alert); }
 .settings-list-danger .settings-label { color: var(--alert); }
 .view[data-view="settings"] .form-alert { margin-bottom: 1rem; }
@@ -958,7 +1010,7 @@ a.settings-row { text-decoration: none; }
   content: "";
   width: 0.6rem;
   height: 1.1rem;
-  border: solid #fff;
+  border: solid var(--on-fill);
   border-width: 0 3px 3px 0;
   transform: translateY(-2px) rotate(45deg);
 }
@@ -1114,8 +1166,8 @@ a.settings-row { text-decoration: none; }
 .filter + .filter { margin-left: -1px; }
 .filter .sym { width: 0.95rem; height: 0.95rem; margin-top: -0.15rem; }
 .filter:hover { background: var(--paper); }
-.filter[aria-pressed="true"] { background: var(--ink); color: #fff; }
-.filter[aria-pressed="true"] .sym { fill: #fff; }
+.filter[aria-pressed="true"] { background: var(--ink); color: var(--on-fill); }
+.filter[aria-pressed="true"] .sym { fill: var(--on-fill); }
 
 /* Match list */
 .match-list { display: grid; gap: 0.75rem; }
@@ -1178,7 +1230,7 @@ a.settings-row { text-decoration: none; }
 .due small { font-size: var(--step--1); font-weight: 400; color: var(--ink-soft); }
 .due.is-soon small { color: var(--ink); font-weight: 700; }
 
-.button-saved { background: var(--ink); border-color: var(--ink); color: #fff; }
+.button-saved { background: var(--ink); border-color: var(--ink); color: var(--on-fill); }
 .button-saved::before { content: "✓"; margin-right: 0.4rem; }
 .button-saved:hover { background: var(--sign-dark); border-color: var(--sign-dark); }
 
@@ -1332,7 +1384,7 @@ a.settings-row { text-decoration: none; }
 }
 .cal-day.is-today { outline: 2px solid var(--sign); outline-offset: -2px; font-weight: 800; color: var(--sign); }
 .cal-day.has-due { background: var(--blaze-tint); font-weight: 700; }
-.cal-day.has-saved { background: var(--blaze); color: var(--ink); font-weight: 800; }
+.cal-day.has-saved { background: var(--blaze); color: var(--on-blaze); font-weight: 800; }
 .due-list { display: grid; gap: 0; margin-top: 0.5rem; border-top: 1px solid var(--rule); }
 .due-list li { display: flex; gap: 0.6rem; align-items: flex-start; padding: 0.6rem 0; border-bottom: 1px solid var(--rule); }
 .due-list li .sym { margin-top: 0.1rem; }
