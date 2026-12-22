@@ -1098,6 +1098,16 @@ body[data-auth="loading"] main { visibility: hidden; }
 }
 .draft-note strong { color: var(--ink); }
 
+/* A tab's title at the top of the app, where the draft note used to be */
+.page-title {
+  font-size: var(--step-3);
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+  margin-bottom: -0.25rem;
+}
+.page-title[hidden] { display: none; }
+
 .app-top {
   display: flex;
   flex-wrap: wrap;
@@ -1348,7 +1358,7 @@ body[data-auth="loading"] main { visibility: hidden; }
 
 /* Calendar */
 .month-nav { display: flex; align-items: center; gap: 0.5rem; }
-.month-name { min-width: 9.5rem; text-align: center; font-weight: 700; }
+.month-name { min-width: 12rem; text-align: center; font-weight: 800; }
 .icon-button {
   font: inherit;
   font-size: var(--step-2);

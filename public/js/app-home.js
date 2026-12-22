@@ -256,6 +256,8 @@ function drawTabs() {
   app.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
   // The numbers filter the matches, so they belong to the Matches tab only.
   app.querySelector('[data-stats]').hidden = tab !== 'matches';
+  // A tab's title at the very top of the page (only Calendar has one)
+  app.querySelectorAll('[data-tab-title]').forEach((t) => { t.hidden = t.dataset.tabTitle !== tab; });
 }
 
 function saveButton(m) {

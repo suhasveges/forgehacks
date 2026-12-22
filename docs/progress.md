@@ -117,6 +117,11 @@
 - DRAFT like the rest: tracker entries live only in the page and are gone after a reload or sign-out.
 - Tests: "I got in" (stays on Matches, leaves the list), the form (add, edit, cancel, date check), hours, to-dos, the three groups, Mark finished, Remove with Keep it, numbers hidden on Tracker and Calendar, and every Tracker button pressed without leaving the Tracker. Browser (168 checks) and unit tests pass. The known Firestore emulator 400 failed one run and the next two passed.
 
+## 2026-12-22: Draft note at the bottom, Calendar title at the top
+- The dashed **Draft** note moved from the top of the signed-in app to the bottom, under the tabs' content. The app is still a draft and the note still says so.
+- On the Calendar tab, the month, year and arrows now sit where the "Calendar" heading was, right above the calendar, and the **Calendar** heading moved up to the very top of the page, where the draft note used to be. Matches and Tracker have no title there.
+- Tests: the draft note is the last thing in the app; the Calendar title shows only on Calendar and is first on the page; the month and arrows replace the old heading. Browser and unit tests pass.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?
