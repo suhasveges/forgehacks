@@ -109,6 +109,14 @@
 - Clicking the picked number again goes back to all matches. An empty tab just says there are none, naming the tab ("You have not saved any competitions yet."), with no extra button. If the tab you were on has none, it jumps to the first kind that has some. Clicking a number from the Tracker or Calendar opens Matches.
 - Tests: the counts, saved/applying/due-soon filtering per tab, the jump, the empty note (no button) and going back to all. Browser and unit tests pass.
 
+## 2026-12-22: Tracker is now "Your opportunities"
+- The **Tracker** tab is about what the student is already in (got accepted to, or doing now), not applications. The old Saved / Applying / Submitted board is gone.
+- Each card shows the kind, organization, dates ("20 days left" or "starts in 30 days") with a time bar, an hours counter (+ and −) for internships and volunteering or anything with an hours goal, and a to-do list (add, tick, delete). Cards are grouped into **Happening now**, **Coming up** and **Finished**, worked out from the dates or **Mark finished**.
+- Two ways in: **Add an opportunity** (a form at the top of the Tracker: name, kind, organization, start, end, hours goal; an end before the start is caught), or **I got in** on a saved match, which moves it to the Tracker and takes it out of Matches. Removing one asks first ("Yes, remove" / "Keep it"), and a removed match goes back to Matches.
+- No button inside a tab switches tabs any more: only the Matches / Tracker / Calendar tabs at the top do. The numbers show on Matches only, and **applying now** is gone, so there are 3 numbers. The Tracker tab's badge counts what is in the Tracker.
+- DRAFT like the rest: tracker entries live only in the page and are gone after a reload or sign-out.
+- Tests: "I got in" (stays on Matches, leaves the list), the form (add, edit, cancel, date check), hours, to-dos, the three groups, Mark finished, Remove with Keep it, numbers hidden on Tracker and Calendar, and every Tracker button pressed without leaving the Tracker. Browser (168 checks) and unit tests pass. The known Firestore emulator 400 failed one run and the next two passed.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?

@@ -1,7 +1,11 @@
 // The signed-in app (main.app in index.html): matches, tracker and calendar.
-// DRAFT: the opportunities below are made-up samples, and saves live only in this page
-// (they are gone after a reload). Later, the list will come from the hand-checked Texas data
-// and saves will go through tracker.js (Firestore), which already uses the same ids.
+// Matches: what Waypoint found for the student; they can save one, and press "I got in"
+// on a saved one to move it to the Tracker. Tracker: the opportunities the student is
+// already in (accepted to, or doing now), with dates, hours and to-dos. No button inside
+// a tab switches to another tab; only the Matches / Tracker / Calendar tabs at the top do.
+// DRAFT: the opportunities below are made-up samples, and saves and tracker entries live only
+// in this page (they are gone after a reload). Later, the list will come from the hand-checked
+// Texas data and saves will go through tracker.js (Firestore), which already uses the same ids.
 //
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
@@ -89,25 +93,26 @@ const TYPES = {
 };
 const TAG_LABELS = { ai: 'AI', 'community-service': 'community service' };
 const tagLabel = (t) => TAG_LABELS[t] || t.replace(/-/g, ' ');
-// The 4 numbers above the matches are also buttons: each shows only the matches it counts,
-// still split into the kind tabs (Scholarships, Competitions, ...).
+// The 3 numbers above the matches are also buttons: each shows only the matches it counts,
+// still split into the kind tabs (Scholarships, Competitions, ...). They show on Matches only.
 const VIEWS = {
   all: { label: 'matches for you', pick: () => true, empty: (n) => `No ${n} match you yet. Try another tab.` },
   soon: { label: 'due in the next 30 days', pick: (m) => m.dueIn < 30, empty: (n) => `No ${n} are due in the next 30 days.` },
   saved: { label: 'saved', pick: (m) => saved.has(m.id), empty: (n) => `You have not saved any ${n} yet.` },
-  applying: { label: 'applying now', pick: (m) => saved.get(m.id)?.status === 'in-progress', empty: (n) => `You are not applying to any ${n} yet. Start one from the Tracker.` },
 };
 const VIEW_NOTES = {
   soon: 'Only the ones due in the next 30 days.',
-  saved: 'Only the ones you saved.',
-  applying: 'Only the ones you are applying to now.',
+  saved: 'Only the ones you saved. Got into one? Press "I got in" and it moves to your Tracker.',
 };
 
-const COLUMNS = [
-  { status: 'saved', title: 'Saved', empty: 'Save a match and it shows up here.' },
-  { status: 'in-progress', title: 'Applying', empty: 'Start an application to track its steps.' },
-  { status: 'submitted', title: 'Submitted', empty: 'Nothing sent yet.' },
+// Tracker groups, worked out from each entry's dates (or "Mark finished").
+const GROUPS = [
+  { status: 'now', title: 'Happening now' },
+  { status: 'upcoming', title: 'Coming up' },
+  { status: 'finished', title: 'Finished' },
 ];
+// Kinds that usually count hours, so their cards show an hours counter.
+const HOURS_KINDS = ['internship', 'community'];
 
 // ---------- State ----------
 const app = document.getElementById('app');
@@ -119,6 +124,14 @@ let view = 'all'; // which of the 4 numbers is picked (a key of VIEWS)
 let month = startOfMonth(new Date());
 // opportunityId -> { status, done: Set of step indexes }. Same shape tracker.js stores.
 let saved = new Map();
+// The Tracker: opportunities the student is in. Each entry:
+// { id, matchId (or null if added by hand), title, type, org, start, end (Date or null),
+//   goal (hours or null), hours, todos: [{ text, done }], finished }
+let mine = [];
+let mineSeq = 0;
+let editing = null; // null = form closed, 'new' = adding, or the id of the entry being edited
+let confirmRemove = null; // id of the entry whose Remove is waiting for "Yes, remove"
+let matchStatus = ''; // short note on Matches, e.g. after "I got in"
 
 // ---------- Small helpers ----------
 function h(tag, props = {}, ...children) {
@@ -184,7 +197,12 @@ function findMatches(p) {
   return out.sort((a, b) => b.score - a.score || a.dueIn - b.dueIn);
 }
 
-let matches = [];
+let allMatches = []; // everything this student qualifies for
+let matches = []; // ...minus the ones already moved to the Tracker
+function refreshMatches() {
+  const inTracker = new Set(mine.map((e) => e.matchId).filter(Boolean));
+  matches = allMatches.filter((m) => !inTracker.has(m.id));
+}
 
 // ---------- Drawing ----------
 function render() {
@@ -195,7 +213,7 @@ function render() {
   drawStats();
   drawTabs();
   drawMatches();
-  drawBoard();
+  drawTracker();
   drawCalendar();
 }
 
@@ -226,9 +244,9 @@ function drawStats() {
       type: 'button', class: 'stat-button', 'data-view': v, 'aria-pressed': String(view === v),
       disabled: !profile,
     }, h('strong', { text: String(matches.filter(pick).length) }), h('span', { text: label })))));
-  const badge = document.querySelector('[data-saved-count]');
-  badge.textContent = String(saved.size);
-  badge.hidden = !saved.size;
+  const badge = document.querySelector('[data-tracker-count]');
+  badge.textContent = String(mine.length);
+  badge.hidden = !mine.length;
 }
 
 function drawTabs() {
@@ -236,6 +254,8 @@ function drawTabs() {
     if (b.dataset.tab === tab) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
   app.querySelectorAll('[data-panel]').forEach((p) => { p.hidden = p.dataset.panel !== tab; });
+  // The numbers filter the matches, so they belong to the Matches tab only.
+  app.querySelector('[data-stats]').hidden = tab !== 'matches';
 }
 
 function saveButton(m) {
@@ -267,6 +287,7 @@ function drawMatches() {
 
   const list = app.querySelector('[data-match-list]');
   const note = app.querySelector('[data-match-note]');
+  app.querySelector('[data-match-status]').textContent = matchStatus;
   if (!profile) {
     note.textContent = '';
     list.replaceChildren(profile === undefined ? h('li', { class: 'empty', text: 'Finding your matches…' }) : h('li', { class: 'empty' },
@@ -298,41 +319,163 @@ function drawMatches() {
           h('div', {}, h('strong', { text: c.rule }), h('span', { text: c.why }))))),
         h('p', { class: 'list-title', text: 'Steps to apply' }),
         h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s }))))),
-    h('div', { class: 'match-side' }, daysLeft(m), saveButton(m)))));
+    h('div', { class: 'match-side' }, daysLeft(m), saveButton(m),
+      saved.has(m.id) && h('button', {
+        type: 'button', class: 'link link-small', 'data-accept': m.id,
+        'aria-label': `I got in: move ${m.title} to my Tracker`, text: 'I got in',
+      })))));
 }
 
-function drawBoard() {
-  const board = app.querySelector('[data-board]');
-  board.replaceChildren(...COLUMNS.map((col) => {
-    const items = matches.filter((m) => saved.get(m.id)?.status === col.status);
-    return h('section', { class: 'board-col', 'aria-label': col.title },
-      h('h3', { class: 'board-title' }, col.title, h('span', { class: 'count', text: String(items.length) })),
-      items.length
-        ? h('ul', { class: 'board-list' }, items.map((m) => boardCard(m, saved.get(m.id))))
-        : h('p', { class: 'board-empty', text: col.empty }));
-  }));
+// ---------- Tracker: what the student is already in ----------
+function mineStatus(e) {
+  const now = today();
+  if (e.finished || (e.end && e.end < now)) return 'finished';
+  if (e.start && e.start > now) return 'upcoming';
+  return 'now';
+}
+const daysBetween = (a, b) => Math.round((b - a) / 86400000);
+
+function dateLine(e, status) {
+  const opts = { month: 'short', day: 'numeric', year: 'numeric' };
+  let range = '';
+  if (e.start && e.end) range = `${fmt(e.start, { month: 'short', day: 'numeric' })} to ${fmt(e.end, opts)}`;
+  else if (e.start) range = `From ${fmt(e.start, opts)}`;
+  else if (e.end) range = `Until ${fmt(e.end, opts)}`;
+  const now = today();
+  let when = '';
+  if (status === 'upcoming') when = `starts in ${plural(daysBetween(now, e.start), 'day')}`;
+  else if (status === 'now' && e.end) when = sameDay(now, e.end) ? 'ends today' : `${plural(daysBetween(now, e.end), 'day')} left`;
+  else if (status === 'finished' && !e.end && !e.start) when = 'finished';
+  return [range || 'No dates yet', when].filter(Boolean).join(' · ');
 }
 
-function boardCard(m, s) {
-  const done = s.done.size;
-  const card = h('li', { class: 'board-card' },
-    h('div', { class: 'board-card-head' }, sym(m.type),
-      h('div', {}, h('p', { class: 'board-card-title', text: m.title }), daysLeft(m))));
-  if (s.status === 'in-progress') {
-    card.append(
-      h('div', { class: 'progress', role: 'progressbar', 'aria-label': `${m.title} steps done`, 'aria-valuemin': '0', 'aria-valuemax': String(m.steps.length), 'aria-valuenow': String(done) },
-        h('span', { style: `width: ${Math.round((done / m.steps.length) * 100)}%` })),
-      h('ul', { class: 'step-checks' }, m.steps.map((step, i) => h('li', {},
-        h('label', {}, h('input', { type: 'checkbox', 'data-step': `${m.id}:${i}`, checked: s.done.has(i) }), step)))),
-    );
+function drawTracker() {
+  const panel = app.querySelector('[data-panel="tracker"]');
+  const hours = mine.reduce((n, e) => n + e.hours, 0);
+  const active = mine.filter((e) => mineStatus(e) !== 'finished').length;
+  panel.querySelector('[data-mine-note]').textContent = mine.length
+    ? [plural(active, 'opportunity', 'opportunities') + ' active', hours && `${plural(hours, 'hour')} logged`].filter(Boolean).join(' · ')
+    : 'Opportunities you got accepted to or are already doing. Keep their dates, hours and to-dos in one place.';
+  panel.querySelector('[data-mine-add]').hidden = editing !== null;
+  drawMineForm(panel);
+
+  const groups = panel.querySelector('[data-mine-groups]');
+  if (!mine.length) {
+    groups.replaceChildren(h('div', { class: 'empty' },
+      h('p', { text: 'Nothing here yet. Add something you got into with "Add an opportunity". On a saved match, you can also press "I got in".' })));
+    return;
   }
-  const actions = h('div', { class: 'board-actions' });
-  if (s.status === 'saved') actions.append(h('button', { type: 'button', class: 'button button-primary button-small', 'data-move': `${m.id}:in-progress`, text: 'Start applying' }));
-  if (s.status === 'in-progress') actions.append(h('button', { type: 'button', class: 'button button-primary button-small', 'data-move': `${m.id}:submitted`, text: done === m.steps.length ? 'Mark as sent' : `Mark as sent (${done}/${m.steps.length} steps)` }));
-  if (s.status === 'submitted') actions.append(h('p', { class: 'sent', text: 'Sent. Good luck!' }), h('button', { type: 'button', class: 'link link-small', 'data-move': `${m.id}:in-progress`, text: 'Undo' }));
-  if (s.status !== 'submitted') actions.append(h('button', { type: 'button', class: 'link link-small', 'data-save': m.id, text: 'Remove' }));
+  groups.replaceChildren(...GROUPS.map((g) => {
+    const items = mine.filter((e) => mineStatus(e) === g.status);
+    if (!items.length) return null;
+    return h('section', { class: 'mine-group', 'aria-label': g.title },
+      h('h3', { class: 'mine-group-title' }, g.title, h('span', { class: 'count', text: String(items.length) })),
+      h('ul', { class: 'mine-list' }, items.map((e) => mineCard(e, g.status))));
+  }).filter(Boolean));
+}
+
+function mineCard(e, status) {
+  const card = h('li', { class: `mine-card is-${status}`, 'data-mine-card': e.id },
+    h('div', { class: 'mine-card-head' }, h('div', { class: 'match-mark' }, sym(e.type)),
+      h('div', {},
+        h('p', { class: 'mine-title', text: e.title }),
+        h('p', { class: 'match-sub', text: [TYPES[e.type].label, e.org].filter(Boolean).join(' · ') }))),
+    h('p', { class: 'mine-dates', text: dateLine(e, status) }));
+
+  if (status === 'now' && e.start && e.end && e.end > e.start) {
+    const total = daysBetween(e.start, e.end);
+    const gone = Math.min(total, Math.max(0, daysBetween(e.start, today())));
+    card.append(h('div', { class: 'progress', role: 'progressbar', 'aria-label': `${e.title}: how far through`, 'aria-valuemin': '0', 'aria-valuemax': String(total), 'aria-valuenow': String(gone) },
+      h('span', { style: `width: ${Math.round((gone / total) * 100)}%` })));
+  }
+
+  if (HOURS_KINDS.includes(e.type) || e.goal) {
+    card.append(h('div', { class: 'mine-hours' },
+      h('p', {}, h('strong', { 'data-hours-count': e.id, text: plural(e.hours, 'hour') }), e.goal ? ` of ${e.goal} logged` : ' logged'),
+      h('div', { class: 'mine-hours-buttons' },
+        h('button', { type: 'button', class: 'icon-button icon-button-small', 'data-hours': `${e.id}:-1`, 'aria-label': `Take an hour off ${e.title}`, disabled: e.hours === 0, text: '−' }),
+        h('button', { type: 'button', class: 'icon-button icon-button-small', 'data-hours': `${e.id}:1`, 'aria-label': `Log an hour for ${e.title}`, text: '+' }))));
+    if (e.goal) {
+      card.append(h('div', { class: 'progress', role: 'progressbar', 'aria-label': `${e.title}: hours toward goal`, 'aria-valuemin': '0', 'aria-valuemax': String(e.goal), 'aria-valuenow': String(Math.min(e.hours, e.goal)) },
+        h('span', { style: `width: ${Math.min(100, Math.round((e.hours / e.goal) * 100))}%` })));
+    }
+  }
+
+  card.append(...[
+    h('p', { class: 'list-title', text: 'To-dos' }),
+    e.todos.length ? h('ul', { class: 'step-checks mine-todos' }, e.todos.map((t, i) => h('li', {},
+      h('label', {}, h('input', { type: 'checkbox', 'data-todo': `${e.id}:${i}`, checked: t.done }), h('span', { text: t.text })),
+      h('button', { type: 'button', class: 'todo-delete', 'data-todo-delete': `${e.id}:${i}`, 'aria-label': `Delete to-do: ${t.text}`, text: '×' }))))
+      : null,
+    h('form', { class: 'todo-add', 'data-todo-form': e.id },
+      h('input', { type: 'text', name: 'todo', maxLength: 120, autocomplete: 'off', placeholder: 'Add a to-do', 'aria-label': `Add a to-do for ${e.title}` }),
+      h('button', { type: 'submit', class: 'button button-quiet button-small', text: 'Add' })),
+  ].filter(Boolean));
+
+  const actions = h('div', { class: 'mine-actions' });
+  if (confirmRemove === e.id) {
+    actions.append(
+      h('p', { class: 'mine-confirm', text: `Remove ${e.title}?` }),
+      h('button', { type: 'button', class: 'button button-danger button-small', 'data-remove-yes': e.id, text: 'Yes, remove' }),
+      h('button', { type: 'button', class: 'link link-small', 'data-remove-no': e.id, text: 'Keep it' }));
+  } else {
+    actions.append(
+      h('button', { type: 'button', class: 'link link-small', 'data-edit': e.id, text: 'Edit' }),
+      h('button', { type: 'button', class: 'link link-small', 'data-finish': e.id, text: status === 'finished' && e.finished ? 'Not finished' : 'Mark finished', hidden: status === 'finished' && !e.finished }),
+      h('button', { type: 'button', class: 'link link-small link-danger', 'data-remove': e.id, text: 'Remove' }));
+  }
   card.append(actions);
   return card;
+}
+
+const toDate = (v) => { if (!v) return null; const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); };
+const toValue = (d) => d ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` : '';
+
+// The add / edit form sits at the top of the Tracker (no pop-up, no other tab).
+function drawMineForm(panel) {
+  const form = panel.querySelector('[data-mine-form]');
+  form.hidden = editing === null;
+  if (form.hidden) { delete form.dataset.for; return; }
+  if (form.dataset.for === editing) return; // already filled for this entry: keep what was typed
+  form.dataset.for = editing;
+  const kind = form.elements.type;
+  if (!kind.options.length) kind.append(...Object.entries(TYPES).map(([t, { label }]) => h('option', { value: t, text: label })));
+  const e = mine.find((x) => x.id === editing);
+  form.querySelector('[data-mine-form-title]').textContent = e ? `Edit ${e.title}` : 'Add an opportunity';
+  form.querySelector('[data-mine-submit]').textContent = e ? 'Save changes' : 'Add to Tracker';
+  form.elements.title.value = e?.title || '';
+  kind.value = e?.type || filter || 'scholarship';
+  form.elements.org.value = e?.org || '';
+  form.elements.start.value = toValue(e?.start);
+  form.elements.end.value = toValue(e?.end);
+  form.elements.goal.value = e?.goal || '';
+  form.querySelector('[data-mine-error]').hidden = true;
+}
+
+function saveMineForm(form) {
+  const err = form.querySelector('[data-mine-error]');
+  const title = form.elements.title.value.trim();
+  const start = toDate(form.elements.start.value);
+  const end = toDate(form.elements.end.value);
+  const goal = Number(form.elements.goal.value) || null;
+  const problem = !title ? 'Give it a name.'
+    : start && end && end < start ? 'The end date is before the start date.'
+    : goal !== null && (!Number.isInteger(goal) || goal < 1 || goal > 2000) ? 'The hours goal should be a whole number from 1 to 2000.'
+    : '';
+  if (problem) {
+    err.textContent = problem;
+    err.hidden = false;
+    return null;
+  }
+  const fields = { title, type: form.elements.type.value in TYPES ? form.elements.type.value : 'scholarship', org: form.elements.org.value.trim(), start, end, goal };
+  let e = mine.find((x) => x.id === editing);
+  if (e) Object.assign(e, fields);
+  else {
+    e = { id: `mine-${++mineSeq}`, matchId: null, hours: 0, todos: [], finished: false, ...fields };
+    mine.push(e);
+  }
+  editing = null;
+  return e;
 }
 
 function drawCalendar() {
@@ -370,45 +513,117 @@ function toggleSave(id) {
   render();
 }
 
+const findMine = (id) => mine.find((x) => x.id === id);
+const focusCard = (id, sel) => (app.querySelector(`[data-mine-card="${id}"] ${sel}`) || app.querySelector(`[data-mine-card="${id}"]`))?.focus();
+
 app.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-save], [data-move], [data-filter], [data-view], [data-month]');
+  const t = e.target.closest('[data-save], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
-  if (t.dataset.save) {
-    toggleSave(t.dataset.save);
+  const d = t.dataset;
+  if (d.save) {
+    toggleSave(d.save);
     // Keep the keyboard where it was after the list is redrawn
-    app.querySelector(`[data-save="${t.dataset.save}"]`)?.focus();
-  } else if (t.dataset.move) {
-    const [id, status] = t.dataset.move.split(':');
-    saved.get(id).status = status;
-    render();
-  } else if (t.dataset.filter) {
-    filter = t.dataset.filter;
+    app.querySelector(`[data-save="${d.save}"]`)?.focus();
+  } else if (d.accept) {
+    // "I got in": the match moves to the Tracker. You stay on Matches.
+    const m = matches.find((x) => x.id === d.accept);
+    if (!m) return;
+    saved.delete(m.id);
+    mine.push({ id: `mine-${++mineSeq}`, matchId: m.id, title: m.title, type: m.type, org: m.org, start: null, end: null, goal: null, hours: 0, todos: [], finished: false });
+    refreshMatches();
+    matchStatus = `Nice! ${m.title} is now in your Tracker.`;
     render();
     app.querySelector(`[data-filter="${filter}"]`)?.focus();
-  } else if (t.dataset.view) {
+  } else if (d.filter) {
+    filter = d.filter;
+    matchStatus = '';
+    render();
+    app.querySelector(`[data-filter="${filter}"]`)?.focus();
+  } else if (d.view) {
     // Pressing the picked number again goes back to all matches.
-    const fromStat = t.classList.contains('stat-button');
-    view = fromStat && t.dataset.view === view ? 'all' : t.dataset.view;
-    tab = 'matches';
+    view = d.view === view ? 'all' : d.view;
+    matchStatus = '';
     // Stay on the same kind tab if it has any; otherwise jump to the first kind that does.
     const inView = matches.filter(VIEWS[view].pick);
     if (!inView.some((m) => m.type === filter)) filter = Object.keys(TYPES).find((k) => inView.some((m) => m.type === k)) || filter;
     render();
-    app.querySelector(fromStat ? `.stat-button[data-view="${t.dataset.view}"]` : `[data-filter="${filter}"]`)?.focus();
-  } else if (t.dataset.month) {
-    month = new Date(month.getFullYear(), month.getMonth() + Number(t.dataset.month), 1);
+    app.querySelector(`.stat-button[data-view="${d.view}"]`)?.focus();
+  } else if (d.month) {
+    month = new Date(month.getFullYear(), month.getMonth() + Number(d.month), 1);
     drawCalendar();
+  } else if (t.hasAttribute('data-mine-add') || d.edit) {
+    editing = d.edit || 'new';
+    confirmRemove = null;
+    drawTracker();
+    app.querySelector('[data-mine-form]').elements.title.focus();
+  } else if (t.hasAttribute('data-mine-cancel')) {
+    const back = editing;
+    editing = null;
+    drawTracker();
+    (back !== 'new' && back ? app.querySelector(`[data-edit="${back}"]`) : app.querySelector('[data-mine-add]'))?.focus();
+  } else if (d.finish) {
+    const m = findMine(d.finish);
+    m.finished = !m.finished;
+    render();
+    focusCard(m.id, '[data-finish]');
+  } else if (d.remove) {
+    confirmRemove = d.remove;
+    drawTracker();
+    app.querySelector(`[data-remove-no="${d.remove}"]`)?.focus();
+  } else if (d.removeNo) {
+    confirmRemove = null;
+    drawTracker();
+    app.querySelector(`[data-remove="${d.removeNo}"]`)?.focus();
+  } else if (d.removeYes) {
+    mine = mine.filter((x) => x.id !== d.removeYes);
+    if (editing === d.removeYes) editing = null;
+    confirmRemove = null;
+    refreshMatches(); // a removed match shows up in Matches again
+    render();
+    app.querySelector('[data-mine-add]')?.focus();
+  } else if (d.hours) {
+    const [id, step] = d.hours.split(':');
+    const m = findMine(id);
+    m.hours = Math.max(0, m.hours + Number(step));
+    render();
+    // Keep focus on the same button; if "−" just got disabled, move to "+"
+    const again = app.querySelector(`[data-hours="${d.hours}"]`);
+    (again && !again.disabled ? again : app.querySelector(`[data-hours="${id}:1"]`))?.focus();
+  } else if (d.todoDelete) {
+    const [id, i] = d.todoDelete.split(':');
+    findMine(id).todos.splice(Number(i), 1);
+    drawTracker();
+    focusCard(id, 'input[name="todo"]');
+  }
+});
+
+app.addEventListener('submit', (e) => {
+  const form = e.target;
+  if (form.matches('[data-mine-form]')) {
+    e.preventDefault();
+    const entry = saveMineForm(form);
+    if (!entry) { form.elements.title.focus(); return; }
+    confirmRemove = null;
+    render();
+    focusCard(entry.id, '[data-edit]');
+  } else if (form.matches('[data-todo-form]')) {
+    e.preventDefault();
+    const text = form.elements.todo.value.trim();
+    if (!text) return;
+    const id = form.dataset.todoForm;
+    findMine(id).todos.push({ text, done: false });
+    drawTracker();
+    focusCard(id, 'input[name="todo"]');
   }
 });
 
 app.addEventListener('change', (e) => {
-  const box = e.target.closest('[data-step]');
+  const box = e.target.closest('[data-todo]');
   if (!box) return;
-  const [id, i] = box.dataset.step.split(':');
-  const s = saved.get(id);
-  if (box.checked) s.done.add(Number(i)); else s.done.delete(Number(i));
-  render();
-  app.querySelector(`[data-step="${box.dataset.step}"]`)?.focus();
+  const [id, i] = box.dataset.todo.split(':');
+  findMine(id).todos[Number(i)].done = box.checked;
+  drawTracker();
+  app.querySelector(`[data-todo="${box.dataset.todo}"]`)?.focus();
 });
 
 document.querySelector('.site-nav').addEventListener('click', (e) => {
@@ -425,8 +640,13 @@ document.addEventListener('waypoint:account', (e) => {
     // Signed out: forget everything, so the next person on this computer starts clean.
     signedIn = false;
     profile = undefined;
+    allMatches = [];
     matches = [];
     saved = new Map();
+    mine = [];
+    editing = null;
+    confirmRemove = null;
+    matchStatus = '';
     tab = 'matches';
     filter = null;
     view = 'all';
@@ -437,7 +657,8 @@ document.addEventListener('waypoint:account', (e) => {
   }
   signedIn = true;
   profile = p;
-  matches = p ? findMatches(p) : [];
+  allMatches = p ? findMatches(p) : [];
+  refreshMatches();
   // Drop saves that no longer match (e.g. after a grade change)
   for (const id of saved.keys()) if (!matches.some((m) => m.id === id)) saved.delete(id);
   render();

@@ -1,5 +1,5 @@
 // Signed out: the description page, where only Sign in / Sign up do anything.
-// Signed in: the app (js/app-home.js): matches from the profile, save, tracker, calendar, sign-out clears it.
+// Signed in: the app (js/app-home.js): matches from the profile, save, "I got in", the tracker of what you are in, calendar, sign-out clears it.
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
@@ -107,52 +107,126 @@ await app.locator('[data-filter="scholarship"]').click();
 await app.locator('.match-details summary').first().click();
 await expect(app.locator('.match-details[open] .check').count().then((n) => n >= 2), 'details list the checks');
 
-// Save two, then track one
+// Save two
 await app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').click();
 await expect(app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').getAttribute('aria-pressed').then((v) => v === 'true'), 'Save marks it saved');
 await app.locator('[data-filter="competition"]').click();
 await app.locator('[data-panel="matches"] [data-save="lone-star-climate-challenge-2027"]').click();
-await expect(page.locator('[data-saved-count]').textContent().then((t) => t === '2'), 'Tracker tab shows 2 saved');
-await page.locator('[data-tab="tracker"]').click();
-await expect(app.locator('[data-panel="tracker"]').isVisible(), 'Tracker tab opens the tracker');
-await expect(app.locator('[data-panel="matches"]').isHidden(), '...and hides matches');
-await app.getByRole('button', { name: 'Start applying' }).first().click();
-await expect(app.locator('.board-col[aria-label="Applying"] .board-card').count().then((n) => n === 1), 'Start applying moves it to Applying');
+await expect(page.locator('[data-tracker-count]').isHidden(), 'saving does not put anything in the Tracker');
 
-// The 4 numbers filter the matches, still split into the kind tabs
+// The 3 numbers filter the matches, still split into the kind tabs
 const stat = (v) => app.locator(`.stat-button[data-view="${v}"]`);
+await expect(app.locator('.stat-button').count().then((n) => n === 3), 'there are 3 numbers (no "applying now")');
 await expect(stat('all').getAttribute('aria-pressed').then((v) => v === 'true'), 'numbers: "matches for you" is picked to start');
 await expect(stat('saved').locator('strong').textContent().then((t) => t === '2'), 'numbers: 2 saved');
-await expect(stat('applying').locator('strong').textContent().then((t) => t === '1'), 'numbers: 1 applying now');
 await stat('saved').click();
-await expect(app.locator('[data-panel="matches"]').isVisible(), 'clicking "saved" opens the matches');
-await expect(app.locator('[data-filter]').count().then((n) => n === 4), '...still with the 4 kind tabs');
+await expect(app.locator('[data-filter]').count().then((n) => n === 4), '"saved" keeps the 4 kind tabs');
 await expect(app.locator('[data-filter="scholarship"]').textContent().then((t) => t.endsWith(' 1')), '...counting only saved ones (1 scholarship)');
 await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === 'Lone Star Climate Solutions Challenge'), '...staying on the kind tab you were on (the saved competition)');
+await app.locator('[data-filter="internship"]').click();
+await expect(app.locator('.match-list .empty').textContent().then((t) => t === 'You have not saved any internships yet.'), 'a kind with none shows the empty note, naming the kind');
+await expect(app.getByRole('button', { name: 'Show all matches' }).count().then((n) => n === 0), '...with no "Show all matches" button');
 await app.locator('[data-filter="scholarship"]').click();
 await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === 'Bayou City STEM Scholars Award'), '...and the saved scholarship on its tab');
 await page.screenshot({ path: `${OUT}/app-01c-saved-filter.png`, fullPage: true });
-await app.locator('[data-filter="competition"]').click();
-await stat('applying').click();
-await expect(app.locator('[data-filter="scholarship"]').getAttribute('aria-pressed').then((v) => v === 'true'), '"applying now" jumps to the kind that has one');
-await expect(app.locator('.match').count().then((n) => n === 1), '...and shows only the one being applied to');
-await app.locator('[data-filter="internship"]').click();
-await expect(app.locator('.match').count().then((n) => n === 0), 'a kind with none shows the empty note');
-await expect(app.locator('.match-list .empty').textContent().then((t) => t === 'You are not applying to any internships yet. Start one from the Tracker.'), '...naming the tab you are on (internships)');
-await expect(app.getByRole('button', { name: 'Show all matches' }).count().then((n) => n === 0), '...with no "Show all matches" button');
+
+// "I got in" moves a saved match to the Tracker, and you stay on Matches
+await expect(app.locator('[data-accept]').count().then((n) => n === 1), '"I got in" shows only on saved matches');
+await app.locator('[data-accept="bayou-city-stem-scholars-2027"]').click();
+await expect(app.locator('[data-panel="matches"]').isVisible(), '"I got in" keeps you on Matches');
+await expect(app.locator('[data-match-status]').textContent().then((t) => t.includes('Bayou City STEM Scholars Award is now in your Tracker')), '...and says where it went');
+await expect(app.locator('[data-save="bayou-city-stem-scholars-2027"]').count().then((n) => n === 0), '...and it leaves the matches');
+await expect(stat('saved').locator('strong').textContent().then((t) => t === '1'), '...and the saved count drops to 1');
+await expect(page.locator('[data-tracker-count]').textContent().then((t) => t === '1'), 'the Tracker tab counts 1');
+await stat('saved').click();
+await expect(stat('all').getAttribute('aria-pressed').then((v) => v === 'true'), 'clicking the picked number again goes back to all matches');
 await stat('soon').click();
 await expect(app.locator('.match.is-soon').count().then(async (n) => n === await app.locator('.match').count()), '"due in 30 days" shows only ones due soon');
 await stat('soon').click();
-await expect(stat('all').getAttribute('aria-pressed').then((v) => v === 'true'), 'clicking the picked number again goes back to all matches');
+
+// Tracker: the opportunities you are in
 await page.locator('[data-tab="tracker"]').click();
-await app.locator('.board-col[aria-label="Applying"] input[type="checkbox"]').first().check();
-await expect(app.locator('[role="progressbar"]').getAttribute('aria-valuenow').then((v) => v === '1'), 'ticking a step moves the progress bar');
-await app.getByRole('button', { name: /Mark as sent/ }).click();
-await expect(app.locator('.board-col[aria-label="Submitted"] .board-card').count().then((n) => n === 1), 'Mark as sent moves it to Submitted');
+const tracker = app.locator('[data-panel="tracker"]');
+await expect(tracker.isVisible(), 'Tracker tab opens the tracker');
+await expect(app.locator('[data-panel="matches"]').isHidden(), '...and hides matches');
+await expect(app.locator('[data-stats]').isHidden(), '...and the numbers (they belong to Matches)');
+await expect(tracker.locator('.mine-group[aria-label="Happening now"] .mine-title').allTextContents().then((t) => t.join() === 'Bayou City STEM Scholars Award'), 'the accepted match is under Happening now');
+
+const form = tracker.locator('[data-mine-form]');
+const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const addMine = async ({ name, kind, start, end, goal }) => {
+  await tracker.getByRole('button', { name: 'Add an opportunity' }).click();
+  await form.getByLabel('Name').fill(name);
+  await form.getByLabel('Kind').selectOption({ label: kind });
+  if (start) await form.getByLabel(/^Starts/).fill(start);
+  if (end) await form.getByLabel(/^Ends/).fill(end);
+  if (goal) await form.getByLabel(/^Hours goal/).fill(String(goal));
+  await form.getByRole('button', { name: /Add to Tracker|Save changes/ }).click();
+};
+// A wrong date range is caught
+await addMine({ name: 'Backwards Dates', kind: 'Internship', start: day(10), end: day(2) });
+await expect(form.locator('[data-mine-error]').textContent().then((t) => t === 'The end date is before the start date.'), 'an end date before the start is caught');
+await form.getByRole('button', { name: 'Cancel' }).click();
+await expect(form.isHidden(), 'Cancel closes the form');
+await expect(tracker.locator('.mine-card').count().then((n) => n === 1), '...without adding anything');
+
+await addMine({ name: 'Food Drive Team Lead', kind: 'Volunteering', start: day(-10), end: day(20), goal: 20 });
+const food = tracker.locator('.mine-card', { hasText: 'Food Drive Team Lead' });
+await expect(food.locator('.mine-dates').textContent().then((t) => t.endsWith('20 days left')), 'a hand-added one shows its dates and days left');
+await expect(food.locator('[aria-label$="how far through"]').count().then((n) => n === 1), '...and how far through it you are');
+await food.getByRole('button', { name: /Log an hour/ }).click();
+await food.getByRole('button', { name: /Log an hour/ }).click();
+await expect(food.locator('.mine-hours').textContent().then((t) => t.includes('2 hours of 20 logged')), 'logging hours counts toward the goal');
+await food.getByRole('button', { name: /Take an hour off/ }).click();
+await expect(food.locator('.mine-hours').textContent().then((t) => t.includes('1 hour of 20')), '...and an hour can be taken off');
+await food.getByPlaceholder('Add a to-do').fill('Bring the sign-up sheet');
+await food.getByRole('button', { name: 'Add', exact: true }).click();
+await food.getByRole('checkbox', { name: 'Bring the sign-up sheet' }).check();
+await expect(food.getByRole('checkbox', { name: 'Bring the sign-up sheet' }).isChecked(), 'to-dos can be added and ticked');
+await expect(tracker.locator('[data-mine-note]').textContent().then((t) => t.includes('1 hour logged')), 'the note adds up the hours');
+
+await addMine({ name: 'Summer Coding Camp', kind: 'Internship', start: day(30) });
+await expect(tracker.locator('.mine-group[aria-label="Coming up"] .mine-title').allTextContents().then((t) => t.join() === 'Summer Coding Camp'), 'one that starts later is under Coming up');
+const camp = tracker.locator('.mine-card', { hasText: 'Summer Coding Camp' });
+await camp.getByRole('button', { name: 'Edit' }).click();
+await expect(form.getByLabel('Name').inputValue().then((v) => v === 'Summer Coding Camp'), 'Edit fills in the form');
+await form.getByLabel('Name').fill('Summer Coding Internship');
+await form.getByRole('button', { name: 'Save changes' }).click();
+await expect(tracker.locator('.mine-title').allTextContents().then((t) => t.includes('Summer Coding Internship')), '...and saves the change');
+
+await tracker.locator('.mine-card', { hasText: 'Bayou City' }).getByRole('button', { name: 'Mark finished' }).click();
+await expect(tracker.locator('.mine-group[aria-label="Finished"] .mine-title').allTextContents().then((t) => t.join() === 'Bayou City STEM Scholars Award'), 'Mark finished moves it under Finished');
 await page.screenshot({ path: `${OUT}/app-02-tracker.png`, fullPage: true });
+
+// No button in the Tracker switches tabs
+let pressed = 0;
+for (let i = 0; i < 60; i++) {
+  const buttons = tracker.locator('button:visible:not([disabled]):not([data-remove-yes]):not([data-remove])');
+  if (i >= await buttons.count()) break;
+  await buttons.nth(i).click();
+  pressed++;
+  if (!(await tracker.isVisible()) || (await page.locator('[data-tab="tracker"]').getAttribute('aria-current')) !== 'page') {
+    throw new Error(`FAILED: a Tracker button switched tabs (button ${i})`);
+  }
+  if (await form.isVisible()) await form.getByRole('button', { name: 'Cancel' }).click();
+}
+await expect(pressed > 5, `none of the Tracker's buttons leave the Tracker (${pressed} pressed)`);
+
+// Remove asks first; a removed match goes back to Matches
+const bayou = tracker.locator('.mine-card', { hasText: 'Bayou City' });
+await bayou.getByRole('button', { name: 'Remove' }).click();
+await bayou.getByRole('button', { name: 'Keep it' }).click();
+await expect(bayou.count().then((n) => n === 1), 'Remove asks first, and "Keep it" keeps it');
+await bayou.getByRole('button', { name: 'Remove' }).click();
+await bayou.getByRole('button', { name: 'Yes, remove' }).click();
+await expect(tracker.locator('.mine-card', { hasText: 'Bayou City' }).count().then((n) => n === 0), '"Yes, remove" removes it');
+await page.locator('[data-tab="matches"]').click();
+await app.locator('[data-filter="scholarship"]').click();
+await expect(app.locator('[data-save="bayou-city-stem-scholars-2027"]').count().then((n) => n === 1), '...and the match is back in Matches');
 
 // Calendar
 await page.locator('[data-tab="calendar"]').click();
+await expect(app.locator('[data-stats]').isHidden(), 'the numbers are hidden on the Calendar too');
 const thisMonth = await app.locator('[data-month-name]').textContent();
 await app.getByRole('button', { name: 'Next month' }).click();
 await expect(app.locator('[data-month-name]').textContent().then((t) => t !== thisMonth), 'calendar moves to the next month');
@@ -185,7 +259,8 @@ await signin.getByLabel('Email').fill('ana@example.com');
 await signin.getByLabel('Password', { exact: true }).fill('correct-horse-9');
 await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForFunction(() => document.querySelector('main.app').dataset.state === 'ready');
-await expect(page.locator('[data-saved-count]').isHidden(), 'the last session’s saves are gone (draft keeps them in the page only)');
+await expect(page.locator('[data-tracker-count]').isHidden(), 'the last session’s Tracker is gone (draft keeps it in the page only)');
+await expect(app.locator('.button-saved').count().then((n) => n === 0), '...and so are its saves');
 await expect(app.locator('[data-panel="matches"]').isVisible(), 'back on the Matches tab');
 
 // Each allowed stream reconnect also prints one "Failed to load resource ... 400" line.
