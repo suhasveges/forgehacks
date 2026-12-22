@@ -26,10 +26,10 @@ npx firebase-tools emulators:exec --only firestore --project demo-forgehacks "np
 ```
 npm run test:unit
 ```
-One of them checks that the interest and opportunity-type lists in `firestore.rules` match the ones in `profile-schema.js`, so the browser and the server never disagree.
+One of them checks that the interest and opportunity-type lists in `firestore.rules` match the ones in `profile-schema.js`, so the browser and the server never disagree. Another checks that the Terms version (`TERMS_VERSION`) is the "Last updated" date on `terms.html` and `privacy.html` and the one `firestore.rules` accepts: if you change either page, change all four together.
 
 ## Sign-up, sign-in and tracker tests (Auth + Firestore emulators)
-`auth.integration.test.js` and `tracker.integration.test.js` run the real `public/js/auth.js` and `public/js/tracker.js` against the local emulators: sign-up, sign-in, profile updates, password reset, account deletion, and saving and tracking opportunities. From the ForgeHacks folder (Mac: put the same `PATH=...` in front as above):
+`auth.integration.test.js` and `tracker.integration.test.js` run the real `public/js/auth.js` and `public/js/tracker.js` against the local emulators: sign-up (refused unless the student agrees to the Terms), sign-in, profile updates, password reset, account deletion, and saving and tracking opportunities. From the ForgeHacks folder (Mac: put the same `PATH=...` in front as above):
 ```
 npm run test:auth
 ```

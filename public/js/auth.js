@@ -3,10 +3,12 @@
 //   import { signUpWithEmail, signInWithGoogle, completeProfile } from './js/auth.js';
 //
 // Flows:
-//   Email sign-up:  signUpWithEmail({ email, password, profile })  -> account + profile in one step
+//   Email sign-up:  signUpWithEmail({ email, password, profile, agreedToTerms })  -> account + profile in one step
 //   Google sign-in: signInWithGoogle() -> { user, needsProfile }; if needsProfile, show the
-//                   profile form and call completeProfile(profile), or cancelUnfinishedSignUp()
-//                   if they stop before finishing
+//                   profile form and call completeProfile(profile, { agreedToTerms }), or
+//                   cancelUnfinishedSignUp() if they stop before finishing
+// A new account needs agreedToTerms: true (the "I agree to the Terms of Service" box). The profile
+// then stores which version was agreed to and when; firestore.rules refuses a new profile without it.
 //   Email sign-in:  signInWithEmail(email, password) -> { user, needsProfile }
 //
 // Every function returns a promise. On failure it throws a WaypointError whose .message is
@@ -22,7 +24,7 @@ import {
 import {
   doc, setDoc, getDoc, deleteDoc, serverTimestamp, collection, getDocs, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { validateProfile, checkCredentials, SCHEMA_VERSION } from './profile-schema.js';
+import { validateProfile, checkCredentials, SCHEMA_VERSION, TERMS_VERSION, TERMS_REQUIRED } from './profile-schema.js';
 
 export class WaypointError extends Error {
   constructor(message, { code = 'waypoint/error', fieldErrors = null, cause } = {}) {
@@ -82,15 +84,16 @@ async function hasProfile(uid) {
 // ---- Sign up and sign in ----
 
 // Creates an email account and saves the profile. Everything is checked BEFORE the account is
-// created, so a typo in the form never leaves a half-made account behind.
+// created (including the Terms agreement), so a typo in the form never leaves a half-made account behind.
 // Returns { user, profileSaved }. If profileSaved is false the account exists but the profile
 // write failed (e.g. network); show the form again and call completeProfile.
-export async function signUpWithEmail({ email, password, profile }) {
+export async function signUpWithEmail({ email, password, profile, agreedToTerms = false }) {
   const credentialErrors = checkCredentials(email, password);
   const profileResult = validateProfile(profile);
-  if (credentialErrors.length || !profileResult.ok) {
+  if (credentialErrors.length || !profileResult.ok || agreedToTerms !== true) {
     const fieldErrors = { ...profileResult.errors };
     if (credentialErrors.length) fieldErrors.credentials = credentialErrors.join(' ');
+    if (agreedToTerms !== true) fieldErrors.terms = TERMS_REQUIRED;
     throw new WaypointError('Some answers need fixing.', { code: 'waypoint/invalid-profile', fieldErrors });
   }
 
@@ -179,10 +182,13 @@ export async function resendVerificationEmail() {
 
 // ---- Profile ----
 
+// Only called once the student has agreed to the Terms, so the agreement is saved with the profile.
 async function writeNewProfile(uid, value) {
   await setDoc(profileRef(uid), {
     ...value,
     schemaVersion: SCHEMA_VERSION,
+    termsVersion: TERMS_VERSION,
+    termsAcceptedAt: serverTimestamp(),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   });
@@ -190,11 +196,15 @@ async function writeNewProfile(uid, value) {
 
 // Saves the profile for a signed-in user who does not have one yet (Google sign-up, or an
 // email sign-up whose profile save failed). If a profile exists, it is updated instead.
-export async function completeProfile(profile) {
+// A new profile needs { agreedToTerms: true }.
+export async function completeProfile(profile, { agreedToTerms = false } = {}) {
   const user = requireUser();
   const value = checkedProfile(profile);
   try {
     if (await hasProfile(user.uid)) return await updateMyProfile(profile);
+    if (agreedToTerms !== true) {
+      throw new WaypointError('Some answers need fixing.', { code: 'waypoint/invalid-profile', fieldErrors: { terms: TERMS_REQUIRED } });
+    }
     await writeNewProfile(user.uid, value);
   } catch (err) {
     throw toWaypointError(err);
@@ -214,16 +224,20 @@ export async function loadProfile() {
 
 // Changes some answers, e.g. updateMyProfile({ interests: ['robotics', 'ai'] }).
 // The whole profile is re-checked and rewritten, so an optional field set to '' or null is removed.
+// The Terms agreement is copied over unchanged (firestore.rules refuses any edit to it).
 export async function updateMyProfile(changes) {
   const user = requireUser();
   try {
     const snap = await getDoc(profileRef(user.uid));
     if (!snap.exists()) throw new WaypointError('Finish your profile first.', { code: 'waypoint/no-profile' });
-    const { schemaVersion, createdAt, updatedAt, ...current } = snap.data();
+    const { schemaVersion, createdAt, updatedAt, termsVersion, termsAcceptedAt, ...current } = snap.data();
     const value = checkedProfile({ ...current, ...changes });
     await setDoc(profileRef(user.uid), {
       ...value,
       schemaVersion: SCHEMA_VERSION,
+      // Profiles made before the Terms existed have neither field; Firestore refuses undefined values.
+      ...(termsVersion !== undefined && { termsVersion }),
+      ...(termsAcceptedAt !== undefined && { termsAcceptedAt }),
       createdAt,
       updatedAt: serverTimestamp(),
     });

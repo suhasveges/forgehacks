@@ -105,6 +105,11 @@ await expect(title().then((t) => t === 'What are you looking for?'), 'step 2 is 
 await looksSignedOut('on the last step');
 await dlg.getByText('Competitions', { exact: true }).click();
 await dlg.locator('.chip', { hasText: /^Math$/ }).click();
+// A Google sign-up has to agree to the Terms too, on the same last step
+await prof.getByRole('button', { name: 'Create account' }).click();
+await expect(dlg.locator('#err-terms').isVisible(), 'a Google sign-up also has to tick the Terms of Service box');
+await looksSignedOut('without the Terms box');
+await prof.getByRole('checkbox', { name: /^I agree to the Terms of Service/ }).check();
 await prof.getByRole('button', { name: 'Create account' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await expect(dlg.locator('[data-done-text]').textContent().then((t) => t === 'Welcome to Waypoint, Ana.'), 'Create account finishes sign-up and welcomes by name');

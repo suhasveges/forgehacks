@@ -134,8 +134,17 @@
 - `public/img/contours.svg` is deleted (no longer used). Every class the JavaScript uses is kept, and labels the tests check (such as "Sign up free") are unchanged.
 - Tests: browser and unit tests pass.
 
+## 2026-12-22: Terms of Service and Privacy Policy
+- New pages `public/terms.html` and `public/privacy.html`, in the site's look and in plain words, written from what the code really does: what Waypoint keeps and why, who can see it, what it never asks, and how to delete everything. Settings links to both (they open in a new tab), and so does the footer. They are not legal advice: a parent or teacher should read them before Waypoint is promoted. There is no contact email yet.
+- Sign-up (email and Google) now ends with a required box: "I agree to the Terms of Service, and I've read the Privacy Policy." Its links open in a new tab, so the answers stay. The profile stores which version was agreed to and when (`termsVersion`, `termsAcceptedAt`). The rules refuse a new profile without them, and nobody can change, remove or backdate them later. Older profiles without them can still be edited.
+- The version is `TERMS_VERSION` in `profile-schema.js`, the pages' "Last updated" date. If a page changes, change it, both dates and the list in `firestore.rules` together; a unit test checks that all four match.
+- Fixed while testing: on a laptop, an error near the bottom of a sign-up step (like the Terms box) was hidden under the sticky Back / Create account buttons, so Create account seemed to do nothing. The dialog now scrolls the whole question and its message into view. And `.visually-hidden` can no longer be stretched by other styles (a hidden legend had made the dialog scroll sideways on phones).
+- The pages describe only what the app does today (sample listings, saves not kept yet). Each later change (light/dark mode, real listings, saves that last) updates them in the same pull request, so main is always safe to deploy.
+- Tests: unit 9, rules 18, sign-up + tracker 18, browser 218 checks; all pass. Each new check was broken on purpose once to see it fail.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
+- Add a team contact email to the Privacy Policy and Terms (none yet), and add both links to the Google sign-in consent screen (Google Cloud console, Google Auth Platform, Branding).
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
 - Build the hand-checked set of Texas opportunities. Each needs a lowercase-hyphen id (e.g. `tx-stem-scholarship-2027`) and checklist step ids, which `tracker.js` uses.

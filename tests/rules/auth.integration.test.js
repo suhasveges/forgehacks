@@ -8,7 +8,10 @@ import { AUTH_HOST, PROJECT, wipeEmulators, adminGet } from './emulator-env.js';
 
 const { auth, usingEmulators } = await import('../../public/js/firebase.js');
 const waypoint = await import('../../public/js/auth.js');
+const { TERMS_VERSION } = await import('../../public/js/profile-schema.js');
 const { createUserWithEmailAndPassword } = await import('firebase/auth');
+// Every new account agrees to the Terms of Service (the box on the last sign-up step).
+const signUp = (args) => waypoint.signUpWithEmail({ agreedToTerms: true, ...args });
 
 const YEAR = new Date().getFullYear();
 const goodProfile = (overrides = {}) => ({
@@ -39,7 +42,7 @@ beforeEach(async () => {
 });
 
 test('email sign-up creates the account, saves a clean profile and sends a verification email', async () => {
-  const { user, profileSaved } = await waypoint.signUpWithEmail({
+  const { user, profileSaved } = await signUp({
     email: ' maya@example.com ', password: PASSWORD, profile: goodProfile({ displayName: '  Maya   Lopez ' }),
   });
   assert.equal(profileSaved, true);
@@ -63,6 +66,7 @@ test('bad answers are rejected before any account is created', async () => {
     (err) => {
       assert.equal(err.code, 'waypoint/invalid-profile');
       assert.ok(err.fieldErrors.birthYear && err.fieldErrors.interests && err.fieldErrors.credentials);
+      assert.ok(err.fieldErrors.terms, 'not agreeing to the Terms is reported too');
       return true;
     },
   );
@@ -70,17 +74,43 @@ test('bad answers are rejected before any account is created', async () => {
   await rejectsWith(waypoint.signInWithEmail('kid@example.com', 'short'), 'auth/invalid-credential');
 });
 
+test('sign-up without agreeing to the Terms is refused before any account is created', async () => {
+  for (const agreedToTerms of [false, undefined, 'yes']) {
+    await assert.rejects(
+      waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile(), agreedToTerms }),
+      (err) => {
+        assert.equal(err.code, 'waypoint/invalid-profile');
+        assert.deepEqual(Object.keys(err.fieldErrors), ['terms'], `only the Terms box is wrong (agreedToTerms: ${agreedToTerms})`);
+        return true;
+      },
+    );
+  }
+  assert.equal(auth.currentUser, null);
+  await rejectsWith(waypoint.signInWithEmail('maya@example.com', PASSWORD), 'auth/invalid-credential');
+});
+
+test('the profile records which Terms were agreed to and when, and edits keep it', async () => {
+  await signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
+  const first = await waypoint.loadProfile();
+  assert.equal(first.termsVersion, TERMS_VERSION);
+  assert.ok(first.termsAcceptedAt?.toMillis() > 0, 'agreement time comes from the server');
+  await waypoint.updateMyProfile({ goals: 'Build robots that help farmers.' });
+  const after = await waypoint.loadProfile();
+  assert.equal(after.termsVersion, TERMS_VERSION);
+  assert.equal(after.termsAcceptedAt.toMillis(), first.termsAcceptedAt.toMillis(), 'editing the profile keeps the original agreement');
+});
+
 test('a second account with the same email gets a friendly error', async () => {
-  await waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
+  await signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
   await waypoint.signOutUser();
   await rejectsWith(
-    waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() }),
+    signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() }),
     'auth/email-already-in-use',
   );
 });
 
 test('email sign-in: wrong password is refused, right password reports the profile exists', async () => {
-  await waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
+  await signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
   await waypoint.signOutUser();
   await rejectsWith(waypoint.signInWithEmail('maya@example.com', 'wrong-password'), 'auth/invalid-credential');
   const { user, needsProfile } = await waypoint.signInWithEmail('maya@example.com', PASSWORD);
@@ -94,13 +124,17 @@ test('an account without a profile (like a new Google user) is told to finish it
   const { needsProfile } = await waypoint.signInWithEmail('noprofile@example.com', PASSWORD);
   assert.equal(needsProfile, true);
   assert.equal(await waypoint.loadProfile(), null);
-  await rejectsWith(waypoint.completeProfile(goodProfile({ state: 'Texas' })), 'waypoint/invalid-profile');
-  await waypoint.completeProfile(goodProfile());
-  assert.equal((await waypoint.loadProfile()).displayName, 'Maya Lopez');
+  await rejectsWith(waypoint.completeProfile(goodProfile({ state: 'Texas' }), { agreedToTerms: true }), 'waypoint/invalid-profile');
+  await rejectsWith(waypoint.completeProfile(goodProfile()), 'waypoint/invalid-profile'); // no Terms agreement
+  assert.equal(await waypoint.loadProfile(), null, 'nothing saved without the agreement');
+  await waypoint.completeProfile(goodProfile(), { agreedToTerms: true });
+  const saved = await waypoint.loadProfile();
+  assert.equal(saved.displayName, 'Maya Lopez');
+  assert.equal(saved.termsVersion, TERMS_VERSION);
 });
 
 test('updating the profile re-checks it, removes cleared fields and keeps createdAt', async () => {
-  await waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
+  await signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
   const before = await waypoint.loadProfile();
   await waypoint.updateMyProfile({ interests: ['music'], county: '' });
   const after = await waypoint.loadProfile();
@@ -116,7 +150,7 @@ test('signed-out calls fail clearly', async () => {
 });
 
 test('password reset answers the same for known and unknown emails', async () => {
-  await waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
+  await signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
   await waypoint.signOutUser();
   const known = await waypoint.resetPassword('maya@example.com');
   const unknown = await waypoint.resetPassword('nobody@example.com');
@@ -124,7 +158,7 @@ test('password reset answers the same for known and unknown emails', async () =>
 });
 
 test('deleting the account removes saved items, the profile and the login', async () => {
-  const { user } = await waypoint.signUpWithEmail({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
+  const { user } = await signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
   const uid = user.uid;
   const { saveOpportunity } = await import('../../public/js/tracker.js');
   await saveOpportunity('tx-stem-scholarship');
