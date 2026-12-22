@@ -114,12 +114,16 @@ await settings.getByRole('button', { name: /^Change password/ }).click();
 await settings.locator('.form-alert.is-success').waitFor();
 await expect(settings.locator('.form-alert').textContent().then((t) => t.includes('maya@example.com')), 'Change password emails a link to your own address');
 await page.keyboard.press('Escape');
-await page.locator('.account-name').click();
-await expect(settings.isVisible(), 'the header name also opens Settings');
-await expect(settings.locator('.form-alert').isHidden(), '...with the old message cleared');
-
-// Edit profile: prefilled, change, save
+await header.getByRole('button', { name: 'Settings', exact: true }).click();
+await expect(settings.locator('.form-alert').isHidden(), 'reopening Settings clears the old message');
 await settings.getByRole('button', { name: /^Edit profile/ }).click();
+await expect(prof.isVisible(), 'Edit profile in Settings opens the profile form');
+await page.keyboard.press('Escape');
+
+// Edit profile from the header name: prefilled, change, save
+await page.locator('.account-name').click();
+await expect(prof.isVisible(), 'the header name opens the profile form, not Settings');
+await expect(settings.isHidden(), '...and Settings stays closed');
 await expect(prof.getByRole('button', { name: 'Delete my account' }).count().then((n) => n === 0), 'Delete is no longer at the bottom of the profile form');
 await expect(prof.getByLabel('Your name').inputValue().then((v) => v === 'Maya Lopez'), 'edit form is prefilled');
 await expect(prof.locator('[data-step="account"]').isHidden(), 'edit form hides email/password');
@@ -134,7 +138,6 @@ await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await expect(dlg.locator('[data-done-text]').textContent().then((t) => t === 'Changes saved.'), 'edits save');
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
 await page.locator('.account-name').click();
-await settings.getByRole('button', { name: /^Edit profile/ }).click();
 await expect(prof.getByLabel('County').inputValue().then((v) => v === ''), 'cleared county stays cleared');
 await expect(dlg.locator('.chip:has(input[value="music"]:checked)').count().then((n) => n === 1), 'new interest saved');
 await expect(prof.getByLabel('School').inputValue().then((v) => v === 'Lamar High School'), 'optional school saved');

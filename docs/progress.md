@@ -88,10 +88,10 @@
 - Known test noise: the Firestore emulator sometimes answers an empty 400 on its write stream after sign-in/out (old code too); the app test allows only that exact one.
 
 ## 2026-12-22: Settings replaces Sign out
-- Signed in, the header shows the student's name and a **Settings** button (gear icon) where Sign out used to be. On phones (480px and narrower) it is just the gear; screen readers still hear "Settings". Both the name and Settings open the Settings panel in the account dialog (`data-view="settings"`).
+- Signed in, the header shows the student's name and a **Settings** button (gear icon) where Sign out used to be. On phones (480px and narrower) it is just the gear; screen readers still hear "Settings". Clicking the name opens the profile form (Edit profile), as before; Settings opens the Settings panel in the account dialog (`data-view="settings"`).
 - Settings shows "Signed in as <email>" and lists: **Edit profile** (the existing profile form), **Change password** (emails a reset link to your own address; hidden for Google accounts, which have no Waypoint password), **Sign out** (closes the dialog, then signs out), and **Delete account** (set apart in red, opens the existing confirmation; "Keep my account" now goes back to Settings).
 - The "Delete my account" link at the bottom of the profile form is gone, since it lives in Settings now.
-- Tests: the browser tests sign out through Settings, and new checks cover the panel (title, email, all four options, Change password message, name opens Settings too, Keep my account goes back, no delete link in the form, Google accounts have no Change password). Browser and unit tests pass.
+- Tests: the browser tests sign out through Settings, and new checks cover the panel (title, email, all four options, Change password message, the header name opens the profile form (not Settings), Keep my account goes back, no delete link in the form, Google accounts have no Change password). Browser and unit tests pass.
 
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
