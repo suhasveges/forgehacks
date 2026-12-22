@@ -403,6 +403,8 @@
   <footer class="site-footer">
     <p><strong>Waypoint</strong> is a ForgeHacks 2026 project by Suhas and Shlok.</p>
     <p>Work in progress: accounts and profiles are real; the opportunities are samples.</p>
+    <!-- The only links on the signed-out page besides Sign in / Sign up: anyone can read these before signing up -->
+    <p class="footer-links"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></p>
   </footer>
 
   <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-title">
@@ -529,6 +531,15 @@
             <p class="hint" id="interest-count" aria-live="polite">Pick 1 to 10.</p>
             <div class="chips" data-chips></div>
           </fieldset>
+          <!-- Sign-up only (email and Google); js/account-ui.js hides it when editing a profile -->
+          <fieldset class="group agree" id="p-terms" data-agree aria-describedby="terms-read">
+            <legend class="visually-hidden">Terms of Service</legend>
+            <label class="agree-label">
+              <input type="checkbox" name="terms" value="yes">
+              <span>I agree to the Terms of Service, and I've read the Privacy Policy.</span>
+            </label>
+            <p class="hint" id="terms-read">Read the <a class="link" href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and the <a class="link" href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>. Each opens in a new tab, so your answers stay here.</p>
+          </fieldset>
         </div>
 
         <div class="step stack" data-step="more">
@@ -566,7 +577,8 @@
       </form>
     </section>
 
-    <!-- Settings (signed in): password, sign out, delete. Editing the profile is only from the header name. -->
+    <!-- Settings (signed in): password, sign out, Privacy Policy and Terms (new tab), delete.
+         Editing the profile is only from the header name. -->
     <section class="view" data-view="settings" hidden>
       <p class="dialog-lede">Signed in as <strong class="settings-email" data-settings-email></strong></p>
       <p class="form-alert" role="alert" hidden></p>
@@ -582,6 +594,20 @@
             <span class="settings-label">Sign out</span>
             <span class="settings-hint">Do this on a shared or school computer</span>
           </button>
+        </li>
+      </ul>
+      <ul class="settings-list">
+        <li>
+          <a class="settings-row" href="privacy.html" target="_blank" rel="noopener">
+            <span class="settings-label">Privacy Policy</span>
+            <span class="settings-hint">What Waypoint keeps about you and who can see it. Opens in a new tab.</span>
+          </a>
+        </li>
+        <li>
+          <a class="settings-row" href="terms.html" target="_blank" rel="noopener">
+            <span class="settings-label">Terms of Service</span>
+            <span class="settings-hint">The rules for using Waypoint. Opens in a new tab.</span>
+          </a>
         </li>
       </ul>
       <ul class="settings-list settings-list-danger">

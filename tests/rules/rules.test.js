@@ -25,8 +25,10 @@ beforeEach(async () => { await env.clearFirestore(); });
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
 const YEAR = new Date().getUTCFullYear();
+const TERMS = '2026-12-22'; // TERMS_VERSION in profile-schema.js
+const T0 = Timestamp.fromMillis(0); // a time in the past, for documents that already exist
 
-// A complete, valid new profile, exactly as auth.js writes it.
+// A complete, valid new profile, exactly as auth.js writes it (agreed to the Terms just now).
 const profile = (overrides = {}) => ({
   displayName: 'Alice Doe',
   birthYear: YEAR - 16,
@@ -39,14 +41,19 @@ const profile = (overrides = {}) => ({
   gpa: 3.8,
   firstGen: true,
   schemaVersion: 1,
+  termsVersion: TERMS,
+  termsAcceptedAt: serverTimestamp(),
   createdAt: serverTimestamp(),
   updatedAt: serverTimestamp(),
   ...overrides,
 });
+const without = (data, ...keys) => { const copy = { ...data }; for (const k of keys) delete copy[k]; return copy; };
 
 // Saves a profile with rules off, as an existing document to test updates against.
 const seed = (uid, data = {}) => env.withSecurityRulesDisabled((c) =>
-  setDoc(doc(c.firestore(), `users/${uid}`), profile({ createdAt: Timestamp.fromMillis(0), updatedAt: Timestamp.fromMillis(0), ...data })));
+  setDoc(doc(c.firestore(), `users/${uid}`), profile({ createdAt: T0, updatedAt: T0, termsAcceptedAt: T0, ...data })));
+// An existing profile as auth.js rewrites it on edit: createdAt and the Terms agreement copied over.
+const edit = (overrides = {}) => profile({ createdAt: T0, termsAcceptedAt: T0, ...overrides });
 
 test('a user can create, read and delete their own profile', async () => {
   await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), profile()));
@@ -78,10 +85,8 @@ test('under-13s are refused', async () => {
 });
 
 test('missing required fields are refused', async () => {
-  for (const key of ['displayName', 'birthYear', 'gradYear', 'state', 'opportunityTypes', 'interests']) {
-    const p = profile();
-    delete p[key];
-    await assertFails(setDoc(doc(as('alice'), 'users/alice'), p));
+  for (const key of ['displayName', 'birthYear', 'gradYear', 'state', 'opportunityTypes', 'interests', 'termsVersion', 'termsAcceptedAt']) {
+    await assertFails(setDoc(doc(as('alice'), 'users/alice'), without(profile(), key)), key);
   }
 });
 
@@ -119,10 +124,40 @@ test('timestamps must come from the server', async () => {
 
 test('updates keep createdAt and must still be valid', async () => {
   await seed('alice');
-  const keep = { createdAt: Timestamp.fromMillis(0) };
-  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), profile({ ...keep, interests: ['music'] })));
-  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ createdAt: serverTimestamp() })));
-  await assertFails(setDoc(doc(as('alice'), 'users/alice'), profile({ ...keep, birthYear: YEAR - 5 })));
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice'), edit({ interests: ['music'] })));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), edit({ createdAt: serverTimestamp() })));
+  await assertFails(setDoc(doc(as('alice'), 'users/alice'), edit({ birthYear: YEAR - 5 })));
+});
+
+// ---- Terms of Service agreement (termsVersion, termsAcceptedAt) ----
+test('a new profile must agree to the current Terms, at the moment it is saved', async () => {
+  const ref = doc(as('alice'), 'users/alice');
+  await assertFails(setDoc(ref, without(profile(), 'termsVersion', 'termsAcceptedAt')), 'no agreement');
+  await assertFails(setDoc(ref, profile({ termsVersion: '2020-01-01' })), 'a version that does not exist');
+  await assertFails(setDoc(ref, profile({ termsVersion: 20261222 })), 'version is not text');
+  await assertFails(setDoc(ref, profile({ termsAcceptedAt: T0 })), 'a backdated agreement');
+  await assertFails(setDoc(ref, profile({ termsAcceptedAt: true })), 'agreement time is not a time');
+  await assertSucceeds(setDoc(ref, profile()));
+});
+
+test('the Terms agreement cannot be edited, backdated or removed later', async () => {
+  await seed('alice');
+  const ref = doc(as('alice'), 'users/alice');
+  await assertSucceeds(setDoc(ref, edit({ goals: 'Build robots.' })), 'editing the profile keeps the agreement');
+  await assertFails(setDoc(ref, edit({ termsAcceptedAt: Timestamp.fromMillis(5000) })), 'changed agreement time');
+  await assertFails(setDoc(ref, edit({ termsVersion: '2020-01-01' })), 'changed version');
+  await assertFails(setDoc(ref, without(edit(), 'termsVersion', 'termsAcceptedAt')), 'agreement removed');
+  await assertFails(updateDoc(ref, { termsAcceptedAt: Timestamp.fromMillis(9000), updatedAt: serverTimestamp() }), 'partial update of the time');
+  await assertSucceeds(setDoc(ref, edit({ termsAcceptedAt: serverTimestamp() })), 'agreeing again, now, is allowed');
+});
+
+test('a profile made before the Terms existed can still be edited, and can agree later', async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/early'),
+    without(profile({ createdAt: T0, updatedAt: T0 }), 'termsVersion', 'termsAcceptedAt')));
+  const ref = doc(as('early'), 'users/early');
+  await assertSucceeds(setDoc(ref, without(edit({ interests: ['art'] }), 'termsVersion', 'termsAcceptedAt')));
+  await assertFails(setDoc(ref, edit({ termsAcceptedAt: T0 })), 'cannot add a backdated agreement');
+  await assertSucceeds(setDoc(ref, edit({ termsAcceptedAt: serverTimestamp() })), 'can agree now');
 });
 
 // ---- Saved opportunities: users/{uid}/saved/{opportunityId} ----

@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
   validateProfile, checkCredentials, INTERESTS, OPPORTUNITY_TYPES, PROFILE_FIELDS,
-  gradYearForGrade, gradeForGradYear, GRADES,
+  gradYearForGrade, gradeForGradYear, GRADES, TERMS_VERSION,
 } from '../../public/js/profile-schema.js';
 
 const NOW = new Date('2026-12-21T12:00:00');
@@ -69,6 +69,16 @@ test('firestore.rules uses the same lists as profile-schema.js', () => {
   };
   assert.deepEqual(listAfter('data.interests.toSet().hasOnly('), INTERESTS);
   assert.deepEqual(listAfter('data.opportunityTypes.toSet().hasOnly('), OPPORTUNITY_TYPES);
+  assert.deepEqual(listAfter('data.termsVersion in ['), [TERMS_VERSION], 'firestore.rules accepts exactly the current Terms version');
+});
+
+test('the Terms and Privacy pages show the same date as TERMS_VERSION', () => {
+  for (const page of ['terms.html', 'privacy.html']) {
+    const html = readFileSync(new URL(`../../public/${page}`, import.meta.url), 'utf8');
+    const updated = html.match(/class="legal-updated">Last updated <time datetime="([\d-]+)">/);
+    assert.ok(updated, `${page} has a "Last updated" date`);
+    assert.equal(updated[1], TERMS_VERSION, `${page}'s date is TERMS_VERSION`);
+  }
 });
 
 test('grade and graduation year convert both ways, and roll over in August', () => {

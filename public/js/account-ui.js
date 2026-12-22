@@ -5,10 +5,13 @@
 //           finish, they are NOT treated as signed in (body[data-auth="pending"]), and closing
 //           the dialog cancels the sign-up (auth.cancelUnfinishedSignUp deletes the empty login).
 //   edit    everything on one page, plus the optional details
+// Signing up (signup or finish) ends with the "I agree to the Terms of Service" box, so email and
+// Google sign-ups both agree before Create account. Editing a profile doesn't show it.
 // Student text is always written with textContent, never innerHTML.
 import * as account from './auth.js';
 import {
   validateProfile, checkCredentials, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
+  TERMS_REQUIRED,
 } from './profile-schema.js';
 
 const dialog = document.getElementById('account-dialog');
@@ -33,10 +36,11 @@ const STATE_NAMES = {
 
 // Which steps each mode walks through, and which fields each step checks.
 const STEPS = { signup: ['account', 'about', 'interests'], finish: ['about', 'interests'], edit: null };
+// 'terms' is the "I agree to the Terms of Service" box at the end of the last step (sign-up only).
 const STEP_FIELDS = {
   account: ['email', 'password'],
   about: ['displayName', 'birthYear', 'gradYear', 'state', 'county'],
-  interests: ['opportunityTypes', 'interests'],
+  interests: ['opportunityTypes', 'interests', 'terms'],
   more: ['school', 'goals', 'gpa', 'firstGen'],
 };
 const STEP_COPY = {
@@ -188,10 +192,15 @@ function showFieldErrors(scope, errors) {
     target.setAttribute('aria-describedby', `${target.dataset.errorIds} ${err.id}`.trim());
     if (target.matches('fieldset')) target.append(err);
     else (target.closest('.input-wrap') || target).after(err);
-    first ??= target.matches('fieldset') ? target.querySelector('input') : target;
+    first ??= target;
   }
-  first?.focus(); // each message sits under its own question, so no summary box is needed
-
+  if (!first) return;
+  // Each message sits under its own question, so no summary box is needed. Focus the first
+  // problem, then scroll its whole question into view with its message. The browser's own
+  // focus scroll stops as soon as the input is inside the dialog, which can leave it and its
+  // message under the sticky buttons; scroll-padding on .account-dialog keeps the block clear.
+  (first.matches('fieldset') ? first.querySelector('input') : first).focus({ preventScroll: true });
+  (first.matches('fieldset') ? first : first.closest('.field') || first).scrollIntoView({ block: 'nearest' });
 }
 
 // Disables a button and shows what is happening until fn finishes.
@@ -243,6 +252,8 @@ function renderProfile() {
   profileForm.querySelectorAll('[data-step]').forEach((el) => {
     el.hidden = steps ? el.dataset.step !== step : el.dataset.step === 'account';
   });
+  // The Terms box is for creating an account (email or Google), not for editing a profile.
+  profileForm.querySelector('[data-agree]').hidden = mode === 'edit';
 
   const progress = profileView.querySelector('[data-progress]');
   progress.hidden = !steps;
@@ -369,6 +380,8 @@ async function submitProfile(e) {
       errors[/email/i.test(msg) ? 'email' : 'password'] = msg;
     }
   }
+  const agreed = profileForm.terms.checked;
+  if (mode !== 'edit' && !agreed) errors.terms = TERMS_REQUIRED;
 
   // Check only the questions on this step (or every section when editing).
   const fields = steps ? STEP_FIELDS[steps[stepIndex]] : [...STEP_FIELDS.about, ...STEP_FIELDS.interests, ...STEP_FIELDS.more];
@@ -380,7 +393,7 @@ async function submitProfile(e) {
   try {
     if (mode === 'signup') {
       const email = profileForm.email.value;
-      const result = await busy(button, 'Creating account…', () => account.signUpWithEmail({ email, password: profileForm.password.value, profile: answers }));
+      const result = await busy(button, 'Creating account…', () => account.signUpWithEmail({ email, password: profileForm.password.value, profile: answers, agreedToTerms: agreed }));
       profileForm.password.value = '';
       await refreshProfile();
       if (!result.profileSaved) {
@@ -392,7 +405,7 @@ async function submitProfile(e) {
         fine: `We sent a link to ${result.user.email} to confirm your email. You can add your school, goals and GPA from your profile any time.`,
       });
     } else if (mode === 'finish') {
-      await busy(button, 'Creating account…', () => account.completeProfile(answers));
+      await busy(button, 'Creating account…', () => account.completeProfile(answers, { agreedToTerms: agreed }));
       await refreshProfile();
       show('done', {
         text: `Welcome to Waypoint, ${profile?.displayName?.split(' ')[0] || 'your account is ready'}.`,

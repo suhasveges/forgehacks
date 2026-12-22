@@ -23,7 +23,8 @@ service cloud.firestore {
                                  'createdAt', 'updatedAt'])
         && data.keys().hasOnly(['displayName', 'birthYear', 'gradYear', 'state', 'county',
                                 'school', 'opportunityTypes', 'interests', 'goals', 'gpa',
-                                'firstGen', 'schemaVersion', 'createdAt', 'updatedAt'])
+                                'firstGen', 'schemaVersion', 'termsVersion', 'termsAcceptedAt',
+                                'createdAt', 'updatedAt'])
         && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 60
         // Under-13s are refused (COPPA). Birth year only, so a student turning 13 this year can join.
         && data.birthYear is int && data.birthYear <= year - 13 && data.birthYear >= year - 100
@@ -48,14 +49,27 @@ service cloud.firestore {
         && data.updatedAt == request.time;
     }
 
+    // Agreeing to the Terms of Service (public/terms.html): a version that exists, at this moment.
+    // Keep this list in step with TERMS_VERSION in profile-schema.js (tests/unit checks it).
+    function agreesToTerms(data) {
+      return data.termsVersion in ['2026-12-22']
+        && data.termsAcceptedAt == request.time;
+    }
+
     match /users/{userId} {
       allow read, delete: if isOwner(userId);
+      // A new profile must come with the Terms agreement.
       allow create: if isOwner(userId)
         && validProfile(request.resource.data)
-        && request.resource.data.createdAt == request.time;
+        && request.resource.data.createdAt == request.time
+        && agreesToTerms(request.resource.data);
+      // The agreement can't be edited, backdated or removed, only made again (now, to a listed version).
+      // Profiles from before the Terms existed have no agreement and can still be edited.
       allow update: if isOwner(userId)
         && validProfile(request.resource.data)
-        && request.resource.data.createdAt == resource.data.createdAt;
+        && request.resource.data.createdAt == resource.data.createdAt
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['termsVersion', 'termsAcceptedAt'])
+            || agreesToTerms(request.resource.data));
     }
 
     // Saved opportunities and application progress (public/js/tracker.js).

@@ -31,6 +31,12 @@ await fetch(`http://${FS}/emulator/v1/projects/forgehacks-2026/databases/(defaul
 const dlg = page.locator('#account-dialog');
 const prof = dlg.locator('[data-view="profile"]');
 const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED: ' + msg); log('ok:', msg); };
+// On screen and drawn on top: not scrolled away, and not under the dialog's sticky title or buttons
+const onTop = (locator) => locator.evaluate((el) => {
+  const b = el.getBoundingClientRect();
+  const hit = document.elementFromPoint(b.left + Math.min(b.width / 2, 8), b.top + b.height / 2);
+  return b.top >= 0 && b.bottom <= window.innerHeight && (hit === el || el.contains(hit));
+});
 // Sign out lives in Settings now: open Settings from the header, then press Sign out.
 const signOut = async () => {
   await page.locator('.site-header').getByRole('button', { name: 'Settings', exact: true }).click();
@@ -43,6 +49,27 @@ const header = page.locator('.site-header');
 await expect(header.getByRole('button', { name: 'Sign up' }).isVisible(), 'the header shows Sign up');
 await expect(header.getByRole('button', { name: 'Sign in' }).isVisible(), '...and Sign in next to it');
 await page.screenshot({ path: `${OUT}/01-home.png` });
+
+// The Terms of Service and Privacy Policy: linked from the footer, readable before signing up
+const footer = page.locator('.site-footer');
+for (const [name, file] of [['Terms of Service', 'terms.html'], ['Privacy Policy', 'privacy.html']]) {
+  await expect(footer.getByRole('link', { name }).getAttribute('href').then((h) => h === file), `the footer links to the ${name}`);
+}
+for (const [file, heading] of [['terms.html', 'Terms of Service'], ['privacy.html', 'Privacy Policy']]) {
+  for (const width of [1280, 390]) {
+    await page.setViewportSize({ width, height: 900 });
+    const res = await page.goto(HOME + file);
+    await expect(res.status() === 200 && await page.locator('h1').textContent() === heading, `${file} loads with the heading ${heading} (${width}px)`);
+    const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+    await expect(overflow <= 0, `...no sideways scrolling (overflow ${overflow}px)`);
+    await page.screenshot({ path: `${OUT}/01-${file.replace('.html', '')}-${width}.png`, fullPage: true });
+  }
+  await expect(page.locator('.legal-updated time').getAttribute('datetime').then((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)), `...and shows when it was last updated`);
+  await page.getByRole('link', { name: 'Back to Waypoint' }).click();
+  await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
+  await expect(page.locator('main.about').isVisible(), '..."Back to Waypoint" goes home');
+}
+await page.setViewportSize({ width: 1280, height: 900 });
 
 // Step 1, account: empty Continue shows errors on this step only
 const next = () => prof.locator('[data-submit]').click();
@@ -82,13 +109,32 @@ await prof.getByRole('button', { name: 'Back' }).click();
 await expect(prof.getByLabel('Your name').inputValue().then((v) => v === 'Maya Lopez'), 'Back keeps the answers');
 await next();
 await next();
-await expect(dlg.locator('.field-error').count().then((n) => n === 2), 'empty step 3 shows 2 errors (kinds, interests)');
+await expect(dlg.locator('.field-error').evaluateAll((els) => els.map((e) => e.id).join() === 'err-opportunityTypes,err-interests,err-terms'), 'empty step 3 shows 3 errors (kinds, interests, the Terms box)');
+await expect(page.evaluate(() => document.activeElement?.name === 'opportunityTypes'), '...and focus goes to the first one (kinds)');
 await dlg.getByText('Scholarships', { exact: true }).click();
 await dlg.getByText('Internships', { exact: true }).click();
 for (const t of ['Robotics', 'AI', 'Coding']) await dlg.locator('.chip', { hasText: new RegExp(`^${t}$`) }).click();
 await expect(dlg.locator('#interest-count').textContent().then((t) => t.includes('3 of 10')), 'interest counter updates');
 await expect(prof.getByRole('button', { name: 'Create account' }).isVisible(), 'last step button says Create account');
 await dlg.screenshot({ path: `${OUT}/04-signup-step3.png` });
+
+// The Terms of Service box: required, and its links open in a new tab so the answers stay
+const agree = prof.getByRole('checkbox', { name: /^I agree to the Terms of Service/ });
+await expect(agree.isVisible(), 'the last step ends with the Terms of Service box');
+await expect(agree.isChecked().then((c) => !c), '...not ticked to start');
+for (const [name, file] of [['Terms of Service', 'terms.html'], ['Privacy Policy', 'privacy.html']]) {
+  const link = prof.locator('[data-agree]').getByRole('link', { name });
+  await expect(link.getAttribute('href').then((h) => h === file), `...it links to the ${name}`);
+  await expect(link.getAttribute('target').then((t) => t === '_blank'), '...in a new tab');
+}
+await prof.getByRole('button', { name: 'Create account' }).click();
+await expect(dlg.locator('#err-terms').textContent().then((t) => /agree to the Terms of Service/.test(t)), 'Create account without the box ticked asks you to tick it');
+await expect(page.evaluate(() => document.activeElement?.name === 'terms'), '...moves focus to the box');
+await expect(onTop(agree), '...scrolls the box into view, clear of the buttons');
+await expect(onTop(dlg.locator('#err-terms')), '...and its message too');
+await expect(page.evaluate(() => document.body.dataset.auth === 'signed-out'), '...and makes no account');
+await dlg.screenshot({ path: `${OUT}/04b-signup-terms-error.png` });
+await agree.check();
 await prof.getByRole('button', { name: 'Create account' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await expect(dlg.locator('[data-done-text]').textContent().then((t) => t.includes('Maya')), 'sign-up succeeds and greets by name');
@@ -110,6 +156,17 @@ for (const name of ['Change password', 'Sign out', 'Delete account']) {
   await expect(settings.getByRole('button', { name: new RegExp(`^${name}`) }).isVisible(), `Settings has ${name}`);
 }
 await expect(settings.getByRole('button', { name: /^Edit profile/ }).count().then((n) => n === 0), 'Settings has no Edit profile (it is only in the header name)');
+for (const name of ['Privacy Policy', 'Terms of Service']) {
+  const link = settings.getByRole('link', { name: new RegExp(`^${name}`) });
+  await expect(link.isVisible(), `Settings links to the ${name}`);
+  await expect(link.getAttribute('target').then((t) => t === '_blank'), '...in a new tab');
+}
+// rel="noopener" cuts the link to this page, so wait on the browser context for any new tab
+const [policy] = await Promise.all([ctx.waitForEvent('page'), settings.getByRole('link', { name: /^Privacy Policy/ }).click()]);
+await policy.waitForLoadState();
+await expect(policy.locator('h1').textContent().then((t) => t === 'Privacy Policy'), '...which opens the Privacy Policy in a new tab');
+await policy.close();
+await expect(settings.isVisible(), '...and Settings is still open in the first tab');
 await dlg.screenshot({ path: `${OUT}/06b-settings.png` });
 await settings.getByRole('button', { name: /^Change password/ }).click();
 await settings.locator('.form-alert.is-success').waitFor();
@@ -127,6 +184,7 @@ await expect(settings.isHidden(), '...and Settings stays closed');
 await expect(prof.getByRole('button', { name: 'Delete my account' }).count().then((n) => n === 0), 'Delete is no longer at the bottom of the profile form');
 await expect(prof.getByLabel('Your name').inputValue().then((v) => v === 'Maya Lopez'), 'edit form is prefilled');
 await expect(prof.locator('[data-step="account"]').isHidden(), 'edit form hides email/password');
+await expect(prof.locator('[data-agree]').isHidden(), '...and the Terms box (only for new accounts)');
 await expect(prof.getByLabel('Grade').locator('option:checked').textContent().then((t) => t === '10th grade'), 'grade is shown back as 10th grade');
 await expect(prof.getByLabel('School').isVisible(), 'edit form shows the optional details');
 await prof.getByLabel('County').fill('');
@@ -179,6 +237,8 @@ await prof.getByLabel('Grade').selectOption({ label: '9th grade' });
 await next();
 await dlg.getByText('Competitions', { exact: true }).click();
 await dlg.locator('.chip', { hasText: /^Math$/ }).click();
+await expect(agree.isChecked().then((c) => !c), 'after sign-out, the Terms box is empty again');
+await agree.check();
 await prof.getByRole('button', { name: 'Create account' }).click();
 await dlg.locator('#err-email').waitFor();
 await expect(page.locator('#account-title').textContent().then((t) => t === 'Create your account'), 'a taken email sends you back to step 1');
@@ -241,6 +301,12 @@ const footInView = await prof.locator('.form-foot').evaluate((el) => el.getBound
 await expect(footInView, 'on a phone, the Back / Create account buttons stay on screen on the long interests step');
 const overflow = await page.evaluate(() => document.querySelector('#account-dialog').scrollWidth - document.querySelector('#account-dialog').clientWidth);
 await expect(overflow <= 0, `no sideways scrolling on mobile (overflow ${overflow}px)`);
+await dlg.getByText('Volunteering', { exact: true }).click();
+await dlg.locator('.chip', { hasText: /^Art$/ }).click();
+await prof.getByRole('button', { name: 'Create account' }).click();
+await expect(onTop(prof.getByRole('checkbox', { name: /^I agree to the Terms of Service/ })), 'on a phone, an unticked Terms box is scrolled into view, clear of the buttons');
+await expect(onTop(dlg.locator('#err-terms')), '...and so is its message');
+await page.screenshot({ path: `${OUT}/13-mobile-terms-error.png` });
 
 // The wrong-password test makes one expected 400 response; anything else is a real problem.
 const unexpected = consoleErrors.filter((e) => !e.includes('status of 400'));

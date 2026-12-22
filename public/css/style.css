@@ -64,12 +64,15 @@ a { color: inherit; }
 
 .sprite { position: absolute; }
 
+/* Hidden on screen, still read by screen readers. !important so a component rule can't make it
+   take up room again (e.g. .group > legend's width: 100% once made the sign-up dialog scroll sideways). */
 .visually-hidden {
-  position: absolute;
-  width: 1px; height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  position: absolute !important;
+  width: 1px !important; height: 1px !important;
+  margin: -1px !important; padding: 0 !important; border: 0 !important;
+  overflow: hidden !important;
+  clip-path: inset(50%) !important;
+  white-space: nowrap !important;
 }
 
 /* Map symbols */
@@ -567,6 +570,9 @@ a { color: inherit; }
   color: var(--ink-soft);
 }
 .site-footer strong { color: var(--ink); }
+.footer-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.5rem; }
+.footer-links a { color: var(--ink); font-weight: 700; text-underline-offset: 0.2em; }
+.footer-links a:hover { color: var(--sign); text-decoration-thickness: 2px; }
 
 /* ---------- Accounts: header state ---------- */
 /* js/account-ui.js sets body[data-auth]: loading, signed-out, pending (signed in with Google
@@ -645,6 +651,8 @@ body[data-auth="loading"] main { visibility: hidden; }
   color: var(--ink);
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* Scrolling to a question (e.g. one with an error) stops clear of the sticky title and buttons */
+  scroll-padding: 5rem 0 7rem;
 }
 .account-dialog[data-mode="edit"] { width: min(36rem, calc(100vw - 2rem)); }
 .account-dialog::backdrop { background: rgb(27 43 37 / 0.6); }
@@ -834,6 +842,15 @@ body[data-auth="loading"] main { visibility: hidden; }
 .radios label { display: inline-flex; align-items: center; gap: 0.4rem; font-weight: 400; cursor: pointer; }
 .radios input { width: 1.15rem; height: 1.15rem; accent-color: var(--sign); margin: 0; }
 
+/* Agreeing to the Terms: the last thing before Create account, set apart by a rule */
+.agree { padding-top: 1.25rem; border-top: 1px solid var(--rule); }
+.agree[hidden] { display: none; }
+.agree-label { display: flex; gap: 0.65rem; align-items: flex-start; font-weight: 700; line-height: 1.4; cursor: pointer; }
+.agree-label input { flex: none; width: 1.25rem; height: 1.25rem; margin: 0.05rem 0 0; accent-color: var(--sign); cursor: pointer; }
+.agree > .hint { padding-left: 1.9rem; }
+.agree[aria-invalid="true"] .agree-label input { outline: 2px solid var(--alert); outline-offset: 2px; }
+.agree > .field-error { padding-left: 1.9rem; }
+
 /* Buttons used in the dialog */
 .button-wide { width: 100%; }
 .button[disabled] { opacity: 0.65; cursor: progress; }
@@ -917,6 +934,7 @@ body[data-auth="loading"] main { visibility: hidden; }
   text-align: left;
   cursor: pointer;
 }
+a.settings-row { text-decoration: none; }
 .settings-row:hover { background: var(--paper); }
 .settings-row:focus-visible { outline-offset: -3px; }
 .settings-row:disabled { cursor: progress; opacity: 0.7; }
@@ -1329,4 +1347,56 @@ body[data-auth="loading"] main { visibility: hidden; }
   .match-side .due { justify-items: start; }
   .month-layout { grid-template-columns: minmax(0, 1fr); }
   .site-nav { justify-content: space-between; }
+}
+
+/* ---------- Terms of Service and Privacy Policy (terms.html, privacy.html) ---------- */
+/* One left-aligned reading column, like the fine print on the back of a map.
+   "The short version" is framed like the map key on the homepage. */
+.legal-header .nav-link { margin-left: auto; display: inline-flex; align-items: center; text-decoration: none; }
+.legal {
+  max-width: var(--page);
+  margin: 0 auto;
+  padding: clamp(2.5rem, 6vw, 4.5rem) var(--gutter) clamp(3rem, 7vw, 5rem);
+}
+.legal > * { max-width: 42rem; }
+.legal h1 { font-size: var(--step-3); font-weight: 800; letter-spacing: -0.015em; line-height: 1.1; }
+.legal-updated { margin-top: 0.6rem; font-size: var(--step--1); color: var(--ink-soft); }
+.legal h2 { margin-top: 2.75rem; font-size: var(--step-1); font-weight: 800; line-height: 1.25; }
+.legal p, .legal ul, .legal dl { margin-top: 0.75rem; }
+.legal ul { display: grid; gap: 0.5rem; }
+.legal li { position: relative; padding-left: 1.15rem; }
+/* Small square stops instead of round bullets */
+.legal li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 0.55em;
+  width: 0.4rem;
+  height: 0.4rem;
+  background: var(--sign);
+}
+.legal a { color: var(--sign); font-weight: 700; text-underline-offset: 0.2em; }
+.legal a:hover { color: var(--sign-dark); text-decoration-thickness: 2px; }
+
+.legal-short {
+  margin-top: 2rem;
+  padding: 1.25rem 1.5rem 1.4rem;
+  background: var(--sheet);
+  border: 3px solid var(--ink);
+}
+.legal .legal-short h2 { margin-top: 0; font-size: var(--step-0); }
+
+/* What we keep: the thing on the left, why on the right (stacked on phones) */
+.collect { border-top: 1px solid var(--rule); }
+.collect > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 0.25rem 1.5rem;
+  padding: 0.8rem 0;
+  border-bottom: 1px solid var(--rule);
+}
+.collect dt { font-weight: 700; }
+.collect dd { margin: 0; color: var(--ink-soft); }
+@media (max-width: 600px) {
+  .collect > div { grid-template-columns: minmax(0, 1fr); }
 }

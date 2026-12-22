@@ -5,7 +5,7 @@ Our project for [ForgeHacks](https://devpost.com) 2026 (Dec 20–27, "AI for rea
 
 Waypoint helps students find scholarships, competitions, internships and volunteering they would otherwise never hear about. It matches opportunities to each student's profile, explains why they qualify, and tracks the steps to every deadline.
 
-> **Status:** sign-up and sign-in work on the live site (email or Google, with a student profile, edit and delete). The feed, tracker and calendar sections still show samples.
+> **Status:** sign-up and sign-in work on the live site (email or Google, with a student profile, edit and delete). Sign-up asks students to agree to the [Terms of Service](public/terms.html) and see the [Privacy Policy](public/privacy.html) (live after the next deploy). The feed, tracker and calendar sections still show samples.
 > Behind it: Firebase Authentication, a Firestore database with locked-down, tested security rules, and automatic tests (unit, rules, end-to-end and browser).
 
 ## Tech

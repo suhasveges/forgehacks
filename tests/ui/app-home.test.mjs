@@ -48,6 +48,7 @@ await expect(page.locator('main.about').isVisible(), 'signed out: the descriptio
 await expect(page.locator('main.app').isHidden(), 'signed out: the app is hidden');
 await expect(page.locator('.site-nav').isHidden(), 'signed out: no app tabs in the header');
 // Every button a signed-out visitor can reach opens the sign-in / sign-up dialog.
+// The description and the header only; the footer's Terms / Privacy links are meant to work signed out
 const stray = await page.evaluate(() => [...document.querySelectorAll('main.about button, main.about a[href], .site-header button, .site-header a[href]')]
   .filter((el) => el.offsetParent !== null && !el.matches('[data-open="signin"], [data-open="signup"], .wordmark'))
   .map((el) => el.textContent.trim()));
@@ -69,6 +70,7 @@ await prof.getByLabel('County').fill('Harris');
 await next();
 await dlg.getByText('Scholarships', { exact: true }).click();
 for (const t of ['Robotics', 'Environment']) await dlg.locator('.chip', { hasText: new RegExp(`^${t}$`) }).click();
+await prof.getByRole('checkbox', { name: /^I agree to the Terms of Service/ }).check();
 await prof.getByRole('button', { name: 'Create account' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
