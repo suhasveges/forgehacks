@@ -17,6 +17,11 @@ mkdirSync(OUT, { recursive: true });
 const YEAR = new Date().getFullYear();
 const log = (...a) => console.log('•', ...a);
 const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED: ' + msg); log('ok:', msg); };
+// Sign out lives in Settings now: open Settings from the header, then press Sign out.
+const signOut = async () => {
+  await page.locator('.site-header').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('#account-dialog [data-view="settings"]').getByRole('button', { name: /^Sign out/ }).click();
+};
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -109,8 +114,16 @@ await page.waitForFunction(() => document.querySelector('.account-first')?.textC
 await expect(page.locator('main.app').isVisible(), 'only now is the student signed in (name in header, app shown)');
 await expect(logins().then((l) => l.includes(anaEmail)), 'the finished account exists');
 
+// Settings for a Google account: no password to change, everything else is there
+await page.locator('.site-header').getByRole('button', { name: 'Settings', exact: true }).click();
+const settings = dlg.locator('[data-view="settings"]');
+await settings.waitFor({ state: 'visible' });
+await expect(settings.getByRole('button', { name: /^Change password/ }).isHidden(), 'Google accounts have no Change password in Settings');
+await expect(settings.getByRole('button', { name: /^Sign out/ }).isVisible(), '...but do have Sign out');
+await page.keyboard.press('Escape');
+
 // 2) Sign out, sign back in with Google: existing profile, dialog closes, nothing deleted
-await page.getByRole('button', { name: 'Sign out' }).click();
+await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
 await googlePopup(() => dlg.locator('[data-view="signin"]').getByRole('button', { name: 'Sign in with Google' }).click(), { newAccount: false });
@@ -121,7 +134,7 @@ await expect(page.evaluate(() => document.body.dataset.auth === 'signed-in'), 'G
 await expect(logins().then((l) => l.includes(anaEmail)), 'closing the dialog never deletes a finished account');
 
 // 3) "Sign up with Google", then close the dialog: sign-up is cancelled and the login removed
-await page.getByRole('button', { name: 'Sign out' }).click();
+await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await header.getByRole('button', { name: 'Sign up' }).click();
 await googlePopup(() => prof.getByRole('button', { name: 'Sign up with Google' }).click(), { newAccount: true });

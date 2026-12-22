@@ -15,6 +15,11 @@ const HOME = 'http://127.0.0.1:5050/';
 const log = (...a) => console.log('•', ...a);
 const consoleErrors = [];
 const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED: ' + msg); log('ok:', msg); };
+// Sign out lives in Settings now: open Settings from the header, then press Sign out.
+const signOut = async () => {
+  await page.locator('.site-header').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('#account-dialog [data-view="settings"]').getByRole('button', { name: /^Sign out/ }).click();
+};
 
 const browser = await chromium.launch();
 const ctx = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -131,7 +136,7 @@ await page.screenshot({ path: `${OUT}/app-04-mobile.png`, fullPage: true });
 await page.setViewportSize({ width: 1280, height: 900 });
 
 // Sign out clears the app; signing back in starts fresh
-await page.getByRole('button', { name: 'Sign out' }).click();
+await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await expect(page.locator('main.about').isVisible(), 'after sign-out, the description is back');
 await expect(page.locator('main.app').isHidden(), '...and the app is hidden');

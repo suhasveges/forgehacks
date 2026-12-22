@@ -31,6 +31,11 @@ await fetch(`http://${FS}/emulator/v1/projects/forgehacks-2026/databases/(defaul
 const dlg = page.locator('#account-dialog');
 const prof = dlg.locator('[data-view="profile"]');
 const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED: ' + msg); log('ok:', msg); };
+// Sign out lives in Settings now: open Settings from the header, then press Sign out.
+const signOut = async () => {
+  await page.locator('.site-header').getByRole('button', { name: 'Settings', exact: true }).click();
+  await page.locator('#account-dialog [data-view="settings"]').getByRole('button', { name: /^Sign out/ }).click();
+};
 
 await page.goto(HOME);
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
@@ -91,11 +96,31 @@ await dlg.screenshot({ path: `${OUT}/05-signup-done.png` });
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 await expect(page.locator('.account-first').textContent().then((t) => t === 'Maya'), 'header shows the student name');
-await expect(page.getByRole('button', { name: 'Edit my profile' }).first().isVisible(), 'the header name button edits the profile');
+await expect(header.getByRole('button', { name: 'Settings', exact: true }).isVisible(), 'the header shows Settings');
+await expect(header.getByRole('button', { name: 'Sign out' }).count().then((n) => n === 0), '...and no Sign out button (it moved into Settings)');
 await page.screenshot({ path: `${OUT}/06-signed-in.png` });
 
-// Edit profile: prefilled, change, save
+// Settings: everything about the account in one place
+const settings = dlg.locator('[data-view="settings"]');
+await header.getByRole('button', { name: 'Settings', exact: true }).click();
+await settings.waitFor({ state: 'visible' });
+await expect(page.locator('#account-title').textContent().then((t) => t === 'Settings'), 'Settings opens with its title');
+await expect(settings.locator('[data-settings-email]').textContent().then((t) => t === 'maya@example.com'), 'Settings shows who is signed in');
+for (const name of ['Edit profile', 'Change password', 'Sign out', 'Delete account']) {
+  await expect(settings.getByRole('button', { name: new RegExp(`^${name}`) }).isVisible(), `Settings has ${name}`);
+}
+await dlg.screenshot({ path: `${OUT}/06b-settings.png` });
+await settings.getByRole('button', { name: /^Change password/ }).click();
+await settings.locator('.form-alert.is-success').waitFor();
+await expect(settings.locator('.form-alert').textContent().then((t) => t.includes('maya@example.com')), 'Change password emails a link to your own address');
+await page.keyboard.press('Escape');
 await page.locator('.account-name').click();
+await expect(settings.isVisible(), 'the header name also opens Settings');
+await expect(settings.locator('.form-alert').isHidden(), '...with the old message cleared');
+
+// Edit profile: prefilled, change, save
+await settings.getByRole('button', { name: /^Edit profile/ }).click();
+await expect(prof.getByRole('button', { name: 'Delete my account' }).count().then((n) => n === 0), 'Delete is no longer at the bottom of the profile form');
 await expect(prof.getByLabel('Your name').inputValue().then((v) => v === 'Maya Lopez'), 'edit form is prefilled');
 await expect(prof.locator('[data-step="account"]').isHidden(), 'edit form hides email/password');
 await expect(prof.getByLabel('Grade').locator('option:checked').textContent().then((t) => t === '10th grade'), 'grade is shown back as 10th grade');
@@ -109,15 +134,17 @@ await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });
 await expect(dlg.locator('[data-done-text]').textContent().then((t) => t === 'Changes saved.'), 'edits save');
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
 await page.locator('.account-name').click();
+await settings.getByRole('button', { name: /^Edit profile/ }).click();
 await expect(prof.getByLabel('County').inputValue().then((v) => v === ''), 'cleared county stays cleared');
 await expect(dlg.locator('.chip:has(input[value="music"]:checked)').count().then((n) => n === 1), 'new interest saved');
 await expect(prof.getByLabel('School').inputValue().then((v) => v === 'Lamar High School'), 'optional school saved');
 await page.keyboard.press('Escape');
 
 // Sign out, then wrong password, then right password
-await page.getByRole('button', { name: 'Sign out' }).click();
+await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
-log('ok: sign out');
+await dlg.waitFor({ state: 'hidden', timeout: 5000 });
+log('ok: sign out from Settings closes the dialog');
 await expect(header.getByRole('button', { name: 'Sign up' }).isVisible(), 'after sign-out, Sign up is still in the header');
 await expect(header.getByRole('button', { name: 'Sign in' }).isVisible(), '...right next to Sign in');
 const [inBox, upBox] = await Promise.all([header.getByRole('button', { name: 'Sign in' }).boundingBox(), header.getByRole('button', { name: 'Sign up' }).boundingBox()]);
@@ -137,7 +164,7 @@ await dlg.waitFor({ state: 'hidden', timeout: 5000 });
 log('ok: correct password signs in and closes the dialog');
 
 // Signing up again with the same email: the error shows on step 1, where the email is
-await page.getByRole('button', { name: 'Sign out' }).click();
+await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await page.getByRole('button', { name: 'Sign up free' }).click();
 await prof.getByLabel('Email').fill('maya@example.com');
@@ -161,7 +188,7 @@ await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 
 // Reset password view
-await page.getByRole('button', { name: 'Sign out' }).click();
+await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
 await dlg.getByRole('button', { name: 'Forgot password?' }).click();
@@ -177,8 +204,11 @@ await signin.getByLabel('Email').fill('maya@example.com');
 await signin.getByLabel('Password').fill('correct-horse-9');
 await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
-await page.locator('.account-name').click();
-await dlg.getByRole('button', { name: 'Delete my account' }).click();
+await header.getByRole('button', { name: 'Settings', exact: true }).click();
+await settings.getByRole('button', { name: /^Delete account/ }).click();
+await dlg.getByRole('button', { name: 'Keep my account' }).click();
+await expect(settings.isVisible(), 'Keep my account goes back to Settings');
+await settings.getByRole('button', { name: /^Delete account/ }).click();
 await dlg.screenshot({ path: `${OUT}/09-delete.png` });
 await dlg.locator('[data-view="delete"]').getByRole('button', { name: 'Delete my account' }).click();
 await dlg.locator('[data-view="done"]').waitFor({ state: 'visible' });

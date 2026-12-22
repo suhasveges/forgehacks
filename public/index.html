@@ -23,6 +23,7 @@
     <symbol id="sym-internship" viewBox="0 0 20 20"><rect x="3" y="3" width="14" height="14" rx="1.5"/></symbol>
     <symbol id="sym-community" viewBox="0 0 20 20"><path d="M10 1.5 18.5 10 10 18.5 1.5 10Z"/></symbol>
     <symbol id="google-mark" viewBox="0 0 18 18"><path fill="#4285F4" d="M17.64 9.2c0-.64-.06-1.25-.16-1.84H9v3.48h4.84a4.14 4.14 0 0 1-1.8 2.72v2.26h2.92c1.7-1.57 2.68-3.88 2.68-6.62Z"/><path fill="#34A853" d="M9 18c2.43 0 4.47-.8 5.96-2.18l-2.92-2.26c-.8.54-1.83.86-3.04.86-2.34 0-4.32-1.58-5.03-3.7H.96v2.33A9 9 0 0 0 9 18Z"/><path fill="#FBBC05" d="M3.97 10.72A5.4 5.4 0 0 1 3.68 9c0-.6.1-1.18.29-1.72V4.95H.96A9 9 0 0 0 0 9c0 1.45.35 2.83.96 4.05l3.01-2.33Z"/><path fill="#EA4335" d="M9 3.58c1.32 0 2.5.45 3.44 1.35l2.58-2.58A9 9 0 0 0 .96 4.95l3.01 2.33C4.68 5.16 6.66 3.58 9 3.58Z"/></symbol>
+    <symbol id="sym-gear" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/></g></symbol>
     <symbol id="sym-logo" viewBox="0 0 24 24"><path d="M12 2.5c-4 0-7 3-7 6.9 0 5 7 12.1 7 12.1s7-7.1 7-12.1c0-3.9-3-6.9-7-6.9Zm0 4.1 2.8 2.8L12 12.2 9.2 9.4Z"/></symbol>
   </svg>
 
@@ -41,10 +42,13 @@
       <!-- Signed out (or mid sign-up): Sign in and Sign up, always side by side -->
       <button type="button" class="nav-link" data-open="signin" data-show="signed-out">Sign in</button>
       <button type="button" class="button button-primary button-small" data-open="signup" data-show="signed-out">Sign up</button>
-      <button type="button" class="account-name" data-open="edit" data-show="signed-in" aria-label="Edit my profile">
+      <!-- Signed in: your name and Settings both open the Settings panel (edit profile, password, sign out, delete) -->
+      <button type="button" class="account-name" data-open="settings" data-show="signed-in" aria-label="Account settings">
         <span class="account-initial" aria-hidden="true"></span><span class="account-first"></span>
       </button>
-      <button type="button" class="nav-link" data-action="sign-out" data-show="signed-in">Sign out</button>
+      <button type="button" class="nav-link nav-settings" data-open="settings" data-show="signed-in">
+        <svg class="nav-icon" aria-hidden="true"><use href="#sym-gear"/></svg><span class="nav-settings-text">Settings</span>
+      </button>
     </div>
   </header>
 
@@ -524,8 +528,41 @@
           </div>
           <p class="dialog-switch" data-signin-link>Already have an account? <button type="button" class="link" data-open="signin">Sign in</button></p>
         </div>
-        <button type="button" class="link link-danger" data-open="delete" data-edit-only hidden>Delete my account</button>
       </form>
+    </section>
+
+    <!-- Settings (signed in): one place for everything about the account -->
+    <section class="view" data-view="settings" hidden>
+      <p class="dialog-lede">Signed in as <strong class="settings-email" data-settings-email></strong></p>
+      <p class="form-alert" role="alert" hidden></p>
+      <ul class="settings-list">
+        <li>
+          <button type="button" class="settings-row" data-open="edit">
+            <span class="settings-label">Edit profile</span>
+            <span class="settings-hint">Your name, grade, interests and optional details</span>
+          </button>
+        </li>
+        <li data-password-only>
+          <button type="button" class="settings-row" data-action="change-password">
+            <span class="settings-label" data-label>Change password</span>
+            <span class="settings-hint">We'll email you a link to choose a new one</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="settings-row" data-action="sign-out">
+            <span class="settings-label">Sign out</span>
+            <span class="settings-hint">Do this on a shared or school computer</span>
+          </button>
+        </li>
+      </ul>
+      <ul class="settings-list settings-list-danger">
+        <li>
+          <button type="button" class="settings-row" data-open="delete">
+            <span class="settings-label">Delete account</span>
+            <span class="settings-hint">Removes your profile, saved opportunities and login for good</span>
+          </button>
+        </li>
+      </ul>
     </section>
 
     <!-- Delete account -->
@@ -533,7 +570,7 @@
       <p class="dialog-lede">This deletes your profile, your saved opportunities and your login. It can't be undone.</p>
       <p class="form-alert" role="alert" hidden></p>
       <div class="step-buttons">
-        <button type="button" class="button button-quiet" data-open="edit">Keep my account</button>
+        <button type="button" class="button button-quiet" data-open="settings">Keep my account</button>
         <button type="button" class="button button-danger" data-action="delete">Delete my account</button>
       </div>
     </section>
