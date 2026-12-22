@@ -91,7 +91,7 @@ await dlg.screenshot({ path: `${OUT}/05-signup-done.png` });
 await dlg.getByRole('button', { name: 'Back to Waypoint' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-in');
 await expect(page.locator('.account-first').textContent().then((t) => t === 'Maya'), 'header shows the student name');
-await expect(page.getByRole('button', { name: 'Edit my profile' }).first().isVisible(), 'hero button becomes Edit my profile');
+await expect(page.getByRole('button', { name: 'Edit my profile' }).first().isVisible(), 'the header name button edits the profile');
 await page.screenshot({ path: `${OUT}/06-signed-in.png` });
 
 // Edit profile: prefilled, change, save

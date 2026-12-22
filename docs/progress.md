@@ -68,8 +68,19 @@
 - Tests: unit 8, rules 15, auth + tracker 16, browser 46 checks (account flow + Google), all pass. A deliberate break of the returning-visitor logic made the browser test fail, so the check is real.
 - Still 13+ only: under-13 needs parent consent (COPPA), which we don't support, so 6th and 7th graders under 13 can't sign up yet.
 
+## 2026-12-21: signed-out description, signed-in app (draft)
+- Signed out, the homepage is only a description of Waypoint (`main.about`). The samples in it are pictures: the old Feed/Tracker/Calendar/Saved links and the "See a sample match", "Save opportunity" and "Add my GPA" buttons are gone or not clickable. Only Sign in and Sign up work (plus a sign-up box at the bottom).
+- Signed in, the description is replaced by the app (`main.app`, drawn by the new `public/js/app-home.js`), with tabs in the header:
+  - **Matches**: 10 made-up Texas opportunities, filtered by the student's grade (and first-gen answer), ranked by their interests and chosen kinds, each with a one-line reason and a "Why you match and what to do" list. Filter by kind; Save.
+  - **Tracker**: Saved / Applying / Submitted. Start applying, tick each step (progress bar), mark as sent, undo, remove.
+  - **Calendar**: month view with every match's deadline (saved ones darker), previous / next month, list of that month's deadlines.
+  - Greeting with first name, profile summary, Edit profile, and a count strip.
+- DRAFT: saves live only in the page and are gone after a reload or sign-out (a note on screen says so). Next: real opportunity data, then save through `tracker.js` (same ids).
+- `account-ui.js` now sends a `waypoint:account` event (user + profile) that the app listens to; sign-in logic is unchanged.
+- Tests: new `tests/ui/app-home.test.mjs` (signed-out page has no other clickable buttons, matches, filter, save, tracker, calendar, phone layout, sign-out clears it). Browser 75 checks and unit tests pass.
+
 ## Next
-- Feed, tracker and calendar screens (the tracker can use `tracker.js`). ForgeHacks ends Dec 27.
+- Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
 - Build the hand-checked set of Texas opportunities. Each needs a lowercase-hyphen id (e.g. `tx-stem-scholarship-2027`) and checklist step ids, which `tracker.js` uses.
