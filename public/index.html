@@ -35,7 +35,7 @@
     <!-- App tabs, only once signed in (js/app-home.js) -->
     <nav class="site-nav" aria-label="Main" data-show="signed-in">
       <button type="button" class="tab" data-tab="matches" aria-current="page">Matches</button>
-      <button type="button" class="tab" data-tab="tracker">Tracker <span class="tab-count" data-saved-count hidden></span></button>
+      <button type="button" class="tab" data-tab="tracker">Tracker <span class="tab-count" data-tracker-count hidden></span></button>
       <button type="button" class="tab" data-tab="calendar">Calendar</button>
     </nav>
     <div class="account-slot">
@@ -318,7 +318,7 @@
 
   <!-- Signed in: the app. js/app-home.js draws it from the student's profile. -->
   <main class="app" id="app" data-show="signed-in" aria-labelledby="app-greeting">
-    <p class="draft-note"><strong>Draft.</strong> These are sample opportunities, and what you save is kept only until you reload the page. Real Texas listings are coming soon.</p>
+    <p class="draft-note"><strong>Draft.</strong> These are sample opportunities, and what you save or add to your Tracker is kept only until you reload the page. Real Texas listings are coming soon.</p>
 
     <section class="app-top">
       <div>
@@ -335,14 +335,57 @@
         <div class="filters" role="group" aria-label="Show" data-filters></div>
       </div>
       <p class="panel-note" data-match-note></p>
+      <p class="match-status" data-match-status aria-live="polite"></p>
       <ol class="match-list" data-match-list></ol>
     </section>
 
     <section class="app-panel" data-panel="tracker" aria-labelledby="tracker-title" hidden>
+      <!-- What the student is already in: accepted to, or doing now. Nothing here switches tabs. -->
       <div class="panel-head">
-        <h2 id="tracker-title" class="panel-title">Tracker</h2>
+        <h2 id="tracker-title" class="panel-title">Your opportunities</h2>
+        <button type="button" class="button button-primary button-small" data-mine-add>Add an opportunity</button>
       </div>
-      <div class="board" data-board></div>
+      <p class="panel-note" data-mine-note></p>
+
+      <form class="mine-form" data-mine-form aria-labelledby="mine-form-title" hidden>
+        <h3 id="mine-form-title" class="mine-form-title" data-mine-form-title>Add an opportunity</h3>
+        <p class="hint">Something you got accepted to or are already doing.</p>
+        <div class="field">
+          <label for="mine-title">Name</label>
+          <input id="mine-title" name="title" required maxlength="120" autocomplete="off">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="mine-type">Kind</label>
+            <select id="mine-type" name="type"></select>
+          </div>
+          <div class="field">
+            <label for="mine-org">Organization <span class="hint">(optional)</span></label>
+            <input id="mine-org" name="org" maxlength="120" autocomplete="off">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="mine-start">Starts <span class="hint">(optional)</span></label>
+            <input id="mine-start" name="start" type="date">
+          </div>
+          <div class="field">
+            <label for="mine-end">Ends <span class="hint">(optional)</span></label>
+            <input id="mine-end" name="end" type="date">
+          </div>
+        </div>
+        <div class="field field-short">
+          <label for="mine-goal">Hours goal <span class="hint">(optional)</span></label>
+          <input id="mine-goal" name="goal" type="number" min="1" max="2000" step="1" inputmode="numeric">
+        </div>
+        <p class="form-alert" data-mine-error role="alert" hidden></p>
+        <div class="mine-form-actions">
+          <button type="submit" class="button button-primary" data-mine-submit>Add to Tracker</button>
+          <button type="button" class="button button-quiet" data-mine-cancel>Cancel</button>
+        </div>
+      </form>
+
+      <div class="mine-groups" data-mine-groups></div>
     </section>
 
     <section class="app-panel" data-panel="calendar" aria-labelledby="calendar-title" hidden>
