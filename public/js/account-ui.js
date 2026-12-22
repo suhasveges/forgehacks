@@ -1,7 +1,9 @@
 // Connects the homepage's sign-in / sign-up dialog (index.html) to auth.js.
 // Views: signin, reset, profile, delete, done. The profile view has three modes:
 //   signup  3 short steps: account, about you, interests (then the account is created)
-//   finish  2 steps for someone already signed in without a profile (e.g. a new Google user)
+//   finish  2 steps for someone signed in without a profile (e.g. a new Google user). Until they
+//           finish, they are NOT treated as signed in (body[data-auth="pending"]), and closing
+//           the dialog cancels the sign-up (auth.cancelUnfinishedSignUp deletes the empty login).
 //   edit    everything on one page, plus the optional details
 // Student text is always written with textContent, never innerHTML.
 import * as account from './auth.js';
@@ -48,23 +50,8 @@ let stepIndex = 0;
 let profile = null;  // the signed-in student's saved profile, or null
 let currentUser = null;
 
-// ---------- "New" or "returning" visitor ----------
-// We can't know whether someone has an account until they sign in, so we remember (in this
-// browser only, no personal data) that someone has signed in here before. New visitors see
-// "Sign up"; returning ones see "Sign in". Both are always one click apart in the dialog.
-const VISITOR_KEY = 'waypoint.hasSignedIn';
-
-function setReturning(returning) {
-  try {
-    if (returning) localStorage.setItem(VISITOR_KEY, '1');
-    else localStorage.removeItem(VISITOR_KEY);
-  } catch { /* storage blocked: treat as new */ }
-  document.body.dataset.visitor = returning ? 'returning' : 'new';
-}
-
-function isReturning() {
-  try { return localStorage.getItem(VISITOR_KEY) === '1'; } catch { return false; }
-}
+// Signed in but without a profile: a sign-up that is not finished yet.
+const isPending = () => Boolean(currentUser && !profile);
 
 // ---------- Build the parts of the form that come from the schema ----------
 
@@ -208,15 +195,19 @@ function showFieldErrors(scope, errors) {
 }
 
 // Disables a button and shows what is happening until fn finishes.
+let busyCount = 0; // requests in flight; the dialog can't be closed while one is running
+
 async function busy(button, text, fn) {
   const label = button.querySelector('[data-label]') || button;
   const original = label.textContent;
+  busyCount++;
   button.disabled = true;
   button.setAttribute('aria-busy', 'true');
   label.textContent = text;
   try {
     return await fn();
   } finally {
+    busyCount--;
     button.disabled = false;
     button.removeAttribute('aria-busy');
     label.textContent = original;
@@ -271,13 +262,13 @@ function renderProfile() {
     title.textContent = 'Your profile';
     profileView.querySelector('[data-lede]').textContent = 'Change any answer, then save.';
   } else {
-    title.textContent = mode === 'finish' && stepIndex === 0 ? 'Finish your profile' : STEP_COPY[step].title;
+    title.textContent = mode === 'finish' && stepIndex === 0 ? 'Finish signing up' : STEP_COPY[step].title;
     profileView.querySelector('[data-lede]').textContent = mode === 'finish' && stepIndex === 0
-      ? "You're signed in. Two quick steps so Waypoint can find your matches."
+      ? `You're signing up as ${currentUser?.email || 'your Google account'}. Answer two quick steps to create your Waypoint account. Closing this window cancels sign-up.`
       : STEP_COPY[step].lede;
   }
   profileForm.querySelector('[data-submit]').textContent =
-    mode === 'edit' ? 'Save changes' : !last ? 'Continue' : mode === 'signup' ? 'Create account' : 'Save my profile';
+    mode === 'edit' ? 'Save changes' : !last ? 'Continue' : 'Create account';
   profileForm.querySelector('[data-back]').hidden = !steps || stepIndex === 0;
   profileForm.querySelector('[data-signin-link]').hidden = !(mode === 'signup' && stepIndex === 0);
   profileForm.querySelector('[data-edit-only]').hidden = mode !== 'edit';
@@ -321,20 +312,33 @@ function show(view, { text, fine } = {}) {
 
 // ---------- Actions ----------
 
-async function refreshProfile() {
-  profile = currentUser ? await account.loadProfile().catch(() => null) : null;
-  renderHeader();
-  announceAccount();
+// Only the newest profile load counts, so a slow older one can't overwrite it. An older one
+// waits for the newest, so whoever awaits refreshProfile() always sees the latest profile.
+let loadSeq = 0;
+let latestLoad = Promise.resolve();
+
+function refreshProfile() {
+  const seq = ++loadSeq;
+  const load = (async () => {
+    const loaded = currentUser ? await account.loadProfile().catch(() => null) : null;
+    if (seq !== loadSeq) return latestLoad;
+    profile = loaded;
+    renderHeader();
+    announceAccount();
+  })();
+  latestLoad = load;
+  return load;
 }
 
-// Tells the signed-in app (js/app-home.js) who is signed in and their latest profile.
+// Tells the app (js/app-home.js) who is signed in. An unfinished sign-up counts as signed out.
 function announceAccount() {
-  document.dispatchEvent(new CustomEvent('waypoint:account', { detail: { user: currentUser, profile } }));
+  const user = isPending() ? null : currentUser;
+  document.dispatchEvent(new CustomEvent('waypoint:account', { detail: { user, profile: user ? profile : null } }));
 }
 
 function renderHeader() {
-  document.body.dataset.auth = currentUser ? 'signed-in' : 'signed-out';
-  if (!currentUser) return;
+  document.body.dataset.auth = !currentUser ? 'signed-out' : profile ? 'signed-in' : 'pending';
+  if (!profile) return;
   const name = profile?.displayName || currentUser.displayName || currentUser.email || 'You';
   const first = name.split(/[\s@]/)[0];
   document.querySelector('.account-first').textContent = first;
@@ -372,16 +376,19 @@ async function submitProfile(e) {
       await refreshProfile();
       if (!result.profileSaved) {
         show('finish');
-        return showAlert(profileForm, "Your account was created, but your profile didn't save. Check your connection, then try again.");
+        return showAlert(profileForm, "Your answers didn't save. Check your connection, then press Create account again.");
       }
       show('done', {
         text: `Welcome to Waypoint, ${profile?.displayName?.split(' ')[0] || 'you are signed in'}.`,
         fine: `We sent a link to ${result.user.email} to confirm your email. You can add your school, goals and GPA from your profile any time.`,
       });
     } else if (mode === 'finish') {
-      await busy(button, 'Saving…', () => account.completeProfile(answers));
+      await busy(button, 'Creating account…', () => account.completeProfile(answers));
       await refreshProfile();
-      show('done', { text: 'Your profile is saved.', fine: 'Waypoint will use it to match you to opportunities.' });
+      show('done', {
+        text: `Welcome to Waypoint, ${profile?.displayName?.split(' ')[0] || 'your account is ready'}.`,
+        fine: 'Your account is ready. You can add your school, goals and GPA from your profile any time.',
+      });
     } else {
       await busy(button, 'Saving…', () => account.updateMyProfile(answers));
       await refreshProfile();
@@ -401,10 +408,10 @@ async function submitProfile(e) {
 async function googleSignup(button) {
   clearErrors(profileForm);
   try {
-    const { user, needsProfile } = await busy(button, 'Waiting for Google…', () => account.signInWithGoogle());
+    const { user } = await busy(button, 'Waiting for Google…', () => account.signInWithGoogle());
     currentUser = user;
     await refreshProfile();
-    if (needsProfile) {
+    if (isPending()) {
       show('finish');
       if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
     } else {
@@ -415,10 +422,12 @@ async function googleSignup(button) {
   }
 }
 
-async function afterSignIn({ user, needsProfile }) {
+// Decides from the profile just loaded (not an earlier check), so it always agrees with
+// isPending(), which the dialog's close handler uses.
+async function afterSignIn({ user }) {
   currentUser = user;
   await refreshProfile();
-  if (needsProfile) {
+  if (isPending()) {
     show('finish');
     if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
   } else {
@@ -474,7 +483,6 @@ async function deleteAccount(button) {
   try {
     await busy(button, 'Deleting…', () => account.deleteMyAccount());
     profile = null;
-    setReturning(false);
     show('done', { text: 'Your account is deleted.', fine: 'Your profile and saved opportunities are gone.' });
   } catch (err) {
     if (err?.code === 'auth/requires-recent-login') {
@@ -486,13 +494,18 @@ async function deleteAccount(button) {
 
 // ---------- Wiring ----------
 
-document.body.dataset.visitor = isReturning() ? 'returning' : 'new';
 buildForm();
 profileForm.addEventListener('submit', submitProfile);
 profileForm.querySelector('[data-back]').addEventListener('click', () => goToStep(stepIndex - 1));
 dialog.querySelector('[data-form="signin"]').addEventListener('submit', emailSignin);
 dialog.querySelector('[data-form="reset"]').addEventListener('submit', sendReset);
-dialog.addEventListener('close', hidePasswords);
+dialog.addEventListener('close', () => {
+  hidePasswords();
+  // Closed before finishing sign-up: cancel it, so no account is left without a profile.
+  if (isPending()) account.cancelUnfinishedSignUp();
+});
+// Esc can't close the dialog while a request (e.g. creating the account) is running.
+dialog.addEventListener('cancel', (e) => { if (busyCount) e.preventDefault(); });
 
 document.addEventListener('click', (e) => {
   const opener = e.target.closest('[data-open]');
@@ -500,7 +513,7 @@ document.addEventListener('click', (e) => {
   const action = e.target.closest('[data-action]');
   if (!action) return;
   const run = {
-    close: () => dialog.close(),
+    close: () => { if (!busyCount) dialog.close(); },
     'sign-out': () => account.signOutUser(),
     google: () => googleSignin(action),
     'google-signup': () => googleSignup(action),
@@ -513,10 +526,19 @@ document.addEventListener('click', (e) => {
 account.onUserChanged(async (user) => {
   const signedOut = currentUser && !user;
   currentUser = user;
-  if (!user) profile = null;
-  if (user) setReturning(true);
-  if (signedOut) resetProfileForm();
-  renderHeader();
-  if (user) await refreshProfile();
-  else announceAccount();
+  if (!user) {
+    profile = null;
+    loadSeq++; // ignore any profile load still running for the previous user
+    latestLoad = Promise.resolve();
+    if (signedOut) resetProfileForm();
+    renderHeader();
+    announceAccount();
+    return;
+  }
+  await refreshProfile(); // the header and page change only once we know if they have a profile
+  // e.g. the page was reloaded in the middle of a Google sign-up: pick up where they left off
+  if (currentUser === user && isPending() && !dialog.open) {
+    show('finish');
+    if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
+  }
 });
