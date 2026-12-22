@@ -94,6 +94,10 @@
 - Later the same day: **Edit profile** is now only reached by clicking your name in the header. It was removed from Settings and from the app page (the button next to the greeting). Settings has Change password, Sign out and Delete account.
 - Tests: the browser tests sign out through Settings, and new checks cover the panel (title, email, all four options, Change password message, the header name opens the profile form (not Settings), Keep my account goes back, no delete link in the form, Google accounts have no Change password). Browser and unit tests pass.
 
+## 2026-12-22: Matches has only category tabs
+- The **All** tab on Matches is gone. The tabs are Scholarships, Competitions, Internships and Community, and one is always picked. Matches opens on the kind of the student's best match (Scholarships if there are no matches), and goes back to that after sign-out.
+- Tests: no All tab, 4 tabs with exactly one picked, opens on the best match's kind, each tab shows only its kind. Browser and unit tests pass.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?

@@ -91,7 +91,7 @@ const app = document.getElementById('app');
 let profile = null;
 let signedIn = false;
 let tab = 'matches';
-let filter = 'all';
+let filter = null; // which kind of match is shown; null = pick the kind of the best match
 let month = startOfMonth(new Date());
 // opportunityId -> { status, done: Set of step indexes }. Same shape tracker.js stores.
 let saved = new Map();
@@ -237,8 +237,9 @@ function daysLeft(m) {
 function drawMatches() {
   const filters = app.querySelector('[data-filters]');
   const counts = Object.fromEntries(Object.keys(TYPES).map((t) => [t, matches.filter((m) => m.type === t).length]));
+  // No "All" tab: one kind is always picked. It starts on the kind of the student's best match.
+  if (!(filter in TYPES)) filter = matches[0]?.type || Object.keys(TYPES)[0];
   filters.replaceChildren(
-    h('button', { type: 'button', class: 'filter', 'data-filter': 'all', 'aria-pressed': String(filter === 'all'), text: `All ${matches.length}` }),
     ...Object.entries(TYPES).map(([t, { plural: name }]) => h('button', {
       type: 'button', class: 'filter', 'data-filter': t, 'aria-pressed': String(filter === t),
     }, sym(t), `${name} ${counts[t]}`)),
@@ -253,12 +254,12 @@ function drawMatches() {
       h('button', { type: 'button', class: 'button button-primary', 'data-open': 'edit', text: 'Finish my profile' })));
     return;
   }
-  const shown = matches.filter((m) => filter === 'all' || m.type === filter);
+  const shown = matches.filter((m) => m.type === filter);
   note.textContent = profile.state !== 'TX'
     ? "Waypoint only has Texas opportunities so far, so these may not be open to you yet."
     : 'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.';
   if (!shown.length) {
-    list.replaceChildren(h('li', { class: 'empty', text: 'No matches of this kind yet. Try another filter.' }));
+    list.replaceChildren(h('li', { class: 'empty', text: 'No matches of this kind yet. Try another tab.' }));
     return;
   }
   list.replaceChildren(...shown.map((m) => h('li', { class: `match${m.dueIn < 30 ? ' is-soon' : ''}` },
@@ -394,7 +395,7 @@ document.addEventListener('waypoint:account', (e) => {
     matches = [];
     saved = new Map();
     tab = 'matches';
-    filter = 'all';
+    filter = null;
     month = startOfMonth(new Date());
     app.dataset.state = 'signed-out';
     drawTabs();
