@@ -87,10 +87,15 @@ await expect(titles[0] === 'Bayou City STEM Scholars Award', 'best fit first (sc
 await expect(app.locator('.match-why').first().textContent().then((t) => t.includes('robotics')), 'each match says why');
 await page.screenshot({ path: `${OUT}/app-01-matches.png`, fullPage: true });
 
-// Filter
+// Category tabs: no "All", one kind picked at a time
+await expect(app.locator('[data-filter="all"]').count().then((n) => n === 0), 'there is no All tab');
+await expect(app.locator('[data-filter]').count().then((n) => n === 4), '...only the 4 kinds');
+await expect(app.locator('[data-filter="scholarship"]').getAttribute('aria-pressed').then((v) => v === 'true'), 'opens on the kind of the best match (Scholarships)');
+await expect(app.locator('[data-filter][aria-pressed="true"]').count().then((n) => n === 1), '...and exactly one tab is picked');
+await expect(app.locator('.match').count().then(async (n) => n > 0 && n === await app.locator('.match .sym-scholarship').count()), '...showing only scholarships');
 await app.locator('[data-filter="internship"]').click();
-await expect(app.locator('.match').count().then(async (n) => n > 0 && n === await app.locator('.match .sym-internship').count()), 'filter shows only internships');
-await app.locator('[data-filter="all"]').click();
+await expect(app.locator('.match').count().then(async (n) => n > 0 && n === await app.locator('.match .sym-internship').count()), 'the Internships tab shows only internships');
+await app.locator('[data-filter="scholarship"]').click();
 
 // Details
 await app.locator('.match-details summary').first().click();
@@ -98,8 +103,9 @@ await expect(app.locator('.match-details[open] .check').count().then((n) => n >=
 
 // Save two, then track one
 await app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').click();
-await app.locator('[data-panel="matches"] [data-save="lone-star-climate-challenge-2027"]').click();
 await expect(app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').getAttribute('aria-pressed').then((v) => v === 'true'), 'Save marks it saved');
+await app.locator('[data-filter="competition"]').click();
+await app.locator('[data-panel="matches"] [data-save="lone-star-climate-challenge-2027"]').click();
 await expect(page.locator('[data-saved-count]').textContent().then((t) => t === '2'), 'Tracker tab shows 2 saved');
 await page.locator('[data-tab="tracker"]').click();
 await expect(app.locator('[data-panel="tracker"]').isVisible(), 'Tracker tab opens the tracker');
