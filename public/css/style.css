@@ -1121,6 +1121,7 @@ body[data-auth="loading"] main { visibility: hidden; }
   letter-spacing: -0.025em;
   line-height: 1.15;
 }
+.app-top[hidden] { display: none; }
 .app-summary { margin-top: 0.35rem; color: var(--ink-soft); }
 
 .app-stats {
