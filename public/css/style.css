@@ -1182,6 +1182,18 @@ body[data-auth="loading"] main { visibility: hidden; }
 }
 .match.is-soon .match-mark { box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--blaze); }
 .match-title { font-size: var(--step-1); font-weight: 700; line-height: 1.25; }
+.draft-tag {
+  display: inline-block;
+  margin-left: 0.5rem;
+  padding: 0.05rem 0.45rem;
+  vertical-align: 0.15em;
+  font-size: var(--step--1);
+  font-weight: 700;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  border: 1px dashed var(--field-border);
+  border-radius: 0.4rem;
+}
 .match-sub { font-size: var(--step--1); color: var(--ink-soft); margin-top: 0.15rem; }
 .match-why { margin-top: 0.5rem; }
 .match-details { margin-top: 0.5rem; }

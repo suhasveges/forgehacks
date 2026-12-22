@@ -95,6 +95,12 @@ await expect(app.locator('[data-filter][aria-pressed="true"]').count().then((n) 
 await expect(app.locator('.match').count().then(async (n) => n > 0 && n === await app.locator('.match .sym-scholarship').count()), '...showing only scholarships');
 await app.locator('[data-filter="internship"]').click();
 await expect(app.locator('.match').count().then(async (n) => n > 0 && n === await app.locator('.match .sym-internship').count()), 'the Internships tab shows only internships');
+await expect(app.locator('[data-filter="community"]').textContent().then((t) => t.startsWith('Volunteering')), 'the last tab is Volunteering (no Community tab)');
+await app.locator('[data-filter="community"]').click();
+await expect(app.locator('.match').count().then((n) => n === 4), 'the Volunteering tab shows the 4 volunteering samples');
+await expect(app.locator('.match .draft-tag').count().then((n) => n === 4), '...each marked Draft');
+await expect(app.locator('.match-sub').first().textContent().then((t) => t.startsWith('Volunteering')), '...and labelled Volunteering');
+await page.screenshot({ path: `${OUT}/app-01b-volunteering.png`, fullPage: true });
 await app.locator('[data-filter="scholarship"]').click();
 
 // Details
