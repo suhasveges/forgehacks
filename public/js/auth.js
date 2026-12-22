@@ -5,7 +5,8 @@
 // Flows:
 //   Email sign-up:  signUpWithEmail({ email, password, profile })  -> account + profile in one step
 //   Google sign-in: signInWithGoogle() -> { user, needsProfile }; if needsProfile, show the
-//                   profile form and call completeProfile(profile)
+//                   profile form and call completeProfile(profile), or cancelUnfinishedSignUp()
+//                   if they stop before finishing
 //   Email sign-in:  signInWithEmail(email, password) -> { user, needsProfile }
 //
 // Every function returns a promise. On failure it throws a WaypointError whose .message is
@@ -135,6 +136,22 @@ export async function signInWithGoogle() {
 
 export async function signOutUser() {
   await signOut(auth);
+}
+
+// Cancels a sign-up that was never finished. The Google window creates a Firebase login as soon
+// as a student picks their account, before they answer the profile questions. If they stop
+// there, this deletes that login so no half-made account is left behind, then signs out.
+// It first checks the database: an account that has a profile is never deleted, only signed out.
+// If the check or the delete fails (e.g. no connection), the student is just signed out.
+export async function cancelUnfinishedSignUp() {
+  const user = auth.currentUser;
+  if (!user) return;
+  try {
+    if (!(await hasProfile(user.uid))) await deleteUser(user);
+  } catch (err) {
+    console.warn('Could not remove the unfinished sign-up', err);
+  }
+  await signOut(auth).catch(() => {});
 }
 
 // Calls callback(user) now and whenever someone signs in or out; user is null when signed out.

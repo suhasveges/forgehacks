@@ -22,6 +22,16 @@ await ctx.addInitScript((hosts) => { window.__WAYPOINT_EMULATORS__ = hosts; }, {
 const page = await ctx.newPage();
 page.on('console', (m) => { if (m.type() === 'error') consoleErrors.push(m.text()); });
 page.on('pageerror', (e) => consoleErrors.push(String(e)));
+// Firestore's write stream to the emulator sometimes gets an empty 400 when it reconnects after
+// sign-in or sign-out (it happens on the older code too, and nothing the student does fails).
+// Those are counted and allowed; any other failed request is an error.
+let streamReconnects = 0;
+page.on('response', (r) => {
+  if (r.status() < 400) return;
+  const url = r.url().split('?')[0];
+  if (r.status() === 400 && url.endsWith('/google.firestore.v1.Firestore/Write/channel')) streamReconnects++;
+  else consoleErrors.push(`${r.status()} ${r.request().method()} ${url}`);
+});
 
 await fetch(`http://${AUTH}/emulator/v1/projects/forgehacks-2026/accounts`, { method: 'DELETE' });
 await fetch(`http://${FS}/emulator/v1/projects/forgehacks-2026/databases/(default)/documents`, { method: 'DELETE' });
@@ -134,6 +144,10 @@ await page.waitForFunction(() => document.querySelector('main.app').dataset.stat
 await expect(page.locator('[data-saved-count]').isHidden(), 'the last session’s saves are gone (draft keeps them in the page only)');
 await expect(app.locator('[data-panel="matches"]').isVisible(), 'back on the Matches tab');
 
-console.log('\nconsole errors:', consoleErrors.length ? consoleErrors : 'none');
+// Each allowed stream reconnect also prints one "Failed to load resource ... 400" line.
+let allowed = streamReconnects;
+const unexpected = consoleErrors.filter((e) => !(e.includes('status of 400') && allowed-- > 0));
+console.log(`\nFirestore stream reconnects (allowed): ${streamReconnects}`);
+console.log('unexpected console errors:', unexpected.length ? unexpected : 'none');
 await browser.close();
-if (consoleErrors.length) process.exit(1);
+if (unexpected.length) process.exit(1);

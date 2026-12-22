@@ -38,10 +38,9 @@
       <button type="button" class="tab" data-tab="calendar">Calendar</button>
     </nav>
     <div class="account-slot">
-      <!-- js/account-ui.js sets body[data-visitor]: "new" until this browser has signed in once, then "returning" -->
-      <button type="button" class="nav-link" data-open="signin" data-show="signed-out" data-visitor-only="new">Sign in</button>
-      <button type="button" class="button button-primary button-small" data-open="signup" data-show="signed-out" data-visitor-only="new">Sign up</button>
-      <button type="button" class="button button-quiet button-small" data-open="signin" data-show="signed-out" data-visitor-only="returning">Sign in</button>
+      <!-- Signed out (or mid sign-up): Sign in and Sign up, always side by side -->
+      <button type="button" class="nav-link" data-open="signin" data-show="signed-out">Sign in</button>
+      <button type="button" class="button button-primary button-small" data-open="signup" data-show="signed-out">Sign up</button>
       <button type="button" class="account-name" data-open="edit" data-show="signed-in" aria-label="Edit my profile">
         <span class="account-initial" aria-hidden="true"></span><span class="account-first"></span>
       </button>
@@ -58,7 +57,7 @@
         <p class="lede">Waypoint searches hundreds of scholarship, competition, internship and program sites, shows you the ones you qualify for, and plans the steps to each deadline.</p>
         <div class="actions">
           <button type="button" class="button button-primary" data-open="signup">Sign up free</button>
-          <button type="button" class="button button-quiet" data-open="signin" data-visitor-only="returning">Sign in</button>
+          <button type="button" class="button button-quiet" data-open="signin">Sign in</button>
         </div>
         <p class="fine">For middle and high school students, 13 and older. Starting with opportunities in Texas.</p>
       </div>

@@ -35,8 +35,8 @@ const expect = async (cond, msg) => { if (!(await cond)) throw new Error('FAILED
 await page.goto(HOME);
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 const header = page.locator('.site-header');
-await expect(header.getByRole('button', { name: 'Sign up' }).isVisible(), 'a first-time visitor sees Sign up in the header');
-await expect(header.getByRole('button', { name: 'Sign in' }).isVisible(), '...and a smaller Sign in for people who already have an account');
+await expect(header.getByRole('button', { name: 'Sign up' }).isVisible(), 'the header shows Sign up');
+await expect(header.getByRole('button', { name: 'Sign in' }).isVisible(), '...and Sign in next to it');
 await page.screenshot({ path: `${OUT}/01-home.png` });
 
 // Step 1, account: empty Continue shows errors on this step only
@@ -118,7 +118,10 @@ await page.keyboard.press('Escape');
 await page.getByRole('button', { name: 'Sign out' }).click();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 log('ok: sign out');
-await expect(header.getByRole('button', { name: 'Sign up' }).isHidden(), 'a returning visitor no longer sees Sign up in the header');
+await expect(header.getByRole('button', { name: 'Sign up' }).isVisible(), 'after sign-out, Sign up is still in the header');
+await expect(header.getByRole('button', { name: 'Sign in' }).isVisible(), '...right next to Sign in');
+const [inBox, upBox] = await Promise.all([header.getByRole('button', { name: 'Sign in' }).boundingBox(), header.getByRole('button', { name: 'Sign up' }).boundingBox()]);
+await expect(upBox.x > inBox.x && upBox.x - (inBox.x + inBox.width) < 24 && Math.abs(upBox.y + upBox.height / 2 - (inBox.y + inBox.height / 2)) < 4, 'Sign up sits directly to the right of Sign in');
 await page.getByRole('button', { name: 'Sign in' }).first().click();
 const signin = dlg.locator('[data-view="signin"]');
 await signin.getByLabel('Email').fill('maya@example.com');

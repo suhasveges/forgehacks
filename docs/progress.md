@@ -79,6 +79,14 @@
 - `account-ui.js` now sends a `waypoint:account` event (user + profile) that the app listens to; sign-in logic is unchanged.
 - Tests: new `tests/ui/app-home.test.mjs` (signed-out page has no other clickable buttons, matches, filter, save, tracker, calendar, phone layout, sign-out clears it). Browser 75 checks and unit tests pass.
 
+## 2026-12-21: fixes to sign-up
+- The header always shows **Sign in** and **Sign up** side by side when signed out. Before, Sign up disappeared after someone had signed in once on that browser; that "returning visitor" flag (`localStorage`) is gone.
+- Google sign-up no longer counts as an account straight away. The Google window always creates a Firebase login when you pick your account (Firebase works that way), but Waypoint now treats it as **unfinished** (`body[data-auth="pending"]`): no name, Sign out or app, just the dialog "Finish signing up" with the Google email, the About you and Interests steps, and **Create account** at the end. Only then are you signed in.
+- Closing the dialog (X or Esc) before Create account cancels sign-up: `cancelUnfinishedSignUp()` in `auth.js` deletes that empty login and signs out. It checks the database first and never deletes an account that has a profile. Reloading mid sign-up reopens the steps. The dialog can't be closed while a request is running.
+- Also fixed: two profile loads at once could finish out of order; now the newest always wins.
+- Tests: Google test rewritten (36 checks: not signed in until Create account, closing or Esc deletes the unfinished login, a finished account is never deleted, reload). Header test checks Sign up sits next to Sign in after sign-out. Browser 108 checks pass 3 runs in a row; unit 8, rules 15, auth 16 pass.
+- Known test noise: the Firestore emulator sometimes answers an empty 400 on its write stream after sign-in/out (old code too); the app test allows only that exact one.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?
