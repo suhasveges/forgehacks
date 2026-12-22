@@ -126,6 +126,14 @@
 - The greeting ("Good afternoon, Ana" and the grade / county line) is hidden on the Calendar tab, so it starts with the Calendar title and the month. Matches and Tracker still greet the student.
 - Tests: greeting hidden on Calendar, shown on Matches and Tracker. Browser and unit tests pass.
 
+## 2026-12-22: Plainer redesign
+- New look for the whole site, so it reads less like a template: square corners everywhere, no shadows, gradients, blur or background art, and no animations (the route no longer draws itself and the stops no longer fade in). Only map symbols stay round, because their shape means something.
+- Type is now Overpass (based on road-sign lettering) instead of Atkinson Hyperlegible Next. Colors: grey-green paper, white panels, dark pine ink, road-sign green for main buttons, the same yellow for deadlines under 30 days. The style isn't tied to Texas.
+- Homepage: a bigger headline, sections alternate between paper and full-width white bands, the map key has a heavy ink frame, "How it works" uses square numbered markers, and the last call to action is drawn as a green guide sign.
+- Plainer text: new headline ("Every opportunity you qualify for, in deadline order.") and section text without marketing lines. The " · " separators in the app are gone: the profile summary is a sentence, and match details are set apart by thin rules (screen readers hear commas).
+- `public/img/contours.svg` is deleted (no longer used). Every class the JavaScript uses is kept, and labels the tests check (such as "Sign up free") are unchanged.
+- Tests: browser and unit tests pass.
+
 ## Next
 - Real opportunity data for the app, and saves through `tracker.js` so they last. ForgeHacks ends Dec 27.
 - Decide: the age check uses birth year only, so a 12-year-old who turns 13 later this year can sign up. Ask for birth month too, or accept it?

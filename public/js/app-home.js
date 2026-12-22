@@ -157,6 +157,15 @@ function sym(type) {
   return svg;
 }
 
+// A short line of facts ("Scholarship | $2,500 | Gulf Coast ..."). A thin rule sits between the parts on screen;
+// screen readers hear commas instead.
+function subLine(parts) {
+  return h('p', { class: 'match-sub' }, parts.filter(Boolean).flatMap((t, i) => [
+    i > 0 && h('span', { class: 'visually-hidden', text: ', ' }),
+    h('span', { class: 'part', text: t }),
+  ]));
+}
+
 function today() {
   const d = new Date();
   d.setHours(0, 0, 0, 0);
@@ -225,17 +234,17 @@ function greeting() {
 function drawTop() {
   const first = profile?.displayName?.split(' ')[0];
   app.querySelector('#app-greeting').textContent = first ? `${greeting()}, ${first}` : greeting();
-  const bits = [];
+  // One plain sentence: "10th grade in Harris County, Texas. Into AI, coding and robotics."
+  let line = '';
   if (profile) {
     const grade = gradeForGradYear(Number(profile.gradYear));
-    if (grade) bits.push(`${grade}th grade`);
-    if (profile.county) bits.push(`${profile.county} County`);
-    bits.push(profile.state === 'TX' ? 'Texas' : profile.state);
-    if (profile.interests?.length) bits.push(`into ${listWords(profile.interests.slice(0, 3).map(tagLabel))}`);
+    const place = [profile.county && `${profile.county} County`, profile.state === 'TX' ? 'Texas' : profile.state].filter(Boolean).join(', ');
+    line = grade ? `${grade}th grade in ${place}.` : `${place}.`;
+    if (profile.interests?.length) line += ` Into ${listWords(profile.interests.slice(0, 3).map(tagLabel))}.`;
   }
   app.querySelector('[data-summary]').textContent = profile === undefined
     ? 'Loading your profile…'
-    : profile ? bits.join(' · ') : 'Finish your profile and Waypoint will find your matches.';
+    : profile ? line : 'Finish your profile and Waypoint will find your matches.';
 }
 
 function drawStats() {
@@ -314,7 +323,7 @@ function drawMatches() {
     h('div', { class: 'match-mark' }, sym(m.type)),
     h('div', { class: 'match-main' },
       h('h3', { class: 'match-title' }, m.title, m.draft && h('span', { class: 'draft-tag', text: 'Draft' })),
-      h('p', { class: 'match-sub', text: `${TYPES[m.type].label} · ${m.value} · ${m.org}` }),
+      subLine([TYPES[m.type].label, m.value, m.org]),
       h('p', { class: 'match-why', text: m.reason }),
       h('details', { class: 'match-details' },
         h('summary', { text: 'Why you match and what to do' }),
@@ -350,7 +359,7 @@ function dateLine(e, status) {
   if (status === 'upcoming') when = `starts in ${plural(daysBetween(now, e.start), 'day')}`;
   else if (status === 'now' && e.end) when = sameDay(now, e.end) ? 'ends today' : `${plural(daysBetween(now, e.end), 'day')} left`;
   else if (status === 'finished' && !e.end && !e.start) when = 'finished';
-  return [range || 'No dates yet', when].filter(Boolean).join(' · ');
+  return [range || 'No dates yet', when].filter(Boolean).join(', ');
 }
 
 function drawTracker() {
@@ -358,7 +367,7 @@ function drawTracker() {
   const hours = mine.reduce((n, e) => n + e.hours, 0);
   const active = mine.filter((e) => mineStatus(e) !== 'finished').length;
   panel.querySelector('[data-mine-note]').textContent = mine.length
-    ? [plural(active, 'opportunity', 'opportunities') + ' active', hours && `${plural(hours, 'hour')} logged`].filter(Boolean).join(' · ')
+    ? [plural(active, 'opportunity', 'opportunities') + ' active', hours && `${plural(hours, 'hour')} logged`].filter(Boolean).join(', ')
     : 'Opportunities you got accepted to or are already doing. Keep their dates, hours and to-dos in one place.';
   panel.querySelector('[data-mine-add]').hidden = editing !== null;
   drawMineForm(panel);
@@ -383,7 +392,7 @@ function mineCard(e, status) {
     h('div', { class: 'mine-card-head' }, h('div', { class: 'match-mark' }, sym(e.type)),
       h('div', {},
         h('p', { class: 'mine-title', text: e.title }),
-        h('p', { class: 'match-sub', text: [TYPES[e.type].label, e.org].filter(Boolean).join(' · ') }))),
+        subLine([TYPES[e.type].label, e.org]))),
     h('p', { class: 'mine-dates', text: dateLine(e, status) }));
 
   if (status === 'now' && e.start && e.end && e.end > e.start) {
@@ -506,7 +515,7 @@ function drawCalendar() {
   list.replaceChildren(...(inMonth.length ? inMonth.map((m) => h('li', { class: saved.has(m.id) ? 'is-saved' : '' },
     sym(m.type),
     h('div', {}, h('strong', { text: m.title }),
-      h('span', { text: `${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ' · saved' : ''}` }))))
+      h('span', { text: `${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ', saved' : ''}` }))))
     : [h('li', { class: 'board-empty', text: 'No deadlines from your matches this month.' })]));
 }
 
