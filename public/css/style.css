@@ -625,12 +625,10 @@ a { color: inherit; }
 .site-footer strong { color: var(--ink); }
 
 /* ---------- Accounts: header state ---------- */
-/* js/account-ui.js sets body[data-auth] (loading, signed-out, signed-in) and
-   body[data-visitor] (new, or returning once this browser has signed in before). */
+/* js/account-ui.js sets body[data-auth]: loading, signed-out, pending (signed in with Google
+   but sign-up not finished; looks signed out) or signed-in (account with a profile). */
 body:not([data-auth="signed-in"]) [data-show="signed-in"],
-body[data-auth="signed-in"] [data-show="signed-out"],
-body:not([data-visitor="returning"]) [data-visitor-only="returning"],
-body[data-visitor="returning"] [data-visitor-only="new"] { display: none; }
+body[data-auth="signed-in"] [data-show="signed-out"] { display: none; }
 
 /* Until we know who is signed in, keep the header's space but show nothing (no flash of "Sign up"). */
 body[data-auth="loading"] .account-slot { visibility: hidden; }
