@@ -49,6 +49,7 @@ await next();
 await prof.getByLabel('Your name').fill('Ana Reyes');
 await prof.getByLabel('Birth year').fill(String(new Date().getFullYear() - 16));
 await prof.getByLabel('Grade').selectOption({ label: '11th grade' });
+await prof.getByLabel('State').selectOption({ label: 'Texas' });
 await next();
 await dlg.getByText('Scholarships', { exact: true }).click();
 for (const t of ['Robotics', 'Environment']) await dlg.locator('.chip', { hasText: new RegExp(`^${t}$`) }).click();

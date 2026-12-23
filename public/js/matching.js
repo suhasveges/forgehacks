@@ -38,6 +38,7 @@ function statesRule(o) {
 export function findMatches(p, list = OPPORTUNITIES, now = new Date()) {
   const today = startOfDay(now);
   const grade = gradeForGradYear(Number(p.gradYear), now);
+  const outOfRange = grade === null && Number.isFinite(Number(p.gradYear));
   const interests = p.interests || [];
   const wanted = p.opportunityTypes || [];
   const year = now.getFullYear();
@@ -49,6 +50,9 @@ export function findMatches(p, list = OPPORTUNITIES, now = new Date()) {
   for (const o of list) {
     if (!openIn(o, p.state)) continue;
     if (grade !== null && (grade < o.grades[0] || grade > o.grades[1])) continue;
+    // A graduation year outside grades 6 to 12 (already graduated, or younger): only listings
+    // open to every grade are safe to show.
+    if (outOfRange && (o.grades[0] > 6 || o.grades[1] < 12)) continue;
     if (o.firstGen && p.firstGen === false) continue;
     if (o.minGpa !== null && gpa !== null && gpa < o.minGpa) continue;
     // Only the birth year is known. Most programs run next year, so leave a listing out only if
@@ -60,7 +64,7 @@ export function findMatches(p, list = OPPORTUNITIES, now = new Date()) {
     const shared = o.tags.filter((t) => interests.includes(t));
     const checks = [
       { met: grade !== null ? true : null, rule: o.grades[0] === o.grades[1] ? `In ${ordinal(o.grades[0])} grade` : `In grades ${o.grades[0]} to ${o.grades[1]}`,
-        why: grade !== null ? `You're in ${ordinal(grade)} grade.` : 'Add your graduation year to check this one.' },
+        why: grade !== null ? `You're in ${ordinal(grade)} grade.` : outOfRange ? 'Your graduation year is outside grades 6 to 12; check the official page.' : 'Add your graduation year to check this one.' },
       { met: true, rule: statesRule(o), why: o.states.includes('ALL') ? 'Open to students anywhere in the US.' : `Your profile says ${stateName}.` },
     ];
     if (o.minAge) {

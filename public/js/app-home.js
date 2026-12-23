@@ -383,6 +383,7 @@ function saveMineForm(form) {
   const end = toDate(form.elements.end.value);
   const goal = Number(form.elements.goal.value) || null;
   const problem = !title ? 'Give it a name.'
+    : [start, end].some((d) => d && (d.getFullYear() < 2000 || d.getFullYear() > 2100)) ? 'Use dates between the years 2000 and 2100.'
     : start && end && end < start ? 'The end date is before the start date.'
     : goal !== null && (!Number.isInteger(goal) || goal < 1 || goal > 2000) ? 'The hours goal should be a whole number from 1 to 2000.'
     : '';
@@ -453,14 +454,20 @@ function showSyncAlert(text) {
   box.hidden = !text;
 }
 
-// Runs one write. If it fails, says so and shows what is really saved.
-async function keep(write) {
-  try {
-    await write();
-  } catch {
-    showSyncAlert("Couldn't save your last change. Check your connection and try again; the page now shows what is saved.");
-    await loadKept();
-  }
+// Runs one write. Writes go one at a time, in the order they were made (a quick Save then
+// unsave must not reach the server the other way round). If one fails, says so and shows what
+// is really saved.
+let writes = Promise.resolve();
+function keep(write) {
+  writes = writes.then(async () => {
+    try {
+      await write();
+    } catch {
+      showSyncAlert("Couldn't save your last change. Check your connection and try again; the page now shows what is saved.");
+      await loadKept();
+    }
+  });
+  return writes;
 }
 const keepEntry = (e) => keep(() => updateMine(e.id, toStored(e)));
 
@@ -536,6 +543,7 @@ app.addEventListener('click', (e) => {
     (back !== 'new' && back ? app.querySelector(`[data-edit="${back}"]`) : app.querySelector('[data-mine-add]'))?.focus();
   } else if (d.finish) {
     const m = findMine(d.finish);
+    if (!m) return;
     m.finished = !m.finished;
     render();
     focusCard(m.id, '[data-finish]');
@@ -560,6 +568,7 @@ app.addEventListener('click', (e) => {
   } else if (d.hours) {
     const [id, step] = d.hours.split(':');
     const m = findMine(id);
+    if (!m) return;
     m.hours = Math.max(0, Math.min(10000, m.hours + Number(step)));
     render();
     keepEntry(m);
@@ -568,10 +577,12 @@ app.addEventListener('click', (e) => {
     (again && !again.disabled ? again : app.querySelector(`[data-hours="${id}:1"]`))?.focus();
   } else if (d.todoDelete) {
     const [id, i] = d.todoDelete.split(':');
-    findMine(id).todos.splice(Number(i), 1);
+    const entry = findMine(id);
+    if (!entry) return;
+    entry.todos.splice(Number(i), 1);
     drawTracker();
     focusCard(id, 'input[name="todo"]');
-    keepEntry(findMine(id));
+    keepEntry(entry);
   }
 });
 
@@ -592,7 +603,7 @@ app.addEventListener('submit', (e) => {
     if (!text) return;
     const id = form.dataset.todoForm;
     const entry = findMine(id);
-    if (entry.todos.length >= 30) return;
+    if (!entry || entry.todos.length >= 30) return;
     entry.todos.push({ text, done: false });
     drawTracker();
     focusCard(id, 'input[name="todo"]');
@@ -604,10 +615,12 @@ app.addEventListener('change', (e) => {
   const box = e.target.closest('[data-todo]');
   if (!box) return;
   const [id, i] = box.dataset.todo.split(':');
-  findMine(id).todos[Number(i)].done = box.checked;
+  const entry = findMine(id);
+  if (!entry) return;
+  entry.todos[Number(i)].done = box.checked;
   drawTracker();
   app.querySelector(`[data-todo="${box.dataset.todo}"]`)?.focus();
-  keepEntry(findMine(id));
+  keepEntry(entry);
 });
 
 document.querySelector('.site-nav').addEventListener('click', (e) => {

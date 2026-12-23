@@ -36,7 +36,7 @@ export const INTERESTS = [
   'community-service', 'leadership', 'sports', 'agriculture',
 ];
 
-// Two-letter US state codes plus DC. Waypoint starts with Texas, so 'TX' is the default.
+// Two-letter US state codes plus DC. No state is assumed: the student picks theirs.
 export const US_STATES = [
   'AL', 'AK', 'AZ', 'AR', 'CA', 'CO', 'CT', 'DE', 'DC', 'FL', 'GA', 'HI', 'ID', 'IL', 'IN',
   'IA', 'KS', 'KY', 'LA', 'ME', 'MD', 'MA', 'MI', 'MN', 'MS', 'MO', 'MT', 'NE', 'NV', 'NH',
@@ -62,7 +62,7 @@ export const PROFILE_FIELDS = [
   { key: 'displayName', label: 'Your name', required: true, type: 'text', maxLength: 60 },
   { key: 'birthYear', label: 'Birth year', required: true, type: 'year' },
   { key: 'gradYear', label: 'Grade (stored as graduation year)', required: true, type: 'year' },
-  { key: 'state', label: 'State', required: true, type: 'choice', options: US_STATES, default: 'TX' },
+  { key: 'state', label: 'State', required: true, type: 'choice', options: US_STATES },
   { key: 'county', label: 'County', required: false, type: 'text', maxLength: 40 },
   { key: 'school', label: 'School', required: false, type: 'text', maxLength: 100 },
   { key: 'opportunityTypes', label: 'What are you looking for?', required: true, type: 'multi', options: OPPORTUNITY_TYPES, min: 1 },

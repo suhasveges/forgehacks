@@ -65,7 +65,8 @@ function fillGrades(selected) {
 function buildForm() {
   fillGrades();
   const states = [...US_STATES].sort((a, b) => STATE_NAMES[a].localeCompare(STATE_NAMES[b]));
-  for (const code of states) profileForm.state.append(new Option(STATE_NAMES[code], code, false, code === 'TX'));
+  // Starts empty, like Grade: no state is assumed, and sign-up asks the student to pick theirs.
+  profileForm.state.append(new Option('Choose', ''), ...states.map((code) => new Option(STATE_NAMES[code], code)));
   const chips = profileForm.querySelector('[data-chips]');
   for (const tag of INTERESTS) {
     const label = document.createElement('label');
@@ -114,7 +115,7 @@ function fillProfile(p) {
   f.displayName.value = p.displayName || '';
   f.birthYear.value = p.birthYear || '';
   fillGrades(p.gradYear);
-  f.state.value = p.state || 'TX';
+  f.state.value = p.state || '';
   for (const k of ['county', 'school', 'goals']) f[k].value = p[k] || '';
   f.gpa.value = p.gpa ?? '';
   for (const box of f.querySelectorAll('[name="opportunityTypes"], [name="interests"]')) {
@@ -128,7 +129,7 @@ function fillProfile(p) {
 function resetProfileForm() {
   dialog.querySelectorAll('form').forEach((f) => f.reset());
   fillGrades();
-  profileForm.state.value = 'TX';
+  profileForm.state.value = '';
   hidePasswords();
   clearErrors(profileForm);
   updateInterestCount();

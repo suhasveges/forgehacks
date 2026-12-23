@@ -93,3 +93,10 @@ test('rolling listings have no date and sort after dated ones', () => {
   assert.ok(m.filter((x) => x.due === null).every((x) => x.dueIn === null && !x.dateSure));
   assert.ok(firstNull === -1 || m.slice(firstNull).every((x, i, a) => i === 0 || a[i - 1].score >= x.score || a[i - 1].due === null));
 });
+
+test('a graduation year outside grades 6 to 12 only sees listings open to every grade', () => {
+  const m = findMatches(student({ gradYear: 2020 }), OPPORTUNITIES, NOW);
+  assert.ok(m.length > 0);
+  assert.ok(m.every((x) => x.grades[0] <= 6 && x.grades[1] >= 12), 'a grade-specific listing slipped through');
+  assert.ok(m[0].checks[0].why.includes('outside grades 6 to 12'));
+});

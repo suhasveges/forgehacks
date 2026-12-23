@@ -68,6 +68,7 @@ await next();
 await prof.getByLabel('Your name').fill('Ana Ruiz');
 await prof.getByLabel('Birth year').fill(String(new Date().getFullYear() - 15));
 await prof.getByLabel('Grade').selectOption({ label: '10th grade' });
+await prof.getByLabel('State').selectOption({ label: 'Texas' });
 await prof.getByLabel('County').fill('Harris');
 await next();
 await dlg.getByText('Scholarships', { exact: true }).click();
@@ -304,6 +305,23 @@ await page.waitForFunction(() => document.querySelector('main.app').dataset.stat
 await expect(page.waitForFunction((n) => document.querySelector('[data-tracker-count]').textContent === n, keptTracker).then(() => true), `signing back in brings back the Tracker (${keptTracker})`);
 await expect(app.locator('.stat-button[data-view="saved"] strong').textContent().then((t) => t === keptSaved), `...and the saves (${keptSaved})`);
 await expect(app.locator('[data-panel="matches"]').isVisible(), 'back on the Matches tab');
+
+// A quick Save then unsave must end unsaved on the server too (writes go in order)
+const quick = ofKind('scholarship')[1];
+await app.locator('[data-filter="scholarship"]').click();
+const quickSave = app.locator(`[data-panel="matches"] [data-save="${quick.id}"]`);
+await quickSave.click();
+await quickSave.click();
+await expect(quickSave.getAttribute('aria-pressed').then((v) => v === 'false'), 'Save then unsave quickly shows unsaved');
+await page.waitForTimeout(700);
+await page.reload();
+await page.waitForFunction(() => document.querySelector('main.app').dataset.state === 'ready');
+await page.waitForFunction((n) => document.querySelector('[data-tracker-count]').textContent === n, keptTracker); // saves load together with the Tracker
+await expect(app.locator('.stat-button[data-view="saved"] strong').textContent().then((t) => t === keptSaved), '...and after a reload it is still unsaved (no ghost save)');
+
+// Tracker dates are limited to sensible years
+await page.locator('[data-tab="tracker"]').click();
+await expect(app.locator('#mine-start').getAttribute('min').then((v) => v === '2000-01-01'), 'Tracker dates have a minimum year');
 
 // Each allowed stream reconnect also prints one "Failed to load resource ... 400" line.
 let allowed = streamReconnects;
