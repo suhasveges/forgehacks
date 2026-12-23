@@ -94,6 +94,7 @@ let askWhy = null; // id of the match whose "why" box is open after a thumbs dow
 let undoHide = null; // { id, title, wasSaved, text }: the match just hidden, while its note shows
 // The Sort by and Skill menus, one pair for each kind tab: kind -> { sort, skill } (null = nothing chosen).
 let choices = {};
+let query = ''; // the search box above the matches (name, organization or summary)
 // Decides the "random" order of the matches. Read once, so Save, thumbs and tab switches never reshuffle them.
 // (A test can set window.waypointSeed to get the same order every time.)
 const SEED = window.waypointSeed ?? Math.random();
@@ -159,6 +160,7 @@ const sameDay = (a, b) => a.toDateString() === b.toDateString();
 const parseCheck = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmt = (d, opts) => d.toLocaleDateString('en-US', opts);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const listWords = (words) => words.length < 3 ? words.join(' or ') : `${words.slice(0, -1).join(', ')} or ${words.at(-1)}`;
 
 let allMatches = []; // everything this student qualifies for
 let matches = []; // ...minus the ones already moved to the Tracker
@@ -309,9 +311,17 @@ function drawMatchTools(skills, picked) {
     ...(filter !== 'community' ? [menu('skill', 'Skill', 'Any skill', skills.map((k) => [k, tagLabel(k)]))] : []));
 }
 
+// The search box: every word typed must be in the listing's name, organization or summary.
+function fitsQuery(m) {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return true;
+  const text = `${m.title} ${m.org} ${m.summary}`.toLowerCase();
+  return words.every((w) => text.includes(w));
+}
+
 function drawMatches() {
   const filters = app.querySelector('[data-filters]');
-  const inView = matches.filter(VIEWS[view].pick);
+  const inView = matches.filter(VIEWS[view].pick).filter(fitsQuery);
   const counts = Object.fromEntries(Object.keys(TYPES).map((t) => [t, inView.filter((m) => m.type === t).length]));
   // No "All" tab: one kind is always picked. It starts on the kind of the student's best match
   // (picked once the matches are in, so a still-empty list does not choose it).
@@ -327,6 +337,7 @@ function drawMatches() {
   // After hiding a match, its note offers Undo.
   app.querySelector('[data-match-status]').replaceChildren(matchStatus,
     ...(undoHide && undoHide.text === matchStatus ? [' ', h('button', { type: 'button', class: 'link link-small', 'data-undo-hide': undoHide.id, text: 'Undo' })] : []));
+  app.querySelector('[data-match-bar]').hidden = !profile || !keptReady;
   if (!profile || !keptReady) {
     note.textContent = '';
     app.querySelector('[data-match-tools]').replaceChildren();
@@ -350,6 +361,14 @@ function drawMatches() {
   if (!shown.length) {
     // Empty because of the menus: say so and offer to clear them. Otherwise the view's own message.
     const picked = active.sort || active.skill;
+    if (query.trim() && !ofKind.length) {
+      // Nothing of this kind fits the search: say which kinds do, and offer to clear it.
+      const elsewhere = Object.keys(TYPES).filter((t) => counts[t]).map((t) => `${TYPES[t].plural} (${counts[t]})`);
+      list.replaceChildren(h('li', { class: 'empty' },
+        h('p', { text: `No ${TYPES[filter].noun} match "${query.trim()}".${elsewhere.length ? ` Try ${listWords(elsewhere)}.` : ''}` }),
+        h('button', { type: 'button', class: 'button button-small button-quiet', 'data-clear-search': '', text: 'Clear search' })));
+      return;
+    }
     list.replaceChildren(ofKind.length && picked ? h('li', { class: 'empty' },
       h('p', { text: 'Nothing here with this sort and skill.' }),
       h('button', { type: 'button', class: 'button button-small button-quiet', 'data-clear-choices': '', text: 'Clear sort and skill' }))
@@ -532,25 +551,37 @@ function drawCalendar() {
   const cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => h('span', { class: 'cal-dow', 'aria-hidden': 'true', text: d }));
   for (let i = 0; i < month.getDay(); i++) cells.push(h('span'));
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const inMonth = matches.filter((m) => m.due && m.due.getFullYear() === month.getFullYear() && m.due.getMonth() === month.getMonth());
+  const inThisMonth = (d) => d && d.getFullYear() === month.getFullYear() && d.getMonth() === month.getMonth();
+  const inMonth = matches.filter((m) => inThisMonth(m.due));
+  // Tracker entries that start or end this month: { e, day, what: 'Starts' | 'Ends' }
+  const trackerDays = mine.flatMap((e) => [['Starts', e.start], ['Ends', e.end]]
+    .filter(([, day]) => inThisMonth(day)).map(([what, day]) => ({ e, day, what })));
   for (let d = 1; d <= days; d++) {
     const date = new Date(month.getFullYear(), month.getMonth(), d);
     const due = inMonth.filter((m) => sameDay(m.due, date));
-    const mine = due.some((m) => saved.has(m.id));
-    const label = due.length ? `${fmt(date, { month: 'long', day: 'numeric' })}: ${due.map((m) => m.title).join(', ')} due` : undefined;
+    const ofMine = trackerDays.filter((x) => sameDay(x.day, date));
+    const mineSaved = due.some((m) => saved.has(m.id));
+    const said = [...due.map((m) => `${m.title} due`), ...ofMine.map((x) => `${x.e.title} ${x.what.toLowerCase()}`)];
     cells.push(h('span', {
-      class: ['cal-day', sameDay(date, now) && 'is-today', due.length && (mine ? 'has-saved' : 'has-due')].filter(Boolean).join(' '),
-      'aria-label': label, text: String(d),
+      class: ['cal-day', sameDay(date, now) && 'is-today', due.length && (mineSaved ? 'has-saved' : 'has-due'), ofMine.length && 'has-mine'].filter(Boolean).join(' '),
+      'aria-label': said.length ? `${fmt(date, { month: 'long', day: 'numeric' })}: ${said.join(', ')}` : undefined, text: String(d),
     }));
   }
   grid.replaceChildren(...cells);
 
+  // Deadlines and Tracker dates, in day order
+  const items = [
+    ...inMonth.map((m) => ({ day: m.due, el: h('li', { class: saved.has(m.id) ? 'is-saved' : '' },
+      sym(m.type),
+      h('div', {}, h('strong', {}, titleButton(m.id, m.title)),
+        h('span', { text: `${m.dateSure ? '' : 'Around '}${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ', saved' : ''}` }))) })),
+    ...trackerDays.map(({ e, day, what }) => ({ day, el: h('li', { class: 'is-mine' },
+      sym(e.type),
+      h('div', {}, h('strong', {}, e.matchId && listing(e.matchId) ? titleButton(e.matchId, e.title) : e.title),
+        h('span', { text: `${what} ${fmt(day, { weekday: 'short', month: 'short', day: 'numeric' })}, in your Tracker` }))) })),
+  ].sort((a, b) => a.day - b.day);
   const list = app.querySelector('[data-due-list]');
-  list.replaceChildren(...(inMonth.length ? inMonth.map((m) => h('li', { class: saved.has(m.id) ? 'is-saved' : '' },
-    sym(m.type),
-    h('div', {}, h('strong', {}, titleButton(m.id, m.title)),
-      h('span', { text: `${m.dateSure ? '' : 'Around '}${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ', saved' : ''}` }))))
-    : [emptyMonth()]));
+  list.replaceChildren(...(items.length ? items.map((x) => x.el) : [emptyMonth()]));
 }
 
 // A month with no deadlines points to the next month that has one, with a button to go there
@@ -718,10 +749,15 @@ app.addEventListener('click', (e) => {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
   }
-  const t = e.target.closest('[data-clear-choices], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-month-go], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-clear-search], [data-clear-choices], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-month-go], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
-  if ('clearChoices' in d) {
+  if ('clearSearch' in d) {
+    query = '';
+    app.querySelector('[data-search]').value = '';
+    drawMatches();
+    app.querySelector('[data-search]').focus();
+  } else if ('clearChoices' in d) {
     choices[filter] = { sort: null, skill: null };
     drawMatches();
     app.querySelector('[data-sort]')?.focus();
@@ -848,6 +884,12 @@ app.addEventListener('submit', (e) => {
   }
 });
 
+app.addEventListener('input', (e) => {
+  if (!e.target.matches('[data-search]')) return;
+  query = e.target.value;
+  drawMatches();
+});
+
 app.addEventListener('change', (e) => {
   // The Sort by or Skill menu: remember the choice for this kind, redraw, and keep the keyboard on the menu.
   const menu = e.target.closest('[data-sort], [data-skill]');
@@ -903,6 +945,8 @@ document.addEventListener('waypoint:account', (e) => {
     tab = 'matches';
     filter = null;
     choices = {};
+    query = '';
+    app.querySelector('[data-search]').value = '';
     view = 'all';
     month = startOfMonth(new Date());
     app.dataset.state = 'signed-out';
