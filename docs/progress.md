@@ -252,3 +252,8 @@
 - New `contact` field on every listing: `{ email, phone, page, note, checked }`, looked up on each official site on 2026-12-23. 105 listings have one. 19 are `null` (the site blocks automated reading or shows no contact): Pell/FAFSA, JFK essay, M3, Red Cross, USACO, AFRL, Delaware ScIP, Illinois MAP, NIH SIP, both Michigan programs, Minnesota, NH Governor's, NJ TAG, Ohio OCOG, PA State Grant, Utah, Virginia, MLK Day. Those overviews say to use the official website. Worth filling in by hand.
 - Phone numbers become tap-to-call links (`telHref` in `listing-links.js`).
 - Tests: unit 39 (contact shape, phone links); browser test opens the overview from a match name, a card click, the Tracker and the Calendar.
+
+## 2026-12-23: contact info for the missing listings
+- Filled in 18 of the 19 listings that had `contact: null`. Their sites block the page reader, so the contacts came from web searches limited to each program's own official domain (e.g. studentaid.gov, isac.org, michigan.gov, hesaa.org, pheaa.org, ushe.edu). Addresses shown only in obfuscated form, staff names from internal manuals, and school-only lines were left out.
+- Still `null`: USACO. Its site lists no contact and hides the director's email. That overview tells students to use the official website.
+- Worth a quick check by hand: NH Governor's Scholarship uses the NH State Treasury's main line, from a state document (the program has no contact page of its own).
