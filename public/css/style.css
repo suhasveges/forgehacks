@@ -1255,6 +1255,7 @@ a.settings-row { text-decoration: none; }
 
 .due { display: grid; justify-items: end; line-height: 1.2; font-weight: 800; }
 .due small { font-size: var(--step--1); font-weight: 400; color: var(--ink-soft); }
+.due-dates { white-space: nowrap; }
 .due.is-soon small { color: var(--ink); font-weight: 700; }
 
 .button-saved { background: var(--ink); border-color: var(--ink); color: var(--on-fill); }

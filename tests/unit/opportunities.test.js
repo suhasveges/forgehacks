@@ -45,6 +45,13 @@ test('every listing says if it is online, in person, both or by mail, and why', 
   }
 });
 
+test('an opening day, when given, is a real date before the deadline', () => {
+  for (const o of OPPORTUNITIES.filter((x) => 'opens' in x)) {
+    assert.match(o.opens, DATE, `${o.id}: opens format`);
+    assert.ok(o.deadline && o.opens < o.deadline, `${o.id}: opens before the deadline`);
+  }
+});
+
 test('no listing in the data has a deadline that has already passed', () => {
   const late = OPPORTUNITIES.filter((o) => o.deadline && o.deadline < '2026-12-22').map((o) => o.id);
   assert.deepEqual(late, []);

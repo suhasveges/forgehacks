@@ -125,6 +125,15 @@ const FORMAT_WORDS = { online: 'Online', 'in-person': 'In person', both: 'Online
 await expect(app.locator('.match .format-tag').first().textContent().then((t) => t === FORMAT_WORDS[SCH.format]), 'every card says in bold if it is online, in person or both');
 await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .format-tag').count()), '...on every card');
 await expect(open.locator('.match-format-note').textContent().then((t) => t === SCH.formatNote), '...and the details say why');
+// Dates on the right: opening day to deadline when the official page gives the opening day
+const short = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+const spanned = ofKind('scholarship').find((m) => m.opens);
+const dueOf = (m) => app.locator('.match', { has: page.getByRole('heading', { name: m.title, exact: true }) }).locator('.due-dates');
+await expect(Boolean(spanned), 'Ana has a scholarship with an opening day');
+await expect(dueOf(spanned).locator('time').allTextContents().then((t) => t.join('|') === `${short(spanned.opens)}|${short(spanned.deadline)}`), `${spanned.title} shows its dates from start to end`);
+await expect(dueOf(spanned).textContent().then((t) => t.includes('–') && t.includes('to')), '...with a dash you see and "to" for screen readers');
+const single = ofKind('scholarship').find((m) => m.deadline && !m.opens);
+await expect(dueOf(single).textContent().then((t) => t === short(single.deadline)), `${single.title}, with no opening day, still shows only its deadline`);
 // Add to calendar: only for a deadline the official page gives in full
 const sure = ofKind('scholarship').find((m) => m.dateSure);
 const unsure = ofKind('scholarship').find((m) => !m.dateSure);

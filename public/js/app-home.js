@@ -192,7 +192,12 @@ function daysLeft(m) {
   if (!m.due) return h('span', { class: 'due' }, h('strong', { text: m.rolling ? 'Rolling' : 'No set date' }), h('small', { text: m.rolling ? 'apply any time' : 'see official page' }));
   return h('span', { class: `due${isSoon(m) ? ' is-soon' : ''}` },
     !m.dateSure && h('small', { text: 'Around' }),
-    h('time', { dateTime: m.deadline, text: fmt(m.due, { month: 'short', day: 'numeric' }) }),
+    // From the day it opens to the deadline, when the official page gives the opening day.
+    h('span', { class: 'due-dates' },
+      m.opens && h('time', { dateTime: m.opens, text: fmt(parseCheck(m.opens), { month: 'short', day: 'numeric' }) }),
+      m.opens && h('span', { 'aria-hidden': 'true', text: ' – ' }),
+      m.opens && h('span', { class: 'visually-hidden', text: ' to ' }),
+      h('time', { dateTime: m.deadline, text: fmt(m.due, { month: 'short', day: 'numeric' }) })),
     h('small', { text: m.dateSure ? plural(m.dueIn, 'day') : 'date to confirm' }));
 }
 
