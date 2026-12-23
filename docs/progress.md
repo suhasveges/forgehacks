@@ -291,3 +291,8 @@
 - On the left above the list there is a Sort by menu (Deadline soonest first, Yellow ring only, Beginner friendly only, Intermediate only, Competitive only) and a Skill menu (the interests saved in the profile that some listing of that kind has). Volunteering only gets the first two sorts and no Skill menu. Each kind tab keeps its own choices; if nothing is left, "Clear sort and skill" resets them.
 - The logic is in `public/js/sort-matches.js` (unit tested); the menus are drawn in `app-home.js`. The tour and the signed-out description say the same.
 - Tests: browser tests use a fixed seed (`window.waypointSeed = 7`) so the random order is the same every run, and check the menus, each sort, the skill, Save keeping the order, and the Volunteering menu.
+
+## 2026-12-23: no flash of hidden matches on reload
+- Bug: on reload, matches the student had turned down (e.g. all internships after "no more internships") showed for a split second, then vanished. The page drew the matches as soon as the profile loaded, before the saves, Tracker entries and thumbs had loaded.
+- Fix (`app-home.js`, `keptReady`): until those load, the Matches tab shows "Finding your matches…" with counts of 0, as it already did while the profile loaded. If they fail to load, every match shows with the usual connection note. The kind tab it starts on is now picked after they load, so it is the best match's kind with the feedback counted.
+- Tests: `tests/ui/feedback.test.mjs` records every Internships count and match card drawn during the reload and checks none of the hidden ones ever appeared (it failed before the fix). Unit 56, all 7 browser test files pass.
