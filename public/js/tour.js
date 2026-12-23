@@ -14,7 +14,7 @@ const STEPS = [
   { tab: 'matches', target: '[data-filters]', title: 'Kinds of opportunities',
     text: 'Switch between scholarships, competitions, internships and volunteering. The number on each is how many you match.' },
   { tab: 'matches', target: '[data-match-list] > li', title: 'A match',
-    text: 'Each match says why you qualify and when it is due. Press its name for an overview, the official website and who to contact. Open "Why you match and what to do" for the rules and the steps. Press Save to keep it close.' },
+    text: 'Each match says why you qualify and when it is due. Press its name for an overview, the official website and who to contact. Open "Why you match and what to do" for the rules and the steps. Press Save to keep it close. Thumbs up or down tells Waypoint what fits you, so your next matches fit better.' },
   { tab: 'tracker', target: '.site-nav [data-tab="tracker"]', title: 'Tracker',
     text: 'What you got into or are already doing. Keep dates, hours and to-dos here. On a saved match, "I got in" moves it to the Tracker.' },
   { tab: 'calendar', target: '.site-nav [data-tab="calendar"]', title: 'Calendar',
