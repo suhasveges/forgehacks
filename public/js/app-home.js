@@ -81,6 +81,9 @@ let keptLoad = 0; // only the newest load of saves and Tracker entries counts
 // Have the saves, Tracker entries and thumbs loaded for this sign-in? Until then no matches are shown:
 // drawn earlier, the ones the student turned down (or moved to the Tracker) would flash, then vanish.
 let keptReady = false;
+// The sample student (js/demo.js): no account, so nothing is read from or written to the database.
+let demo = false;
+let demoIds = 0;
 let editing = null; // null = form closed, 'new' = adding, or the id of the entry being edited
 let confirmRemove = null; // id of the entry whose Remove is waiting for "Yes, remove"
 let matchStatus = ''; // short note on Matches, e.g. after "I got in"
@@ -569,6 +572,17 @@ const toStored = (e) => ({ ...e, start: toValue(e.start) || null, end: toValue(e
 
 async function loadKept() {
   const seq = ++keptLoad;
+  if (demo) {
+    // The sample starts with nothing saved; what the visitor does stays in this page only.
+    saved = new Map();
+    mine = [];
+    feedback = new Map();
+    model = learn({ feedback: [], savedIds: [] });
+    keptReady = true;
+    refreshMatches();
+    render();
+    return;
+  }
   try {
     // Feedback that can't load only means no personal sorting this time.
     const [items, entries, votes] = await Promise.all([listSaved(), listMine(), listFeedback().catch(() => [])]);
@@ -597,6 +611,7 @@ function showSyncAlert(text) {
 // is really saved.
 let writes = Promise.resolve();
 function keep(write) {
+  if (demo) return writes; // the sample student: nothing is saved
   writes = writes.then(async () => {
     try {
       await write();
@@ -612,7 +627,7 @@ const keepEntry = (e) => keep(() => updateMine(e.id, toStored(e)));
 // Adds a Tracker entry (from the form, or "I got in" on a saved match) and returns it.
 // It shows at once; the write goes on in the background (keep() reloads if it fails).
 function addEntry(fields, fromSaved = null) {
-  const e = { id: newMineId(), matchId: null, hours: 0, todos: [], finished: false, ...fields };
+  const e = { id: demo ? `sample${++demoIds}` : newMineId(), matchId: null, hours: 0, todos: [], finished: false, ...fields };
   mine.push(e);
   keep(() => addMine(toStored(e), { id: e.id, fromSaved }));
   return e;
@@ -868,6 +883,7 @@ document.addEventListener('waypoint:account', (e) => {
   if (!user) {
     // Signed out: forget everything, so the next person on this computer starts clean.
     signedIn = false;
+    demo = false;
     keptLoad++; // ignore a load still running for the previous student
     kept = false;
     keptReady = false;
@@ -893,6 +909,9 @@ document.addEventListener('waypoint:account', (e) => {
     drawTabs();
     return;
   }
+  // From the sample to a real account (or back): start clean, like a new sign-in.
+  if (Boolean(user.demo) !== demo) { kept = false; keptReady = false; }
+  demo = Boolean(user.demo);
   signedIn = true;
   profile = p;
   allMatches = p ? findMatches(p) : [];

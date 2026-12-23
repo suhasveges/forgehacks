@@ -6,7 +6,7 @@ import { findMatches, tagLabel } from './matching.js';
 import { gradYearForGrade } from './profile-schema.js';
 
 export const SAMPLE = {
-  displayName: 'Sample student', birthYear: new Date().getFullYear() - 15, gradYear: gradYearForGrade(10),
+  displayName: 'Alex', birthYear: new Date().getFullYear() - 15, gradYear: gradYearForGrade(10),
   state: 'TX', opportunityTypes: ['scholarship', 'competition', 'internship', 'community'],
   interests: ['robotics', 'environment', 'coding'],
 };

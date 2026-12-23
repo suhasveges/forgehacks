@@ -3,6 +3,8 @@
 Our project for [ForgeHacks](https://devpost.com) 2026 (Dec 20–27, "AI for real problems").
 **Live site:** https://forgehacks-2026.web.app
 
+**Try it without an account:** open the live site and press **Try it as a sample student**. It opens the real app as Alex, a 10th grader in Texas, with real listings. Nothing is saved.
+
 Waypoint helps students find scholarships, competitions, internships and volunteering they would otherwise never hear about. It matches real, hand-checked listings to each student's profile, explains which rules they meet, and keeps what they got into in one Tracker.
 
 ## What it does

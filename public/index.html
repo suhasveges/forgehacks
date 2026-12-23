@@ -85,6 +85,7 @@
           <button type="button" class="button button-primary" data-open="signup">Sign up free</button>
           <button type="button" class="button button-quiet" data-open="signin">Sign in</button>
         </div>
+        <p class="demo-try"><button type="button" class="link" data-demo-start>Try it as a sample student</button> <span class="fine">No account needed; nothing is saved.</span></p>
         <p class="fine">For middle and high school students 13 and older. Listings cover all 50 states and DC.</p>
       </div>
 
@@ -223,6 +224,15 @@
         <h1 id="app-greeting" class="app-greeting">Welcome</h1>
       </div>
     </section>
+
+    <!-- Only while trying the sample student (js/demo.js) -->
+    <div class="demo-banner" data-show="demo" data-demo-banner tabindex="-1" role="region" aria-label="Sample student">
+      <p><strong>You're trying Waypoint as Alex, a sample 10th grader in Texas.</strong> These are real listings. Nothing you do here is saved.</p>
+      <div class="demo-banner-buttons">
+        <button type="button" class="button button-primary button-small" data-demo-end data-open="signup">Sign up free</button>
+        <button type="button" class="button button-quiet button-small" data-demo-end>Leave the sample</button>
+      </div>
+    </div>
 
     <p class="form-alert" data-sync-alert role="alert" hidden></p>
     <ul class="app-stats" data-stats aria-label="Your numbers"></ul>
@@ -597,5 +607,6 @@
   <script type="module" src="js/account-ui.js"></script>
   <script type="module" src="js/app-home.js"></script>
   <script type="module" src="js/about-samples.js"></script>
+  <script type="module" src="js/demo.js"></script>
 </body>
 </html>
