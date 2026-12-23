@@ -269,9 +269,9 @@ export async function deleteMyAccount() {
     throw new WaypointError(MESSAGES['auth/requires-recent-login'], { code: 'auth/requires-recent-login' });
   }
   try {
-    // Firestore does not delete sub-collections with their parent, so remove saved items and
+    // Firestore does not delete sub-collections with their parent, so remove saved items, feedback and
     // Tracker entries first.
-    for (const name of ['saved', 'mine']) {
+    for (const name of ['saved', 'mine', 'feedback']) {
       const docs = (await getDocs(collection(db, 'users', user.uid, name))).docs;
       for (let i = 0; i < docs.length; i += 400) {
         const batch = writeBatch(db);

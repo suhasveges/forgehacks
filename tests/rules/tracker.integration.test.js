@@ -91,6 +91,27 @@ test('watchSaved reports changes live', async () => {
   assert.ok(seen.at(-1).includes(`${OPP}:submitted`));
 });
 
+test('thumbs up and down: kept, changed, cleared, and a "why" only with a thumbs down', async () => {
+  await tracker.setFeedback(OPP, 'down', '  Too far away. I want online ones. ');
+  let [item] = await tracker.listFeedback();
+  assert.equal(item.opportunityId, OPP);
+  assert.equal(item.vote, 'down');
+  assert.equal(item.reason, 'Too far away. I want online ones.', 'trimmed');
+  await tracker.setFeedback(OPP, 'up', 'ignored');
+  [item] = await tracker.listFeedback();
+  assert.equal(item.vote, 'up');
+  assert.equal('reason' in item, false, 'a thumbs up keeps no "why"');
+  await tracker.setFeedback('other-listing', 'down');
+  assert.equal((await tracker.listFeedback()).length, 2);
+  await tracker.clearFeedback(OPP);
+  assert.deepEqual((await tracker.listFeedback()).map((f) => f.opportunityId), ['other-listing']);
+  await tracker.clearAllFeedback();
+  assert.deepEqual(await tracker.listFeedback(), []);
+  assert.throws(() => tracker.setFeedback(OPP, 'meh'), { code: 'waypoint/invalid-vote' });
+  assert.throws(() => tracker.setFeedback(OPP, 'down', 'x'.repeat(501)), { code: 'waypoint/reason-too-long' });
+  assert.throws(() => tracker.setFeedback('Bad ID!', 'up'), { code: 'waypoint/invalid-id' });
+});
+
 test('signed-out calls fail clearly', async () => {
   await signOutUser();
   assert.throws(() => tracker.saveOpportunity(OPP), { code: 'waypoint/signed-out' });

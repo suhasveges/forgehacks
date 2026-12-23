@@ -24,7 +24,7 @@ export const MIN_AGE = 13; // under 13 needs parent consent (COPPA); we do not s
 // public/privacy.html). It is the "Last updated" date on both pages. A new profile stores this
 // version and when it was agreed (termsVersion, termsAcceptedAt). If the pages change, change
 // this, both pages' dates and the list in firestore.rules together (tests/unit checks all four).
-export const TERMS_VERSION = '2026-12-22';
+export const TERMS_VERSION = '2026-12-23';
 export const TERMS_REQUIRED = 'Check this box to agree to the Terms of Service before you create your account.';
 
 export const OPPORTUNITY_TYPES = ['scholarship', 'competition', 'internship', 'community'];

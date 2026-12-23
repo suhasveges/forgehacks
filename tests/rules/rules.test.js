@@ -25,7 +25,7 @@ beforeEach(async () => { await env.clearFirestore(); });
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
 const YEAR = new Date().getUTCFullYear();
-const TERMS = '2026-12-22'; // TERMS_VERSION in profile-schema.js
+const TERMS = '2026-12-23'; // TERMS_VERSION in profile-schema.js
 const T0 = Timestamp.fromMillis(0); // a time in the past, for documents that already exist
 
 // A complete, valid new profile, exactly as auth.js writes it (agreed to the Terms just now).
@@ -245,6 +245,40 @@ test('createdAt of a Tracker entry cannot change, and end cannot move before sta
   await assertSucceeds(setDoc(ref, mine()));
   await assertFails(updateDoc(ref, { createdAt: T0, updatedAt: serverTimestamp() }));
   await assertFails(updateDoc(ref, { end: '2027-01-01', updatedAt: serverTimestamp() }));
+});
+
+// ---- Feedback: users/{uid}/feedback/{opportunityId} ----
+const vote = (overrides = {}) => ({ vote: 'down', reason: 'Too far away. I want online ones.', updatedAt: serverTimestamp(), ...overrides });
+
+test('a user can give, change, list and remove their own thumbs up and down', async () => {
+  const ref = doc(as('alice'), 'users/alice/feedback/us-davidson-fellows-scholarship-2027');
+  await assertSucceeds(setDoc(ref, vote()));
+  await assertSucceeds(setDoc(ref, without(vote({ vote: 'up' }), 'reason')));
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice/feedback/x'), without(vote(), 'reason')));
+  await assertSucceeds(getDocs(collection(as('alice'), 'users/alice/feedback')));
+  await assertSucceeds(deleteDoc(ref));
+});
+
+test("a user cannot see or change someone else's feedback", async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/bob/feedback/x'), vote({ updatedAt: T0 })));
+  await assertFails(getDocs(collection(as('alice'), 'users/bob/feedback')));
+  await assertFails(getDoc(doc(as('alice'), 'users/bob/feedback/x')));
+  await assertFails(setDoc(doc(as('alice'), 'users/bob/feedback/y'), vote()));
+  await assertFails(deleteDoc(doc(as('alice'), 'users/bob/feedback/x')));
+  await assertFails(getDoc(doc(guest(), 'users/bob/feedback/x')));
+});
+
+test('bad feedback is refused', async () => {
+  const ref = doc(as('alice'), 'users/alice/feedback/tx-stem-scholarship');
+  for (const override of [
+    { vote: 'meh' }, { vote: 1 }, { reason: '' }, { reason: 'x'.repeat(501) }, { reason: 5 },
+    { vote: 'up' }, // a "why" only goes with a thumbs down
+    { title: 'Copied listing' }, { updatedAt: T0 },
+  ]) {
+    await assertFails(setDoc(ref, vote(override)), JSON.stringify(override).slice(0, 80));
+  }
+  await assertFails(setDoc(ref, without(vote(), 'vote')), 'missing vote');
+  await assertFails(setDoc(doc(as('alice'), 'users/alice/feedback/Bad_ID!'), vote()), 'bad id');
 });
 
 test('every other collection is denied by default', async () => {

@@ -177,3 +177,49 @@ export function removeMine(id) {
   return run(() => deleteDoc(ref));
 }
 
+
+// ---------- Feedback: thumbs up and thumbs down on a match ----------
+// users/{uid}/feedback/{opportunityId}: { vote: 'up' | 'down', reason? (only with 'down', up to
+// 500 characters), updatedAt }. Only its owner can see it (firestore.rules). js/personalize.js
+// learns from it in the browser; it is never shown on the page or sent anywhere else.
+export const MAX_REASON_LENGTH = 500;
+const feedbackCol = () => collection(db, 'users', requireUser().uid, 'feedback');
+function feedbackRef(opportunityId) {
+  checkId(opportunityId);
+  return doc(feedbackCol(), opportunityId);
+}
+
+// vote 'up' or 'down'; reason is the student's optional "why" for a thumbs down.
+export function setFeedback(opportunityId, vote, reason = '') {
+  const ref = feedbackRef(opportunityId);
+  if (vote !== 'up' && vote !== 'down') {
+    throw new WaypointError('Pick thumbs up or thumbs down.', { code: 'waypoint/invalid-vote' });
+  }
+  const text = vote === 'down' && typeof reason === 'string' ? reason.trim() : '';
+  if (text.length > MAX_REASON_LENGTH) {
+    throw new WaypointError(`Keep it to ${MAX_REASON_LENGTH} characters or fewer.`, { code: 'waypoint/reason-too-long' });
+  }
+  return run(() => setDoc(ref, { vote, ...(text ? { reason: text } : {}), updatedAt: serverTimestamp() }));
+}
+
+export function clearFeedback(opportunityId) {
+  const ref = feedbackRef(opportunityId);
+  return run(() => deleteDoc(ref));
+}
+
+// [{ opportunityId, vote, reason?, updatedAt }]
+export function listFeedback() {
+  return run(async () => (await getDocs(feedbackCol())).docs.map(toItem));
+}
+
+// Forgets every thumbs up and down (Settings > Show hidden matches again).
+export function clearAllFeedback() {
+  return run(async () => {
+    const docs = (await getDocs(feedbackCol())).docs;
+    for (let i = 0; i < docs.length; i += 400) {
+      const batch = writeBatch(db);
+      docs.slice(i, i + 400).forEach((d) => batch.delete(d.ref));
+      await batch.commit();
+    }
+  });
+}

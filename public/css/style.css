@@ -1284,6 +1284,23 @@ a.settings-row { text-decoration: none; }
 }
 .match-side .link { justify-self: end; }
 
+/* Thumbs up / down, below Save. A thumbs down opens the "why" box across the whole card. */
+.vote { display: flex; gap: 0.4rem; }
+.vote-button {
+  display: inline-grid; place-items: center;
+  width: var(--control-h-small); height: var(--control-h-small);
+  border: 1.5px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink); cursor: pointer;
+}
+.vote-button:hover { background: var(--sign-tint); }
+.vote-button .sym { width: 1.1rem; height: 1.1rem; }
+.vote-button[aria-pressed="true"] { background: var(--ink); color: var(--on-fill); }
+.why-form {
+  grid-column: 2 / -1; gap: 0.5rem; padding: 1rem;
+  border-top: 3px solid var(--sign); background: var(--paper);
+}
+.why-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; margin-top: 0.25rem; }
+.match-status .link { font-weight: 700; }
+
 .mine-form {
   display: grid;
   gap: 1rem;
@@ -1425,7 +1442,8 @@ a.settings-row { text-decoration: none; }
 @media (max-width: 720px) {
   .stat-button { padding: 0.85rem 0.9rem 0.7rem; }
   .match { grid-template-columns: 2.5rem minmax(0, 1fr); }
-  .match-side { grid-column: 2; display: flex; justify-content: space-between; align-items: center; }
+  .match-side { grid-column: 2; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.6rem; }
+  .why-form { grid-column: 1 / -1; }
   .match-side .due { justify-items: start; }
   .month-layout { grid-template-columns: minmax(0, 1fr); }
   .site-nav { justify-content: space-between; }

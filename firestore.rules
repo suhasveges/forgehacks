@@ -52,7 +52,7 @@ service cloud.firestore {
     // Agreeing to the Terms of Service (public/terms.html): a version that exists, at this moment.
     // Keep this list in step with TERMS_VERSION in profile-schema.js (tests/unit checks it).
     function agreesToTerms(data) {
-      return data.termsVersion in ['2026-12-22']
+      return data.termsVersion in ['2026-12-23']
         && data.termsAcceptedAt == request.time;
     }
 
@@ -126,6 +126,24 @@ service cloud.firestore {
       allow update: if isOwner(userId)
         && validMine(request.resource.data)
         && request.resource.data.createdAt == resource.data.createdAt;
+    }
+
+    // Thumbs up / thumbs down on a match, with an optional "why" for a thumbs down
+    // (public/js/tracker.js). js/personalize.js learns from it in the student's browser.
+    function validFeedback(data) {
+      return data.keys().hasAll(['vote', 'updatedAt'])
+        && data.keys().hasOnly(['vote', 'reason', 'updatedAt'])
+        && data.vote in ['up', 'down']
+        && (!('reason' in data) || (data.vote == 'down' && data.reason is string
+            && data.reason.size() >= 1 && data.reason.size() <= 500))
+        && data.updatedAt == request.time;
+    }
+
+    match /users/{userId}/feedback/{opportunityId} {
+      allow read, delete: if isOwner(userId);
+      allow create, update: if isOwner(userId)
+        && opportunityId.matches('^[a-z0-9-]{1,80}$')
+        && validFeedback(request.resource.data);
     }
 
     match /{document=**} {

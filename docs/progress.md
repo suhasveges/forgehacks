@@ -268,3 +268,14 @@
 - Removed the Privacy Policy and Terms of Service rows from Settings: the footer at the bottom of every page already links to both. The tour's Settings step no longer mentions them.
 - The sign-up step's "Read the Terms of Service and the Privacy Policy" links are unchanged.
 - Tests: browser test checks Settings has no links and the footer still links to both while signed in.
+
+## 2026-12-23: thumbs up / down on matches
+- Each match has thumbs up and thumbs down below Save. Thumbs up (or Save) tells Waypoint the student likes it. Thumbs down opens a box: "What didn't fit? What would you like to see instead?" (optional, 500 characters). "Hide this match" hides it at once, and the note above the list offers Undo. A thumbs down on a saved match also unsaves it.
+- New `public/js/personalize.js` learns in the browser (no AI service: the free plan can't keep an AI key safe). On the next visit it re-sorts the matches: ones like those liked move up, ones like those turned down move down. It hides the turned-down ones, ones very like them (same kind, a shared topic other than the ones most of that kind share, mostly the same topics and format), and anything the "why" said no to ("no more internships", "too far away" = in person, "essays take too long"). Saved and liked ones are never hidden. It doesn't learn mid-visit, so cards don't jump around.
+- Topics come from each listing's tags plus words in its title and summary (69 of 124 listings have no tags). On real data one thumbs down hides about one more listing on average.
+- Stored at `users/{uid}/feedback/{opportunityId}`: `vote` and an optional `reason` (only with a thumbs down). New rule plus 3 rules tests; deleting the account deletes it. Settings > Show hidden matches again deletes all of it.
+- The Privacy Policy now lists this data, so `TERMS_VERSION` is now 2026-12-23 (both pages, `firestore.rules`). That also fixed the Terms wording about per-listing "checked" dates. Existing accounts keep their old agreement; nobody is asked to agree again.
+- Tests: unit 50 (new `tests/unit/personalize.test.js`), rules 25, auth + tracker 19, and all 7 browser test files pass, including the new `tests/ui/feedback.test.mjs`.
+- Worth knowing: the "why" is read by matching words, not by an AI. Phrasing it doesn't know does nothing ("not interested in food drives" changes nothing), and broad words act broadly ("too far away" hides every in-person listing). A real AI reading it would need a server, so a paid plan; ask the team first.
+- Gotcha (Windows): port 8080 was taken again, so tests ran with the Firestore emulator on 8081 (temporary, not committed).
+

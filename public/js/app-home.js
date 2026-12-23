@@ -8,6 +8,10 @@
 // student's account (js/tracker.js, Firestore): loaded once at sign-in, then each change is
 // shown at once and written straight away. If a write fails, the page reloads what is saved.
 //
+// Thumbs up / down: below Save on each match. A thumbs down asks why (optional) and hides the match;
+// js/personalize.js learns from the thumbs, the "why"s and the saves once per sign-in, so the next
+// visit sorts the matches by them and hides ones like those turned down. The feedback is never shown.
+//
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
 import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
@@ -15,7 +19,11 @@ import { findMatches, tagLabel } from './matching.js';
 import { deadlineIcs, reportLink } from './listing-links.js';
 import { openOverview } from './overview.js';
 import { OPPORTUNITIES } from './opportunities-data.js';
-import { saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine } from './tracker.js';
+import { learn, rank } from './personalize.js';
+import {
+  saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine,
+  listFeedback, setFeedback, clearFeedback, MAX_REASON_LENGTH,
+} from './tracker.js';
 
 const TYPES = {
   scholarship: { label: 'Scholarship', plural: 'Scholarships', noun: 'scholarships' },
@@ -65,6 +73,11 @@ let keptLoad = 0; // only the newest load of saves and Tracker entries counts
 let editing = null; // null = form closed, 'new' = adding, or the id of the entry being edited
 let confirmRemove = null; // id of the entry whose Remove is waiting for "Yes, remove"
 let matchStatus = ''; // short note on Matches, e.g. after "I got in"
+// Thumbs up / down: opportunityId -> { vote: 'up' | 'down', reason }. Same shape tracker.js stores.
+let feedback = new Map();
+let model = null; // what js/personalize.js learned at sign-in (null until saves and feedback load)
+let askWhy = null; // id of the match whose "why" box is open after a thumbs down
+let undoHide = null; // { id, title, wasSaved, text }: the match just hidden, while its note shows
 
 // ---------- Small helpers ----------
 function h(tag, props = {}, ...children) {
@@ -122,9 +135,10 @@ const listWords = (words) => words.length < 3 ? words.join(' and ') : `${words.s
 
 let allMatches = []; // everything this student qualifies for
 let matches = []; // ...minus the ones already moved to the Tracker
+// ...sorted and trimmed by what Waypoint learned at sign-in, and without any turned down since.
 function refreshMatches() {
   const inTracker = new Set(mine.map((e) => e.matchId).filter(Boolean));
-  matches = allMatches.filter((m) => !inTracker.has(m.id));
+  matches = rank(allMatches, model).filter((m) => !inTracker.has(m.id) && feedback.get(m.id)?.vote !== 'down');
 }
 
 // ---------- Drawing ----------
@@ -194,6 +208,30 @@ function saveButton(m) {
   });
 }
 
+// Thumbs up / down, below Save. Pressed thumbs up = they liked it; thumbs down opens the "why" box.
+function voteButtons(m) {
+  const vote = feedback.get(m.id)?.vote;
+  const button = (dir, label) => h('button', {
+    type: 'button', class: 'vote-button', 'data-vote': `${m.id}:${dir}`,
+    'aria-pressed': String(dir === 'up' ? vote === 'up' : askWhy === m.id),
+    'aria-label': `${label}: ${m.title}`, title: label,
+  }, sym(`thumb-${dir}`));
+  return h('div', { class: 'vote', role: 'group', 'aria-label': 'Is this a good match for you?' },
+    button('up', 'Good match'), button('down', 'Not for me'));
+}
+
+// The box under a match after a thumbs down. Writing is optional.
+function whyForm(m) {
+  const id = `why-${m.id}`;
+  return h('form', { class: 'why-form field', 'data-why-form': m.id },
+    h('label', { htmlFor: id, text: "What didn't fit? What would you like to see instead?" }),
+    h('span', { class: 'hint', id: `${id}-hint`, text: 'Optional. Only Waypoint reads this, to pick better matches for you. This match will be hidden.' }),
+    h('textarea', { id, name: 'reason', rows: 3, maxLength: MAX_REASON_LENGTH, 'aria-describedby': `${id}-hint` }),
+    h('div', { class: 'why-actions' },
+      h('button', { type: 'submit', class: 'button button-small button-primary', text: 'Hide this match' }),
+      h('button', { type: 'button', class: 'button button-small button-quiet', 'data-why-cancel': m.id, text: 'Cancel' })));
+}
+
 const isSoon = (m) => m.dueIn !== null && m.dueIn < 30;
 
 // The deadline on a match. A date the official page gives in full shows as is; one Waypoint
@@ -225,7 +263,9 @@ function drawMatches() {
 
   const list = app.querySelector('[data-match-list]');
   const note = app.querySelector('[data-match-note]');
-  app.querySelector('[data-match-status]').textContent = matchStatus;
+  // After hiding a match, its note offers Undo.
+  app.querySelector('[data-match-status]').replaceChildren(matchStatus,
+    ...(undoHide && undoHide.text === matchStatus ? [' ', h('button', { type: 'button', class: 'link link-small', 'data-undo-hide': undoHide.id, text: 'Undo' })] : []));
   if (!profile) {
     note.textContent = '';
     list.replaceChildren(profile === undefined ? h('li', { class: 'empty', text: 'Finding your matches…' }) : h('li', { class: 'empty' },
@@ -269,11 +309,12 @@ function drawMatches() {
           // Only a date the official page gives in full goes into a calendar.
           m.dateSure && h('button', { type: 'button', class: 'link link-small', 'data-ics': m.id, text: 'Add the deadline to my calendar' }),
           h('a', { class: 'link link-small', href: reportLink(m), text: 'Report a problem with this listing' })))),
-    h('div', { class: 'match-side' }, daysLeft(m), saveButton(m),
+    h('div', { class: 'match-side' }, daysLeft(m), saveButton(m), voteButtons(m),
       saved.has(m.id) && h('button', {
         type: 'button', class: 'link link-small', 'data-accept': m.id,
         'aria-label': `I got in: move ${m.title} to my Tracker`, text: 'I got in',
-      })))));
+      })),
+    askWhy === m.id && whyForm(m))));
 }
 
 // ---------- Tracker: what the student is already in ----------
@@ -462,10 +503,13 @@ const toStored = (e) => ({ ...e, start: toValue(e.start) || null, end: toValue(e
 async function loadKept() {
   const seq = ++keptLoad;
   try {
-    const [items, entries] = await Promise.all([listSaved(), listMine()]);
+    // Feedback that can't load only means no personal sorting this time.
+    const [items, entries, votes] = await Promise.all([listSaved(), listMine(), listFeedback().catch(() => [])]);
     if (seq !== keptLoad || !signedIn) return; // signed out, or a newer load started
     saved = new Map(items.map((i) => [i.opportunityId, { status: i.status, done: new Set(i.completedSteps) }]));
     mine = entries.map(toEntry);
+    feedback = new Map(votes.map((v) => [v.opportunityId, { vote: v.vote, reason: v.reason || '' }]));
+    model = learn({ feedback: votes, savedIds: [...saved.keys()] });
   } catch {
     if (seq !== keptLoad) return;
     showSyncAlert("Couldn't load your saved opportunities and Tracker. Check your connection, then reload the page.");
@@ -515,6 +559,55 @@ function toggleSave(id) {
   keep(() => (now ? saveOpportunity(id) : unsaveOpportunity(id)));
 }
 
+// Thumbs up: press again to take it back. Stays where it is until the next visit.
+function voteUp(id) {
+  const was = feedback.get(id)?.vote === 'up';
+  if (was) feedback.delete(id); else feedback.set(id, { vote: 'up', reason: '' });
+  askWhy = null;
+  render();
+  app.querySelector(`[data-vote="${id}:up"]`)?.focus();
+  keep(() => (was ? clearFeedback(id) : setFeedback(id, 'up')));
+}
+
+// Thumbs down, after the "why" box: the match is hidden at once (and unsaved, if it was saved).
+// Ones like it are hidden from the next visit, when Waypoint learns again.
+function voteDown(id, reason) {
+  const m = matches.find((x) => x.id === id);
+  if (!m) return;
+  const wasSaved = saved.has(id);
+  feedback.set(id, { vote: 'down', reason });
+  saved.delete(id);
+  askWhy = null;
+  matchStatus = `Hidden: ${m.title}. Waypoint will show fewer like it next time.`;
+  undoHide = { id, title: m.title, wasSaved, text: matchStatus };
+  refreshMatches();
+  render();
+  app.querySelector('[data-undo-hide]')?.focus();
+  keep(async () => {
+    await setFeedback(id, 'down', reason);
+    if (wasSaved) await unsaveOpportunity(id);
+  });
+}
+
+function undoVoteDown() {
+  if (!undoHide) return;
+  const { id, wasSaved } = undoHide;
+  feedback.delete(id);
+  if (wasSaved) saved.set(id, { status: 'saved', done: new Set() });
+  undoHide = null;
+  matchStatus = '';
+  refreshMatches();
+  // Back on the match's own kind tab, so it can be seen again.
+  const m = matches.find((x) => x.id === id);
+  if (m && VIEWS[view].pick(m)) filter = m.type; else if (m) { view = 'all'; filter = m.type; }
+  render();
+  app.querySelector(`[data-vote="${id}:down"]`)?.focus();
+  keep(async () => {
+    await clearFeedback(id);
+    if (wasSaved) await saveOpportunity(id);
+  });
+}
+
 function gotIn(id) {
   // "I got in": the match moves to the Tracker. You stay on Matches.
   const m = matches.find((x) => x.id === id);
@@ -523,6 +616,7 @@ function gotIn(id) {
   saved.delete(m.id);
   refreshMatches();
   matchStatus = `Nice! ${m.title} is now in your Tracker.`;
+  undoHide = null;
   render();
   app.querySelector(`[data-filter="${filter}"]`)?.focus();
 }
@@ -545,7 +639,7 @@ const focusCard = (id, sel) => (app.querySelector(`[data-mine-card="${id}"] ${se
 app.addEventListener('click', (e) => {
   // A click anywhere on a match card opens its overview, unless it is on a button, link or the details.
   const card = e.target.closest('[data-match-card]');
-  if (card && !e.target.closest('a, button, summary, .match-details, input, label') && !window.getSelection()?.toString()) {
+  if (card && !e.target.closest('a, button, summary, .match-details, .why-form, input, label') && !window.getSelection()?.toString()) {
     showOverview(card.dataset.matchCard);
     return;
   }
@@ -553,7 +647,7 @@ app.addEventListener('click', (e) => {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
   }
-  const t = e.target.closest('[data-ics], [data-save], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-ics], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
   if (d.ics) {
@@ -562,17 +656,30 @@ app.addEventListener('click', (e) => {
     toggleSave(d.save);
     // Keep the keyboard where it was after the list is redrawn
     app.querySelector(`[data-save="${d.save}"]`)?.focus();
+  } else if (d.vote) {
+    const [id, dir] = d.vote.split(':');
+    if (dir === 'up') return voteUp(id);
+    // Thumbs down opens (or closes) the "why" box under the match.
+    askWhy = askWhy === id ? null : id;
+    drawMatches();
+    (askWhy ? app.querySelector(`[data-why-form="${id}"] textarea`) : app.querySelector(`[data-vote="${id}:down"]`))?.focus();
+  } else if (d.whyCancel) {
+    askWhy = null;
+    drawMatches();
+    app.querySelector(`[data-vote="${d.whyCancel}:down"]`)?.focus();
+  } else if (d.undoHide) {
+    undoVoteDown();
   } else if (d.accept) {
     gotIn(d.accept);
   } else if (d.filter) {
     filter = d.filter;
-    matchStatus = '';
+    if (!undoHide) matchStatus = ''; // the "Hidden ... Undo" note stays while switching tabs
     render();
     app.querySelector(`[data-filter="${filter}"]`)?.focus();
   } else if (d.view) {
     // Pressing the picked number again goes back to all matches.
     view = d.view === view ? 'all' : d.view;
-    matchStatus = '';
+    if (!undoHide) matchStatus = '';
     // Stay on the same kind tab if it has any; otherwise jump to the first kind that does.
     const inView = matches.filter(VIEWS[view].pick);
     if (!inView.some((m) => m.type === filter)) filter = Object.keys(TYPES).find((k) => inView.some((m) => m.type === k)) || filter;
@@ -638,7 +745,10 @@ app.addEventListener('click', (e) => {
 
 app.addEventListener('submit', (e) => {
   const form = e.target;
-  if (form.matches('[data-mine-form]')) {
+  if (form.matches('[data-why-form]')) {
+    e.preventDefault();
+    voteDown(form.dataset.whyForm, form.elements.reason.value.trim().slice(0, MAX_REASON_LENGTH));
+  } else if (form.matches('[data-mine-form]')) {
     e.preventDefault();
     const result = saveMineForm(form);
     if (!result) { form.elements.title.focus(); return; }
@@ -694,6 +804,10 @@ document.addEventListener('waypoint:account', (e) => {
     matches = [];
     saved = new Map();
     mine = [];
+    feedback = new Map();
+    model = null;
+    askWhy = null;
+    undoHide = null;
     editing = null;
     confirmRemove = null;
     matchStatus = '';
@@ -714,6 +828,18 @@ document.addEventListener('waypoint:account', (e) => {
   if (!kept) { kept = true; loadKept(); }
 });
 let kept = false; // loaded for this sign-in yet?
+
+// Settings > Show hidden matches again (account-ui.js) has deleted every thumbs up and down.
+document.addEventListener('waypoint:feedback-reset', () => {
+  if (!signedIn) return;
+  feedback = new Map();
+  model = learn({ savedIds: [...saved.keys()] });
+  askWhy = null;
+  undoHide = null;
+  matchStatus = '';
+  refreshMatches();
+  render();
+});
 
 // Signed in, but the profile has not loaded yet
 profile = undefined;

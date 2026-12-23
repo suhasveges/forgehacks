@@ -10,6 +10,7 @@
 // Student text is always written with textContent, never innerHTML.
 import * as account from './auth.js';
 import { getThemeChoice, setThemeChoice } from './theme.js';
+import { clearAllFeedback } from './tracker.js';
 import { startTour } from './tour.js';
 import {
   validateProfile, checkCredentials, isCompleteProfile, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
@@ -554,6 +555,20 @@ async function changePassword(button) {
   }
 }
 
+// Settings > Show hidden matches again: forgets every thumbs up and down (js/tracker.js), then
+// tells js/app-home.js to show all the matches again.
+async function resetFeedback(button) {
+  const scope = dialog.querySelector('[data-view="settings"]');
+  clearErrors(scope);
+  try {
+    await busy(button, 'Working…', () => clearAllFeedback());
+    document.dispatchEvent(new CustomEvent('waypoint:feedback-reset'));
+    showAlert(scope, 'Done. Waypoint forgot your thumbs up and down, and every match is back.', { success: true });
+  } catch (err) {
+    handleError(scope, err);
+  }
+}
+
 async function signOutFromSettings() {
   if (dialog.open) dialog.close();
   await account.signOutUser();
@@ -602,6 +617,7 @@ document.addEventListener('click', (e) => {
     // From Settings or the welcome screen: close this dialog first, then walk through the app.
     tour: () => { if (!busyCount) { dialog.close(); startTour(); } },
     'change-password': () => changePassword(action),
+    'reset-feedback': () => resetFeedback(action),
     google: () => googleSignin(action),
     'google-signup': () => googleSignup(action),
     delete: () => deleteAccount(action),
