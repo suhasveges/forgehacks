@@ -425,6 +425,10 @@
     <p><strong>Waypoint</strong> is a ForgeHacks 2026 project by Suhas and Shlok.</p>
     <!-- The only links on the signed-out page besides Sign in / Sign up: anyone can read these before signing up -->
     <p class="footer-links"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></p>
+    <!-- The one "last updated" date for the whole site (listings and contact info included). Change it
+         whenever the site or a listing changes; tests/unit/site-updated.test.js checks it is not older
+         than the newest "checked" date in opportunities-data.js. -->
+    <p class="footer-updated">Last updated <time datetime="2026-12-23">December 23, 2026</time></p>
   </footer>
 
   <dialog class="account-dialog" id="account-dialog" aria-labelledby="account-title">

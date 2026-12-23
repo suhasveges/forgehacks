@@ -19,7 +19,7 @@ export function suggestLink() {
     'Name of the opportunity:\nOfficial page (link):\nWho can apply (grades, states):\nDeadline:\n\nWaypoint checks every suggestion on its official page before adding it.\n');
 }
 
-// "www.example.org/path" -> "example.org", for "Checked ... on example.org"
+// "www.example.org/path" -> "example.org", for the "Visit example.org" button
 export function sourceDomain(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
 }

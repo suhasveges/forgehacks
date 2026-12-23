@@ -257,3 +257,9 @@
 - Filled in 18 of the 19 listings that had `contact: null`. Their sites block the page reader, so the contacts came from web searches limited to each program's own official domain (e.g. studentaid.gov, isac.org, michigan.gov, hesaa.org, pheaa.org, ushe.edu). Addresses shown only in obfuscated form, staff names from internal manuals, and school-only lines were left out.
 - Still `null`: USACO. Its site lists no contact and hides the director's email. That overview tells students to use the official website.
 - Worth a quick check by hand: NH Governor's Scholarship uses the NH State Treasury's main line, from a state document (the program has no contact page of its own).
+
+## 2026-12-23: one "Last updated" date instead of "checked" labels
+- Removed every per-listing "checked" line: "Checked by the Waypoint team on …" in a match's details, and "Listing checked …" / "Contact info checked …" in the overview. The `checked` dates stay in `opportunities-data.js` (the listing check and tests still use them); they just aren't shown.
+- The homepage footer now has the site's one date: "Last updated December 23, 2026". Change it in `public/index.html` whenever the site or a listing changes.
+- Tests: unit 42 (`tests/unit/site-updated.test.js`: one footer date, its words match its `datetime`, and it is not older than the newest `checked` date); browser test checks that no per-listing "checked" date shows and the footer date does.
+- Not changed yet: `terms.html` still says each listing shows the date it was checked. Fixing that wording means a new `TERMS_VERSION` (see CLAUDE.md).

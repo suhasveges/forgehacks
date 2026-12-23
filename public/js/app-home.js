@@ -265,8 +265,7 @@ function drawMatches() {
         h('blockquote', { class: 'match-quote', text: m.deadlineText }),
         h('p', { class: 'match-source' },
           h('a', { href: m.url, target: '_blank', rel: 'noopener', text: `Official page: ${m.org}` }),
-          h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' }),
-          ` Checked by the Waypoint team on ${fmt(parseCheck(m.checked), { month: 'long', day: 'numeric', year: 'numeric' })}.`),
+          h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' })),
         h('p', { class: 'match-actions' },
           // Only a date the official page gives in full goes into a calendar.
           m.dateSure && h('button', { type: 'button', class: 'link link-small', 'data-ics': m.id, text: 'Add the deadline to my calendar' }),

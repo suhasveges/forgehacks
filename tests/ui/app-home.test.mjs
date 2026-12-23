@@ -118,7 +118,8 @@ await app.locator('.match-details summary').first().click();
 await expect(app.locator('.match-details[open] .check').count().then((n) => n >= 2), 'details list the checks');
 const open = app.locator('.match-details[open]');
 await expect(open.getByRole('link', { name: /^Official page/ }).getAttribute('href').then((h) => h === SCH.url), '...link to the official page');
-await expect(open.locator('.match-source').textContent().then((t) => /Checked by the Waypoint team on \w+ \d+, \d{4}/.test(t)), '...say when it was checked');
+await expect(open.locator('.match-source').textContent().then((t) => !/checked/i.test(t)), '...with no per-listing "checked" date');
+await expect(page.locator('.site-footer .footer-updated').textContent().then((t) => /^Last updated \w+ \d+, \d{4}$/.test(t.trim())), 'the footer has the one "Last updated" date');
 await expect(open.locator('.match-quote').textContent().then((t) => t === SCH.deadlineText), '...and quote the deadline from the official page');
 await expect(open.getByRole('link', { name: 'Report a problem with this listing' }).getAttribute('href').then((h) => h.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?') && decodeURIComponent(h).includes(SCH.id)), '...and have a Report a problem email link naming the listing');
 const FORMAT_WORDS = { online: 'Online', 'in-person': 'In person', both: 'Online and in person', mail: 'By mail' };
@@ -135,6 +136,7 @@ await expect(ovw.getByRole('link', { name: /^Visit / }).getAttribute('href').the
 await expect(SCH.contact === null
   ? ovw.getByText(/didn't list a contact we could check/).isVisible()
   : ovw.locator('.overview-contact a').first().getAttribute('href').then((h) => h === (SCH.contact.email ? `mailto:${SCH.contact.email}` : h)), '...and its contact info');
+await expect(ovw.textContent().then((t) => !/checked by the Waypoint team/i.test(t)), '...with no per-listing "checked" date');
 await page.screenshot({ path: `${OUT}/app-01c-overview.png` });
 await ovw.getByRole('button', { name: 'Close' }).click();
 await expect(ovw.isHidden(), '...and Close closes it');
