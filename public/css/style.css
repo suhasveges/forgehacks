@@ -1535,9 +1535,6 @@ a.settings-row { text-decoration: none; }
   text-decoration-color: var(--rule);
 }
 .title-button:hover { text-decoration-color: currentColor; text-decoration-thickness: 2px; }
-.match[data-match-card] { cursor: pointer; }
-.match[data-match-card]:hover { border-color: var(--field-border); border-left-color: var(--ink); }
-.match.is-soon[data-match-card]:hover { border-left-color: var(--blaze); }
 
 .overview-org { color: var(--ink-soft); margin-bottom: 1rem; }
 .overview-section { padding: 1rem 0; border-top: 1px solid var(--rule); }
