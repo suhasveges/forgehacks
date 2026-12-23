@@ -283,9 +283,7 @@ function showWhyMatch(id) {
     h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
     h('p', { class: 'list-title', text: 'Deadline, from the official page' }),
     h('blockquote', { class: 'match-quote', text: m.deadlineText }),
-    h('p', { class: 'match-source' },
-      h('a', { href: m.url, target: '_blank', rel: 'noopener', text: `Official page: ${m.org}` }),
-      h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' })),
+    // No website link here: the overview window already gives it.
     h('p', { class: 'match-actions' },
       // Only a date the official page gives in full goes into a calendar.
       m.dateSure && h('button', { type: 'button', class: 'link link-small', 'data-ics': m.id, text: 'Add the deadline to my calendar' }),
