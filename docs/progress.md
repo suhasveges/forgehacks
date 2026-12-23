@@ -208,3 +208,12 @@
 - Not changed (accepted): if the network drops in the middle of Delete account, after the data is deleted but before the login is, the student stays signed in with an empty account and can try again.
 - The ghost-save test was not proven to fail without the fix (it depends on timing).
 - Tests: unit 23, browser 297 checks. Rules unchanged (not rerun).
+
+## 2026-12-22: scaling the listings (research, card links, checks, 22 new listings)
+- Research report (local, git-excluded): `reports/Scaling Waypoint opportunity data.md`. Short version: hundreds of fresh listings are possible for free with a nightly check plus human review; no free, legal feed covers everything. Gemini's terms rule out apps used by under-18s; other AI APIs need a parent's account.
+- PR #35: every card shows "Checked <date> on <site>"; Add the deadline to my calendar (.ics made in the browser, only for exact dates); Report a problem and Suggest an opportunity (emails to the team). `public/js/listing-links.js`.
+- PR #36: scam-sign rules (FTC: fees, guaranteed awards, bank details) checked on every listing by a unit test, with reviewed exceptions in `scripts/listing-rules.mjs` (`REVIEWED`, each with a reason). `npm run check:listings` opens every official link and writes `listing-check/report.md`. It found a dead New Hampshire link, now pointed to the state law. Suggest an opportunity issue form.
+- 22 new national listings, each read on its official page (11 volunteering, 5 internships, 6 competitions): 124 listings, volunteering up from 6 to 17. I re-checked 5 deadline quotes and the Scholastic fee waiver myself.
+- Waiting on Suhas: the nightly GitHub Actions run of the check is on the local branch `nightly-check`. Pushing a workflow file needs the GitHub `workflow` permission: run `gh auth refresh -h github.com -s workflow` in Terminal, then push that branch.
+- Not done (needs an adult, a key or money): USAJOBS import (free key, age rule unconfirmed), AI reading of pages, Idealist/Points of Light partnerships, email reminders.
+- Re-check soon: Amazon Future Engineer and Taco Bell Live Más (Jan 5), Christmas Bird Count (ends Jan 5). Robots are blocked on JFK Library, M3 Challenge, Delaware, Illinois ISAC and AmeriCorps MLK Day: open them in a browser.
