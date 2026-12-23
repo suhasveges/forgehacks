@@ -189,8 +189,8 @@ await expect(whyWin.locator('#why-dialog-title').textContent().then((t) => t ===
 await expect(page.locator('#overview-dialog').isHidden(), '...and not the overview');
 await expect(whyWin.locator('.check').count().then((n) => n >= 2), 'details list the checks');
 const open = whyWin;
-await expect(open.getByRole('link', { name: /^Official page/ }).getAttribute('href').then((h) => h === SCH.url), '...link to the official page');
-await expect(open.locator('.match-source').textContent().then((t) => !/checked/i.test(t)), '...with no per-listing "checked" date');
+await expect(open.getByRole('link', { name: /^Official page/ }).count().then((n) => n === 0), '...with no website link (the overview gives it)');
+await expect(open.textContent().then((t) => !/checked/i.test(t)), '...and no per-listing "checked" date');
 await expect(page.locator('.site-footer .footer-updated').textContent().then((t) => /^Last updated \w+ \d+, \d{4}$/.test(t.trim())), 'the footer has the one "Last updated" date');
 await expect(open.locator('.match-quote').textContent().then((t) => t === SCH.deadlineText), '...and quote the deadline from the official page');
 await expect(open.getByRole('link', { name: 'Report a problem with this listing' }).getAttribute('href').then((h) => h.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?') && decodeURIComponent(h).includes(SCH.id)), '...and have a Report a problem email link naming the listing');
