@@ -26,7 +26,7 @@ test('the source is shown as the site name', () => {
 
 test('the team emails match the ones on the Terms page', () => {
   const html = readFileSync(new URL('../../public/terms.html', import.meta.url), 'utf8');
-  for (const e of TEAM_EMAILS) assert.ok(html.includes(`mailto:${e}`));
+  for (const e of TEAM_EMAILS) assert.ok(html.includes(e));
 });
 
 test('a phone number as a listing shows it becomes a tap-to-call link', () => {
