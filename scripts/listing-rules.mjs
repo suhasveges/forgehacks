@@ -20,6 +20,7 @@ const SAFE = /\b(no|without|free of|waived?|never charges? an?)\s+(application\s
 export const REVIEWED = {
   'ny-simons-summer-research-program-2027': 'A university research program (Stony Brook) with a $75 application fee and a hardship waiver, both stated on its official page; not a scholarship seller.',
   'md-guaranteed-access-grant-2027': "Maryland's state grant is named Guaranteed Access: the state guarantees an award to eligible students (mhec.maryland.gov).",
+  'us-scholastic-art-writing-awards-2027': 'A nonprofit art and writing contest (artandwriting.org) with a $15 entry fee and fee waivers for any teen who cannot afford it, no proof needed; both stated on its How to Enter page.',
   'mo-access-missouri-grant-2027': "Missouri's state agency says eligible students who apply by the priority deadline are guaranteed an award (dhewd.mo.gov).",
 };
 
