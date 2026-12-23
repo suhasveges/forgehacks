@@ -297,7 +297,7 @@ function drawMatches() {
           h('div', {}, h('strong', { text: c.rule }), h('span', { text: c.why }))))),
         m.requirements.length > 0 && h('p', { class: 'list-title', text: "Also needed (Waypoint can't check these)" }),
         m.requirements.length > 0 && h('ul', { class: 'req-list' }, m.requirements.map((r) => h('li', { text: r }))),
-        h('p', { class: 'list-title', text: `${m.type === 'scholarship' ? 'How you apply' : 'How it runs'}: ${FORMATS[m.format]}` }),
+        h('p', { class: 'list-title', text: m.type === 'scholarship' ? 'How you apply' : 'How it runs' }),
         h('p', { class: 'match-format-note', text: m.formatNote }),
         h('p', { class: 'list-title', text: 'Steps to apply' }),
         h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
