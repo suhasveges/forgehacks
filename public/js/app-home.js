@@ -32,6 +32,13 @@ const TYPES = {
 };
 // How a listing runs (its "format" in opportunities-data.js): for scholarships, how you apply;
 // for everything else, where you take part. Shown in bold on every card.
+// How hard a listing is to get into ("difficulty" in opportunities-data.js; volunteering has none).
+// Shown under the name on each match as a 1-3 step meter and its words.
+const DIFFICULTY = {
+  beginner: { label: 'Beginner friendly', steps: 1 },
+  intermediate: { label: 'Intermediate', steps: 2 },
+  competitive: { label: 'Competitive', steps: 3 },
+};
 const FORMATS = { online: 'Online', 'in-person': 'In person', both: 'Online and in person', mail: 'By mail' };
 // The 3 numbers above the matches are also buttons: each shows only the matches it counts,
 // still split into the kind tabs (Scholarships, Competitions, ...). They show on Matches only.
@@ -118,6 +125,15 @@ function subLine(parts) {
     i > 0 && h('span', { class: 'visually-hidden', text: ', ' }),
     h('span', { class: 'part', text: t }),
   ]));
+}
+
+function difficultyLine(m) {
+  const d = DIFFICULTY[m.difficulty];
+  if (!d) return null;
+  return h('p', { class: `match-difficulty is-${m.difficulty}` },
+    h('span', { class: 'difficulty-meter', 'aria-hidden': 'true' }, [1, 2, 3].map((i) => h('span', { class: i <= d.steps ? 'is-on' : '' }))),
+    h('span', { class: 'visually-hidden', text: 'Difficulty: ' }),
+    h('span', { text: d.label }));
 }
 
 function today() {
@@ -308,7 +324,7 @@ function drawMatches() {
     h('div', { class: 'match-mark' }, sym(m.type)),
     h('div', { class: 'match-main' },
       h('h3', { class: 'match-title' }, titleButton(m.id, m.title)),
-      subLine([TYPES[m.type].label, m.value, m.org]),
+      difficultyLine(m),
       // One sentence on what it is; why the student matches opens in its own window (showWhyMatch).
       h('p', { class: 'match-summary', text: m.summary }),
       h('p', { class: 'match-format' }, h('span', { class: 'format-tag', text: FORMATS[m.format] })),

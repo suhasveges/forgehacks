@@ -21,6 +21,9 @@ test('every listing has the fields the app needs, in the right shape', () => {
     assert.ok(!ids.has(o.id), `${where}: id used twice`);
     ids.add(o.id);
     assert.ok(OPPORTUNITY_TYPES.includes(o.type), `${where}: type`);
+    // Volunteering has no difficulty tier; everything else is beginner, intermediate or competitive.
+    if (o.type === 'community') assert.equal(o.difficulty, undefined, `${where}: volunteering has no difficulty`);
+    else assert.ok(['beginner', 'intermediate', 'competitive'].includes(o.difficulty), `${where}: difficulty`);
     for (const k of ['title', 'org', 'value', 'summary', 'deadlineText']) assert.ok(typeof o[k] === 'string' && o[k].trim(), `${where}: ${k}`);
     assert.ok(o.states.length && o.states.every((s) => s === 'ALL' || US_STATES.includes(s)), `${where}: states`);
     assert.ok(!(o.states.includes('ALL') && o.states.length > 1), `${where}: ALL must be alone`);

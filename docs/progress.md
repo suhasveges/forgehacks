@@ -279,3 +279,9 @@
 - Worth knowing: the "why" is read by matching words, not by an AI. Phrasing it doesn't know does nothing ("not interested in food drives" changes nothing), and broad words act broadly ("too far away" hides every in-person listing). A real AI reading it would need a server, so a paid plan; ask the team first.
 - Gotcha (Windows): port 8080 was taken again, so tests ran with the Firestore emulator on 8081 (temporary, not committed).
 
+
+## 2026-12-23: difficulty tiers on matches
+- Every scholarship, competition and internship now has a `difficulty` in `opportunities-data.js`: `beginner` (shown "Beginner friendly"), `intermediate` or `competitive`. Volunteering has none.
+- On each match, the line under the name ("Scholarship | $2,500 | Org") is gone; in its place is the difficulty with a small 3-bar meter. The value and the organization are still in the overview window. Volunteering cards have no line under the name. Tracker entries keep their line.
+- How the tiers were picked: open state and federal aid you get by meeting the rules (FAFSA, Promise grants, page programs, open art contests, hackathons) = Beginner friendly; GPA/test-score merit scholarships and contests you enter with a project or essay = Intermediate; national programs that pick a few winners from many applicants (Davidson, Cooke, QuestBridge, NIH, MITES, JSHS, Breakthrough) = Competitive. Count: 57 beginner, 27 intermediate, 23 competitive.
+- Tests: unit test checks every non-volunteering listing has a valid tier and volunteering has none; browser test checks the old line is gone and each scholarship shows its tier.
