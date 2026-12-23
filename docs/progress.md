@@ -296,3 +296,8 @@
 - Bug: on reload, matches the student had turned down (e.g. all internships after "no more internships") showed for a split second, then vanished. The page drew the matches as soon as the profile loaded, before the saves, Tracker entries and thumbs had loaded.
 - Fix (`app-home.js`, `keptReady`): until those load, the Matches tab shows "Finding your matches…" with counts of 0, as it already did while the profile loaded. If they fail to load, every match shows with the usual connection note. The kind tab it starts on is now picked after they load, so it is the best match's kind with the feedback counted.
 - Tests: `tests/ui/feedback.test.mjs` records every Internships count and match card drawn during the reload and checks none of the hidden ones ever appeared (it failed before the fix). Unit 56, all 7 browser test files pass.
+
+## 2026-12-23: no 0s in the boxes while loading
+- Bug: on reload, the 3 boxes under the greeting (matches for you, due in the next 30 days, saved) showed 0 for a split second, and the kind tabs showed "Scholarships 0" and so on.
+- Fix (`app-home.js`, `waiting()`): while the profile, saves or thumbs are still loading, the boxes show a blank space where the number goes and the kind tabs show just their names. The real numbers appear once everything has loaded.
+- Tests: `tests/ui/feedback.test.mjs` records every number drawn in the boxes and on the kind tabs during the reload and checks each only ever showed its real value (it failed before the fix). Unit 56, all 7 browser test files pass.
