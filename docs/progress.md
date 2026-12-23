@@ -172,3 +172,18 @@
 - Not done yet: the state question still starts on Texas in the sign-up form.
 - Tests: new `tests/unit/opportunities.test.js` (every listing's fields; every state and DC gets matches, only from where they live; each rule that leaves a listing out). The browser test now reads what matching finds and checks the page shows the same. Unit 20/20, browser 285 checks pass.
 
+## 2026-12-22: saves and the Tracker are kept in the account
+- Saved matches use `users/{uid}/saved/{opportunityId}` (rules from before). Tracker entries use the new `users/{uid}/mine/{entryId}`: title, kind, organization, the match it came from, start/end dates, hours, hours goal, to-dos (up to 30) and finished. Only the owner can read or change them.
+- `app-home.js` loads both once at sign-in. Each change shows at once and is written straight away; if a write fails, the page says so and reloads what is really saved. "I got in" removes the save and adds the Tracker entry in one write.
+- Delete account now also deletes Tracker entries. The Privacy Policy says what is kept.
+- Rules can't check each to-do inside the list, so the app trims each to { text up to 120, done }. The list itself is capped at 30.
+- Deploy note: `firestore.rules` changed. Run the rules tests, then `firebase deploy --only firestore:rules,hosting` after merging.
+- Tests: rules 22/22 (4 new for the Tracker), account 18/18 (delete account removes Tracker entries), browser 291 checks (everything is still there after a reload).
+
+
+## 2026-12-22: draft marks removed
+- Removed the "Draft" note at the bottom of the app, the Draft tag style and the footer's "Work in progress" line. Listings are real and saves are kept, so they no longer apply.
+- Fixed a weak test from the saves PR: it checked that the Tracker was empty after signing back in, and only passed because it looked before the data loaded. It now checks that the Tracker and saves come back.
+- Still sample pictures: the signed-out homepage's "Sample route" and "Sample match" use made-up names and are labelled as samples.
+- Open: which contact email (if any) goes on the Terms and Privacy pages; the sign-up state question still starts on Texas.
+- Tests: browser 292 checks pass.
