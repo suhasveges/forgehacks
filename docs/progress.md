@@ -327,3 +327,9 @@
 - `public/js/demo.js` starts and ends it; `app-home.js` reads and writes nothing while in the sample (saves, thumbs and Tracker entries stay in the page and are forgotten on leaving). A yellow banner says it's a sample, with Sign up free and Leave the sample. The profile and Settings buttons are hidden (no account).
 - Privacy Policy and Terms unchanged: nothing is sent or kept.
 - Tests: new `tests/ui/demo.test.mjs` (24 checks): real matches, save, thumbs, Tracker, zero requests to the database, nothing carried over after Leave or after signing up from the banner. Fails if the "no writes in the sample" guard is removed.
+
+## 2026-12-23: search the matches; Tracker dates on the calendar
+- A "Search your matches" box sits left of Sort by. Every word typed must be in a listing's name, organization or summary. The kind tabs count the results, so you can see which kind has them; an empty kind says which ones do and offers Clear search. Nothing is stored.
+- The calendar now also shows each Tracker entry's start and end days (a green bar under the day, and "Starts ... / Ends ..., in your Tracker" in the list, now titled "This month").
+- Not done, on purpose: ticking off "Steps to apply" on saved matches. The database already allows it (`completedSteps`), but it would keep something new in each account, so the Privacy Policy, `TERMS_VERSION` (2026-12-23 is live) and `firestore.rules` would change, and the Policy promises to tell students before such a change. Worth doing after the hackathon.
+- Tests: new `tests/ui/search.test.mjs` (15 checks, runs in the sample student).

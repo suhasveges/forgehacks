@@ -242,7 +242,13 @@
         <h2 id="matches-title" class="panel-title">Your matches</h2>
         <div class="filters" role="group" aria-label="Show" data-filters></div>
       </div>
-      <div class="match-tools" data-match-tools></div>
+      <div class="match-bar" data-match-bar hidden>
+        <div class="match-tool match-search">
+          <label for="match-search">Search your matches</label>
+          <input id="match-search" type="search" data-search maxlength="60" autocomplete="off" placeholder="Name, organization or topic">
+        </div>
+        <div class="match-tools" data-match-tools></div>
+      </div>
       <p class="panel-note" data-match-note></p>
       <p class="match-status" data-match-status aria-live="polite"></p>
       <ol class="match-list" data-match-list></ol>
@@ -309,7 +315,7 @@
       <div class="month-layout">
         <div class="month-grid" data-month-grid></div>
         <div>
-          <h3 class="list-title">Deadlines this month</h3>
+          <h3 class="list-title">This month</h3>
           <ul class="due-list" data-due-list></ul>
         </div>
       </div>
