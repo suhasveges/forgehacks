@@ -47,3 +47,8 @@ test('applyChoices by deadline puts the soonest first and the no-date ones last 
   const list = [{ id: 'a', dueIn: 5 }, { id: 'b', dueIn: null }, { id: 'c', dueIn: 1 }, { id: 'd', dueIn: null }];
   assert.deepEqual(ids(applyChoices(list, { sort: 'deadline', skill: null })), ['c', 'a', 'b', 'd']);
 });
+
+test('applyChoices by deadline keeps input order for equal deadlines', () => {
+  const list = [{ id: 'a', dueIn: 3 }, { id: 'b', dueIn: 3 }, { id: 'c', dueIn: 1 }, { id: 'd', dueIn: 3 }];
+  assert.deepEqual(ids(applyChoices(list, { sort: 'deadline', skill: null })), ['c', 'a', 'b', 'd']);
+});

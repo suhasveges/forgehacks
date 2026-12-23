@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { findMatches, tagLabel } from '../../public/js/matching.js';
+import { rank } from '../../public/js/personalize.js';
 import { gradYearForGrade } from '../../public/js/profile-schema.js';
 import { SORTS, skillChoices, randomOrder, applyChoices } from '../../public/js/sort-matches.js';
 import { mkdirSync } from 'node:fs';
@@ -113,41 +114,53 @@ await expect(Promise.all([sortMenu.boundingBox(), app.locator('.match').first().
 await expect(sortMenu.locator('option').allTextContents().then((t) => t.join('|') === ['Choose', ...Object.values(SORTS)].join('|')), '...the sort menu offers Choose and the five sorts');
 const mySkills = skillChoices(schols, ['robotics', 'environment']);
 await expect(skillMenu.locator('option').allTextContents().then((t) => t.join('|') === ['Any skill', ...mySkills.map(tagLabel)].join('|')), `...the skill menu offers Any skill and Ana's skills the scholarships use (${mySkills.join(', ')})`);
+// The behaviour checks run on Ana's Competitions (16 of them: 4 competitive, 4 beginner, 3 due soon, a skill on 4), where every sort has something to show.
+await app.locator('[data-filter="competition"]').click();
+const comps = ofKind('competition');
+const noSort = { sort: null, skill: null };
+const only = (sort, skill = null) => applyChoices(comps, { sort, skill });
+await expect(comps.length === 16 && only('competitive').length > 0 && only('beginner').length > 0 && only('soon').length > 0, 'Ana has competitions of every kind to sort (so the checks below are not empty)');
+await expect(titlesOf(comps).join('|') !== titlesOf(rank(expected, null).filter((m) => m.type === 'competition')).join('|'), 'the random order is not the old best-fit order');
+await expect(shownTitles().then((t) => t.join('|') === titlesOf(comps).join('|')), '...and the page shows the random order before any sort is picked');
 await sortMenu.selectOption('deadline');
-await expect(shownTitles().then((t) => t.join('|') === titlesOf(applyChoices(schols, { sort: 'deadline', skill: null })).join('|')), 'Deadline, soonest first puts the soonest deadline on top');
+await expect(shownTitles().then((t) => t.length === 16 && t.join('|') === titlesOf(only('deadline')).join('|')), 'Deadline, soonest first puts the soonest deadlines on top (listings with no date last)');
 await expect(page.evaluate(() => document.activeElement?.matches('select[data-sort]')), '...and keeps the keyboard on the sort menu');
 await sortMenu.selectOption('competitive');
-const comps = applyChoices(schols, { sort: 'competitive', skill: null });
-if (comps.length) {
-  await expect(shownTitles().then((t) => t.join('|') === titlesOf(comps).join('|')), 'Competitive only shows just the competitive ones');
-  await app.locator('.match').first().locator('[data-save]').click();
-  await expect(shownTitles().then((t) => t.join('|') === titlesOf(comps).join('|')), '...and pressing Save keeps the same order');
-  await app.locator('.match').first().locator('[data-save]').click(); // unsave again
-} else {
-  await expect(app.locator('[data-clear-choices]').isVisible(), 'Competitive only with none left shows a "Clear sort and skill" button');
-  await expect(app.locator('.empty').textContent().then((t) => t.includes('Nothing here with this sort and skill.')), '...and says nothing is here');
-}
+await expect(shownTitles().then((t) => t.length > 0 && t.join('|') === titlesOf(only('competitive')).join('|')), 'Competitive only shows just the competitive ones, in the random order');
+await app.locator('.match').first().locator('[data-save]').click();
+await expect(shownTitles().then((t) => t.join('|') === titlesOf(only('competitive')).join('|')), '...and pressing Save keeps the same order');
+await app.locator('.match').first().locator('[data-save]').click(); // unsave again
 await sortMenu.selectOption('beginner');
-await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .is-beginner').count()), 'Beginner friendly only shows just the beginner ones');
-await sortMenu.selectOption('');
-await expect(shownTitles().then((t) => t.join('|') === titlesOf(schols).join('|')), 'choosing "Choose" brings back the random order');
-await skillMenu.selectOption(mySkills[0]);
-await expect(shownTitles().then((t) => t.join('|') === titlesOf(applyChoices(schols, { sort: null, skill: mySkills[0] })).join('|')), `picking the skill ${mySkills[0]} shows only scholarships with it`);
+await expect(app.locator('.match').count().then(async (n) => n === only('beginner').length && n > 0 && n === await app.locator('.match .is-beginner').count()), 'Beginner friendly only shows just the beginner ones');
+await sortMenu.selectOption('intermediate');
+await expect(app.locator('.match').count().then(async (n) => n === only('intermediate').length && n > 0 && n === await app.locator('.match .is-intermediate').count()), 'Intermediate only shows just the intermediate ones');
 await sortMenu.selectOption('soon');
-await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match.is-soon').count()), 'Yellow ring only shows only the yellow-ring ones (with the skill too)');
-if (await app.locator('[data-clear-choices]').count()) await app.locator('[data-clear-choices]').click(); // only there when the list is empty
+await expect(app.locator('.match').count().then(async (n) => n === only('soon').length && n > 0 && n === await app.locator('.match.is-soon').count()), 'Yellow ring only shows just the yellow-ring ones');
+await sortMenu.selectOption('');
+await expect(shownTitles().then((t) => t.join('|') === titlesOf(comps).join('|')), 'choosing "Choose" brings back the random order');
+await skillMenu.selectOption('environment');
+await expect(shownTitles().then((t) => t.length > 0 && t.length < 16 && t.join('|') === titlesOf(applyChoices(comps, { sort: null, skill: 'environment' })).join('|')), 'picking the skill Environment shows only competitions with it');
+await sortMenu.selectOption('soon');
+await expect(app.locator('[data-clear-choices]').isVisible(), 'a sort and skill with nothing in common show a "Clear sort and skill" button');
+await expect(app.locator('[data-match-list] .empty').textContent().then((t) => t.includes('Nothing here with this sort and skill.')), '...and say nothing is here');
+await app.locator('[data-clear-choices]').click();
+await expect(shownTitles().then((t) => t.join('|') === titlesOf(comps).join('|')), '...pressing it brings the whole list back');
+await expect(Promise.all([sortMenu.inputValue(), skillMenu.inputValue()]).then(([a, b]) => a === '' && b === ''), '...with both menus back on Choose and Any skill');
 await sortMenu.selectOption('deadline');
-await skillMenu.selectOption(mySkills[0]); // (the clear button above clears the skill too)
+await skillMenu.selectOption('environment');
 await app.locator('[data-filter="community"]').click();
 await expect(sortMenu.locator('option').allTextContents().then((t) => t.join('|') === 'Choose|Deadline, soonest first|Yellow ring only'), 'on Volunteering the sort menu has only Choose, Deadline and Yellow ring');
 await expect(skillMenu.count().then((n) => n === 0), '...and there is no Skill menu');
+await expect(app.locator('[data-match-tools] select').count().then((n) => n === 1), '...just the one menu');
+await expect(app.locator('[data-match-tools]').textContent().then((t) => !t.includes('false')), '...and no stray "false" next to it');
 await expect(sortMenu.inputValue().then((v) => v === ''), '...and its choice is its own (nothing chosen yet)');
-await app.locator('[data-filter="scholarship"]').click();
-await expect(sortMenu.inputValue().then((v) => v === 'deadline'), 'back on Scholarships the earlier sort is still picked');
-await expect(skillMenu.inputValue().then((v) => v === mySkills[0]), '...and so is the skill');
+await app.locator('[data-filter="competition"]').click();
+await expect(sortMenu.inputValue().then((v) => v === 'deadline'), 'back on Competitions the earlier sort is still picked');
+await expect(skillMenu.inputValue().then((v) => v === 'environment'), '...and so is the skill');
 await sortMenu.selectOption('');
 await skillMenu.selectOption('');
-await expect(shownTitles().then((t) => t.join('|') === titlesOf(schols).join('|')), 'clearing both brings back the full random order');
+await expect(shownTitles().then((t) => t.join('|') === titlesOf(comps).join('|')), 'clearing both brings back the full random order');
+await app.locator('[data-filter="scholarship"]').click();
 
 // Category tabs: no "All", one kind picked at a time
 await expect(app.locator('[data-filter="all"]').count().then((n) => n === 0), 'there is no All tab');

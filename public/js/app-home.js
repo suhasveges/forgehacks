@@ -10,7 +10,8 @@
 //
 // Thumbs up / down: below Save on each match. A thumbs down asks why (optional) and hides the match;
 // js/personalize.js learns from the thumbs, the "why"s and the saves once per sign-in, so the next
-// visit sorts the matches by them and hides ones like those turned down. The feedback is never shown.
+// visit hides matches like those turned down. (The order is random until the student picks a sort.)
+// The feedback is never shown.
 //
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
@@ -155,7 +156,7 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
 let allMatches = []; // everything this student qualifies for
 let matches = []; // ...minus the ones already moved to the Tracker
-// ...sorted and trimmed by what Waypoint learned at sign-in, and without any turned down since.
+// ...and without the ones turned down (ranking only hides them; the order shown is random until a sort is picked).
 function refreshMatches() {
   const inTracker = new Set(mine.map((e) => e.matchId).filter(Boolean));
   matches = rank(allMatches, model).filter((m) => !inTracker.has(m.id) && feedback.get(m.id)?.vote !== 'down');
@@ -294,16 +295,15 @@ whyDialog.addEventListener('click', (e) => {
 });
 
 // The Sort by menu and the Skill menu (Volunteering has no Skill menu), on the left above the list.
-function drawMatchTools(skills) {
+function drawMatchTools(skills, picked) {
   const tools = app.querySelector('[data-match-tools]');
-  const picked = choices[filter];
   const menu = (name, label, first, options) => h('div', { class: 'match-tool' },
     h('label', { htmlFor: `match-${name}`, text: label }),
     h('select', { id: `match-${name}`, [`data-${name}`]: '' },
       [['', first], ...options].map(([value, text]) => h('option', { value, text, selected: value === (picked[name] || '') }))));
   tools.replaceChildren(
     menu('sort', 'Sort by', 'Choose', sortChoices(filter).map((k) => [k, SORTS[k]])),
-    filter !== 'community' && menu('skill', 'Skill', 'Any skill', skills.map((k) => [k, tagLabel(k)])));
+    ...(filter !== 'community' ? [menu('skill', 'Skill', 'Any skill', skills.map((k) => [k, tagLabel(k)]))] : []));
 }
 
 function drawMatches() {
@@ -332,19 +332,20 @@ function drawMatches() {
     return;
   }
   const ofKind = inView.filter((m) => m.type === filter);
-  // A skill chosen earlier may not be in this list any more (e.g. after a Save in the Saved view): then forget it.
+  // A skill chosen earlier may not be in this view's list (e.g. in the Saved view): ignore it for this
+  // draw, but keep it stored so it is back when the student returns to the other view.
   const skills = skillChoices(ofKind, profile.interests || []);
   choices[filter] ||= { sort: null, skill: null };
-  if (choices[filter].skill && !skills.includes(choices[filter].skill)) choices[filter].skill = null;
-  drawMatchTools(skills);
-  const shown = applyChoices(randomOrder(ofKind, SEED), choices[filter]);
+  const active = { sort: choices[filter].sort, skill: skills.includes(choices[filter].skill) ? choices[filter].skill : null };
+  drawMatchTools(skills, active);
+  const shown = applyChoices(randomOrder(ofKind, SEED), active);
   note.textContent = [
     VIEW_NOTES[view],
     'A yellow ring means the deadline is less than 30 days away.',
   ].filter(Boolean).join(' ');
   if (!shown.length) {
     // Empty because of the menus: say so and offer to clear them. Otherwise the view's own message.
-    const picked = choices[filter].sort || choices[filter].skill;
+    const picked = active.sort || active.skill;
     list.replaceChildren(ofKind.length && picked ? h('li', { class: 'empty' },
       h('p', { text: 'Nothing here with this sort and skill.' }),
       h('button', { type: 'button', class: 'button button-small button-quiet', 'data-clear-choices': '', text: 'Clear sort and skill' }))
