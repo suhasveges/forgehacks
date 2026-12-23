@@ -65,7 +65,6 @@ function contactBlock(c) {
   return [
     h('ul', { class: 'overview-contact' }, rows),
     c.note && h('p', { class: 'overview-note', text: c.note }),
-    h('p', { class: 'overview-checked', text: `Contact info checked by the Waypoint team on ${fmt(c.checked, { month: 'long', day: 'numeric', year: 'numeric' })}.` }),
   ];
 }
 
@@ -89,8 +88,7 @@ export function openOverview(o, labels) {
       h('h3', { class: 'overview-heading', id: 'overview-h-site', text: 'Website' }),
       h('p', {},
         h('a', { class: 'button button-primary button-small overview-site', href: o.url, target: '_blank', rel: 'noopener', text: `Visit ${sourceDomain(o.url)}` }),
-        h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' })),
-      h('p', { class: 'overview-checked', text: `Listing checked by the Waypoint team on ${fmt(o.checked, { month: 'long', day: 'numeric', year: 'numeric' })}.` })),
+        h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' }))),
     h('section', { class: 'overview-section', 'aria-labelledby': 'overview-h-contact' },
       h('h3', { class: 'overview-heading', id: 'overview-h-contact', text: 'Contact' }),
       ...contactBlock(o.contact)),

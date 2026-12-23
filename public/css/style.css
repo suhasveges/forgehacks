@@ -604,6 +604,7 @@ a { color: inherit; }
 .footer-links { display: flex; flex-wrap: wrap; gap: 0.25rem 1.5rem; margin-top: 0.5rem; }
 .footer-links a { color: var(--ink); font-weight: 700; text-underline-offset: 0.2em; }
 .footer-links a:hover { color: var(--sign); text-decoration-thickness: 2px; }
+.footer-updated { margin-top: 0.5rem; font-size: var(--step--1); }
 
 /* ---------- Accounts: header state ---------- */
 /* js/account-ui.js sets body[data-auth]: loading, signed-out, pending (signed in with Google
@@ -1506,7 +1507,6 @@ a.settings-row { text-decoration: none; }
 .overview-label { font-size: var(--step--1); font-weight: 700; color: var(--ink-soft); padding-top: 0.1rem; }
 .overview-dialog a:not(.button) { color: var(--sign); font-weight: 700; }
 .overview-note { margin-top: 0.5rem; font-size: var(--step--1); }
-.overview-checked { margin-top: 0.5rem; font-size: var(--step--1); color: var(--ink-soft); }
 .overview-site { margin-top: 0.25rem; }
 .overview-report { padding-top: 1rem; border-top: 1px solid var(--rule); }
 @media (max-width: 30rem) {
