@@ -283,8 +283,8 @@ function showWhyMatch(id) {
     h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
     h('p', { class: 'list-title', text: 'Deadline, from the official page' }),
     h('blockquote', { class: 'match-quote', text: m.deadlineText }),
-    // No website link here: the overview window already gives it.
-    h('p', { class: 'match-actions' },
+    // No website link (the overview window gives it); a line above Report a problem, as in the overview.
+    h('p', { class: 'match-actions overview-report' },
       h('a', { class: 'link link-small', href: reportLink(m), text: 'Report a problem with this listing' }))));
   if (!whyDialog.open) whyDialog.showModal();
   whyDialog.scrollTop = 0;
