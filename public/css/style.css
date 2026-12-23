@@ -928,6 +928,8 @@ body[data-auth="loading"] main { visibility: hidden; }
 }
 .link:hover { color: var(--sign-dark); text-decoration-thickness: 2px; }
 .link-small { font-size: var(--step--1); }
+/* A small link-style button is still at least 24px tall, so it is easy to tap (WCAG 2.2 target size). */
+button.link-small { min-height: 1.5rem; }
 .link-danger { color: var(--alert); }
 .link-danger:hover { color: var(--alert); }
 
@@ -1416,6 +1418,7 @@ a.settings-row { text-decoration: none; }
 .mine-actions [hidden] { display: none; }
 .mine-confirm { font-size: var(--step--1); font-weight: 700; flex-basis: 100%; }
 .board-empty { font-size: var(--step--1); color: var(--ink-soft); }
+.board-empty .button { justify-self: start; margin-top: 0.6rem; }
 
 /* Calendar */
 .month-nav { display: flex; align-items: center; gap: 0.5rem; }
@@ -1474,6 +1477,11 @@ a.settings-row { text-decoration: none; }
   .match-side .due { justify-items: start; }
   .month-layout { grid-template-columns: minmax(0, 1fr); }
   .site-nav { justify-content: space-between; }
+}
+/* Small phones (360px): the three tabs fit in one row without the page scrolling sideways. */
+@media (max-width: 420px) {
+  .site-nav { gap: 0; }
+  .tab { padding-inline: 0.5rem; }
 }
 
 /* ---------- Terms of Service and Privacy Policy (terms.html, privacy.html) ---------- */

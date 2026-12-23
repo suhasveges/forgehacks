@@ -3,10 +3,17 @@
 Our project for [ForgeHacks](https://devpost.com) 2026 (Dec 20–27, "AI for real problems").
 **Live site:** https://forgehacks-2026.web.app
 
-Waypoint helps students find scholarships, competitions, internships and volunteering they would otherwise never hear about. It matches opportunities to each student's profile, explains why they qualify, and tracks the steps to every deadline.
+Waypoint helps students find scholarships, competitions, internships and volunteering they would otherwise never hear about. It matches real, hand-checked listings to each student's profile, explains which rules they meet, and keeps what they got into in one Tracker.
 
-> **Status:** sign-up and sign-in work on the live site (email or Google, with a student profile, edit and delete). Sign-up asks students to agree to the [Terms of Service](public/terms.html) and see the [Privacy Policy](public/privacy.html) (live after the next deploy). The feed, tracker and calendar sections still show samples.
-> Behind it: Firebase Authentication, a Firestore database with locked-down, tested security rules, and automatic tests (unit, rules, end-to-end and browser).
+## What it does
+- **Matches from real listings:** 124 opportunities, each read on its official page: 74 scholarships and grants, 17 competitions, 16 internships, 17 volunteering. 48 are open nationwide; the rest are each state's and DC's own programs, so every state has its own.
+- **Why you match:** each match lists the rules you meet, the ones Waypoint can't check from your profile, the steps to apply, and the deadline quoted from the official page.
+- **Sort and filter:** by deadline, yellow ring (due in 30 days), difficulty or skill. Thumbs up and down hide what doesn't fit and similar listings on the next visit.
+- **Tracker and calendar:** what you got into, with dates, hours and to-dos; a month calendar of your matches' deadlines.
+- **Safe for students:** 13 and older, Terms and Privacy Policy, every database rule tested, no ads or tracking.
+
+> **Status:** live at the link above. Sign-up and sign-in (email or Google), matches, saves, thumbs, the Tracker and the calendar all work and are kept in the account.
+> Tested: unit (55), Firestore rules (25), account and Tracker against the emulators (19), and browser tests in a real Chromium (411 checks), all passing.
 
 ## Tech
 - HTML / CSS / JavaScript (no build step), Firebase JS SDK 13.5.1
