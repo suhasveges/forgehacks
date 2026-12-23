@@ -587,7 +587,7 @@
       </form>
     </section>
 
-    <!-- Settings (signed in): password, sign out, Privacy Policy and Terms (new tab), delete.
+    <!-- Settings (signed in): password, sign out, the tour, appearance, Privacy Policy and Terms (new tab), delete.
          Editing the profile is only from the header name. -->
     <section class="view" data-view="settings" hidden>
       <p class="dialog-lede">Signed in as <strong class="settings-email" data-settings-email></strong></p>
@@ -603,6 +603,14 @@
           <button type="button" class="settings-row" data-action="sign-out">
             <span class="settings-label">Sign out</span>
             <span class="settings-hint">Do this on a shared or school computer</span>
+          </button>
+        </li>
+      </ul>
+      <ul class="settings-list">
+        <li>
+          <button type="button" class="settings-row" data-action="tour">
+            <span class="settings-label">Take the tour</span>
+            <span class="settings-hint">A quick look at Matches, Tracker, Calendar and your profile</span>
           </button>
         </li>
       </ul>
@@ -655,7 +663,21 @@
       <p class="done-text" data-done-text></p>
       <p class="fine" data-done-fine></p>
       <button type="button" class="button button-primary button-wide" data-action="close">Back to Waypoint</button>
+      <!-- Only after sign-up (js/account-ui.js shows it) -->
+      <button type="button" class="button button-quiet button-wide" data-action="tour" data-done-tour hidden>Take the tour</button>
     </section>
+  </dialog>
+
+  <!-- The tour (js/tour.js): one card at the bottom of the screen, one part of the app at a time -->
+  <dialog class="tour" id="tour" aria-labelledby="tour-title" aria-describedby="tour-text">
+    <p class="tour-count" data-tour-count></p>
+    <h2 class="tour-title" id="tour-title"></h2>
+    <p class="tour-text" id="tour-text"></p>
+    <div class="tour-buttons">
+      <button type="button" class="link link-small" data-tour="end">End tour</button>
+      <button type="button" class="button button-quiet button-small" data-tour="back">Back</button>
+      <button type="button" class="button button-primary button-small" data-tour="next">Next</button>
+    </div>
   </dialog>
 
   <script type="module" src="js/account-ui.js"></script>

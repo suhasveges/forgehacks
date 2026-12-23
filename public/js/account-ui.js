@@ -10,6 +10,7 @@
 // Student text is always written with textContent, never innerHTML.
 import * as account from './auth.js';
 import { getThemeChoice, setThemeChoice } from './theme.js';
+import { startTour } from './tour.js';
 import {
   validateProfile, checkCredentials, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
   TERMS_REQUIRED,
@@ -293,7 +294,7 @@ function goToStep(index) {
   focusFirst(profileView);
 }
 
-function show(view, { text, fine } = {}) {
+function show(view, { text, fine, tour = false } = {}) {
   if (view === 'edit' && !profile) view = currentUser ? 'finish' : 'signup';
   if (view === 'settings' && !profile) view = currentUser ? 'finish' : 'signin';
   const isProfile = view in STEPS;
@@ -316,6 +317,7 @@ function show(view, { text, fine } = {}) {
     if (view === 'done') {
       section.querySelector('[data-done-text]').textContent = text || '';
       section.querySelector('[data-done-fine]').textContent = fine || '';
+      section.querySelector('[data-done-tour]').hidden = !tour; // offered only right after sign-up
     }
   }
 
@@ -415,6 +417,7 @@ async function submitProfile(e) {
       show('done', {
         text: `Welcome to Waypoint, ${profile?.displayName?.split(' ')[0] || 'you are signed in'}.`,
         fine: `We sent a link to ${result.user.email} to confirm your email. You can add your school, goals and GPA from your profile any time.`,
+        tour: true,
       });
     } else if (mode === 'finish') {
       await busy(button, 'Creating account…', () => account.completeProfile(answers, { agreedToTerms: agreed }));
@@ -422,6 +425,7 @@ async function submitProfile(e) {
       show('done', {
         text: `Welcome to Waypoint, ${profile?.displayName?.split(' ')[0] || 'your account is ready'}.`,
         fine: 'Your account is ready. You can add your school, goals and GPA from your profile any time.',
+        tour: true,
       });
     } else {
       await busy(button, 'Saving…', () => account.updateMyProfile(answers));
@@ -568,6 +572,8 @@ document.addEventListener('click', (e) => {
   const run = {
     close: () => { if (!busyCount) dialog.close(); },
     'sign-out': () => signOutFromSettings(),
+    // From Settings or the welcome screen: close this dialog first, then walk through the app.
+    tour: () => { if (!busyCount) { dialog.close(); startTour(); } },
     'change-password': () => changePassword(action),
     google: () => googleSignin(action),
     'google-signup': () => googleSignup(action),

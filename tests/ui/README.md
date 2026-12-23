@@ -5,6 +5,7 @@ These open the real homepage in a headless Chrome and use the dialog the way a s
 - `app-home.test.mjs`: signed out, only Sign in / Sign up can be clicked; signed in, the app shows matches from the profile, filters, save, "I got in", the tracker of what you are in (add, edit, hours, to-dos, finish, remove; no button leaves it), calendar months, phone layout, and sign-out clears it.
 - `google-flow.test.mjs`: "Sign up with Google" then the two profile steps, not signed in until Create account (which also needs the Terms box ticked); closing or Esc before that deletes the unfinished login; a finished account is never deleted; Google sign-in; a new Google user from Sign in; Settings for a Google account has no Change password; reload mid sign-up. It uses the Auth emulator's pretend Google pop-up.
 - `theme.test.mjs`: light and dark mode. It follows the device at first and live, Settings > Appearance (Same as device, Light, Dark) switches at once, the choice survives a reload and applies before any script file loads (no flash), and the Terms and Privacy pages use it. Screenshots of every screen in dark mode.
+- `tour.test.mjs`: the tour. The welcome screen after sign-up offers it (a profile edit doesn't), Settings > Take the tour starts it, Enter / Next / Back step through all 8 parts (it switches to Tracker and Calendar), each part is outlined, and Done, End tour and Esc end it, go back to the tab you were on and put the keyboard on Settings. Also checked on a phone.
 
 ## One-time setup (ForgeHacks folder)
 ```

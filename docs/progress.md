@@ -156,3 +156,10 @@
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
 - Build the hand-checked set of Texas opportunities. Each needs a lowercase-hyphen id (e.g. `tx-stem-scholarship-2027`) and checklist step ids, which `tracker.js` uses.
 - Check Devpost rules: repo visibility at submission, demo video, what counts as new work.
+
+## 2026-12-22: tour
+- Settings > Take the tour, also offered on the welcome screen after sign-up. 8 short steps: Matches, the numbers, the kind filters, a match, Tracker, Calendar, your profile, Settings. Each part gets a yellow outline; the tour switches to Tracker and Calendar for their steps.
+- Next / Back / End tour; Esc ends it. Afterwards you're back on the tab you started from, with the keyboard on Settings. Nothing is saved, so the Privacy Policy and Terms don't change.
+- Fix found by the new test: a `.button` with the `hidden` attribute still showed (CSS `display` beat `hidden`). `.button[hidden]` now stays hidden everywhere.
+- Tests: new `tests/ui/tour.test.mjs` (33 checks) passes. The other browser suites passed on the first run of this branch; they were not rerun after the one-line CSS fix.
+
