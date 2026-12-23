@@ -65,7 +65,7 @@ for (const [file, heading] of [['terms.html', 'Terms of Service'], ['privacy.htm
     await expect(page.locator('.site-footer a').count().then((n) => n === 0), '...and its footer has no Terms or Privacy links');
     await page.screenshot({ path: `${OUT}/01-${file.replace('.html', '')}-${width}.png`, fullPage: true });
   }
-  await expect(page.locator('.legal-updated time').getAttribute('datetime').then((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)), `...and shows when it was last updated`);
+  await expect(page.locator('.site-footer .footer-updated time').getAttribute('datetime').then((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)), `...and shows when it was last updated, in the footer like the homepage`);
   await page.getByRole('link', { name: 'Back to Waypoint' }).click();
   await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
   await expect(page.locator('main.about').isVisible(), '..."Back to Waypoint" goes home');
