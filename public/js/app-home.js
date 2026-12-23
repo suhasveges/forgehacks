@@ -14,8 +14,7 @@
 //
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
-import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
-import { findMatches, tagLabel } from './matching.js';
+import { findMatches } from './matching.js';
 import { deadlineIcs, reportLink } from './listing-links.js';
 import { openOverview } from './overview.js';
 import { OPPORTUNITIES } from './opportunities-data.js';
@@ -131,7 +130,6 @@ const sameDay = (a, b) => a.toDateString() === b.toDateString();
 const parseCheck = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmt = (d, opts) => d.toLocaleDateString('en-US', opts);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
-const listWords = (words) => words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
 
 let allMatches = []; // everything this student qualifies for
 let matches = []; // ...minus the ones already moved to the Tracker
@@ -162,17 +160,6 @@ function greeting() {
 function drawTop() {
   const first = profile?.displayName?.split(' ')[0];
   app.querySelector('#app-greeting').textContent = first ? `${greeting()}, ${first}` : greeting();
-  // One plain sentence: "10th grade in Harris County, Texas. Into AI, coding and robotics."
-  let line = '';
-  if (profile) {
-    const grade = gradeForGradYear(Number(profile.gradYear));
-    const place = [profile.county && `${profile.county} County`, STATE_NAMES[profile.state] || profile.state].filter(Boolean).join(', ');
-    line = grade ? `${grade}th grade in ${place}.` : `${place}.`;
-    if (profile.interests?.length) line += ` Into ${listWords(profile.interests.slice(0, 3).map(tagLabel))}.`;
-  }
-  app.querySelector('[data-summary]').textContent = profile === undefined
-    ? 'Loading your profile…'
-    : profile ? line : 'Finish your profile and Waypoint will find your matches.';
 }
 
 function drawStats() {

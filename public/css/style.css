@@ -1130,7 +1130,6 @@ a.settings-row { text-decoration: none; }
   line-height: 1.1;
 }
 .app-top[hidden] { display: none; }
-.app-summary { margin-top: 0.4rem; color: var(--ink-soft); }
 
 /* The three numbers at the top of Matches; each one filters the list */
 .app-stats {
