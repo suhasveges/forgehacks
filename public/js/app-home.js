@@ -78,6 +78,9 @@ let saved = new Map();
 //   goal (hours or null), hours, todos: [{ text, done }], finished }
 let mine = [];
 let keptLoad = 0; // only the newest load of saves and Tracker entries counts
+// Have the saves, Tracker entries and thumbs loaded for this sign-in? Until then no matches are shown:
+// drawn earlier, the ones the student turned down (or moved to the Tracker) would flash, then vanish.
+let keptReady = false;
 let editing = null; // null = form closed, 'new' = adding, or the id of the entry being edited
 let confirmRemove = null; // id of the entry whose Remove is waiting for "Yes, remove"
 let matchStatus = ''; // short note on Matches, e.g. after "I got in"
@@ -158,6 +161,7 @@ let allMatches = []; // everything this student qualifies for
 let matches = []; // ...minus the ones already moved to the Tracker
 // ...and without the ones turned down (ranking only hides them; the order shown is random until a sort is picked).
 function refreshMatches() {
+  if (!keptReady) { matches = []; return; }
   const inTracker = new Set(mine.map((e) => e.matchId).filter(Boolean));
   matches = rank(allMatches, model).filter((m) => !inTracker.has(m.id) && feedback.get(m.id)?.vote !== 'down');
 }
@@ -165,7 +169,7 @@ function refreshMatches() {
 // ---------- Drawing ----------
 function render() {
   if (!signedIn) return;
-  const loading = profile === undefined;
+  const loading = profile === undefined || (profile && !keptReady);
   app.dataset.state = loading ? 'loading' : profile ? 'ready' : 'no-profile';
   drawTop();
   drawStats();
@@ -189,7 +193,7 @@ function drawStats() {
   app.querySelector('[data-stats]').replaceChildren(...Object.entries(VIEWS).map(([v, { label, pick }]) =>
     h('li', { class: 'stat' }, h('button', {
       type: 'button', class: 'stat-button', 'data-view': v, 'aria-pressed': String(view === v),
-      disabled: !profile,
+      disabled: !profile || !keptReady,
     }, h('strong', { text: String(matches.filter(pick).length) }), h('span', { text: label })))));
   const badge = document.querySelector('[data-tracker-count]');
   badge.textContent = String(mine.length);
@@ -310,8 +314,9 @@ function drawMatches() {
   const filters = app.querySelector('[data-filters]');
   const inView = matches.filter(VIEWS[view].pick);
   const counts = Object.fromEntries(Object.keys(TYPES).map((t) => [t, inView.filter((m) => m.type === t).length]));
-  // No "All" tab: one kind is always picked. It starts on the kind of the student's best match.
-  if (!(filter in TYPES)) filter = matches[0]?.type || Object.keys(TYPES)[0];
+  // No "All" tab: one kind is always picked. It starts on the kind of the student's best match
+  // (picked once the matches are in, so a still-empty list does not choose it).
+  if (!(filter in TYPES) && keptReady) filter = matches[0]?.type || Object.keys(TYPES)[0];
   filters.replaceChildren(
     ...Object.entries(TYPES).map(([t, { plural: name }]) => h('button', {
       type: 'button', class: 'filter', 'data-filter': t, 'aria-pressed': String(filter === t),
@@ -323,10 +328,10 @@ function drawMatches() {
   // After hiding a match, its note offers Undo.
   app.querySelector('[data-match-status]').replaceChildren(matchStatus,
     ...(undoHide && undoHide.text === matchStatus ? [' ', h('button', { type: 'button', class: 'link link-small', 'data-undo-hide': undoHide.id, text: 'Undo' })] : []));
-  if (!profile) {
+  if (!profile || !keptReady) {
     note.textContent = '';
     app.querySelector('[data-match-tools]').replaceChildren();
-    list.replaceChildren(profile === undefined ? h('li', { class: 'empty', text: 'Finding your matches…' }) : h('li', { class: 'empty' },
+    list.replaceChildren(profile === undefined || (profile && !keptReady) ? h('li', { class: 'empty', text: 'Finding your matches…' }) : h('li', { class: 'empty' },
       h('p', { text: 'Waypoint needs your grade and interests to find matches.' }),
       h('button', { type: 'button', class: 'button button-primary', 'data-open': 'edit', text: 'Finish my profile' })));
     return;
@@ -567,6 +572,7 @@ async function loadKept() {
     if (seq !== keptLoad) return;
     showSyncAlert("Couldn't load your saved opportunities and Tracker. Check your connection, then reload the page.");
   }
+  keptReady = true; // also after a failed load: then every match shows, with the note above
   refreshMatches();
   render();
 }
@@ -869,6 +875,7 @@ document.addEventListener('waypoint:account', (e) => {
     signedIn = false;
     keptLoad++; // ignore a load still running for the previous student
     kept = false;
+    keptReady = false;
     showSyncAlert('');
     profile = undefined;
     allMatches = [];

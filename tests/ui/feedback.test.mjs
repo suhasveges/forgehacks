@@ -121,6 +121,17 @@ await expect(card(DISLIKE.id).count().then((n) => n === 0), 'hidden again');
 await page.waitForTimeout(800); // let the writes reach the emulator
 
 // ---------- Next visit: Waypoint has learned ----------
+// Records every Internships count and every match card the page draws while it loads, so a
+// flash of matches that the feedback hides (shown for a split second, then gone) is caught.
+await page.addInitScript(() => {
+  window.__seenInternships = [];
+  window.__seenCards = new Set();
+  new MutationObserver(() => {
+    const b = document.querySelector('[data-filter="internship"]');
+    if (b) window.__seenInternships.push(b.textContent.trim());
+    document.querySelectorAll('[data-match-card]').forEach((c) => window.__seenCards.add(c.dataset.matchCard));
+  }).observe(document, { childList: true, subtree: true, characterData: true });
+});
 await page.reload();
 await ready();
 await page.waitForFunction(() => document.querySelector('[data-vote][aria-pressed="true"]'));
@@ -134,6 +145,9 @@ await tab('scholarship');
 await expect(card(DISLIKE.id).count().then((n) => n === 0), '...the turned-down match is still hidden');
 await expect(shownIds().then((ids) => ids.join('|') === randomOrder(ofKind(expected, 'scholarship'), 7).map((m) => m.id).join('|')), '...scholarships are trimmed by what Waypoint learned, and shown in random order');
 await expect(kindCount('internship').then((n) => n === 0), '..."no more internships" hides the internships');
+await expect(page.evaluate(() => window.__seenInternships.length > 0 && window.__seenInternships.every((s) => !/\d/.test(s) || s.endsWith(' 0'))),
+  '...and the page never showed an Internships count above 0 while it loaded');
+await expect(page.evaluate((id) => !window.__seenCards.has(id), DISLIKE.id), '...nor flashed the turned-down match');
 for (const t of ['competition', 'community']) {
   await expect(kindCount(t).then((n) => n === ofKind(expected, t).length), `...and ${t} shows what Waypoint picked (${ofKind(expected, t).length} of ${ofKind(all, t).length})`);
 }
