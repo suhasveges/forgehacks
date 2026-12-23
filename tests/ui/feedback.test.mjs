@@ -6,6 +6,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { findMatches } from '../../public/js/matching.js';
 import { learn, rank } from '../../public/js/personalize.js';
+import { randomOrder } from '../../public/js/sort-matches.js';
 import { gradYearForGrade } from '../../public/js/profile-schema.js';
 
 const AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST;
@@ -38,6 +39,7 @@ await fetch(`http://${AUTH}/emulator/v1/projects/forgehacks-2026/accounts`, { me
 await fetch(`http://${FS}/emulator/v1/projects/forgehacks-2026/databases/(default)/documents`, { method: 'DELETE' });
 
 // ---------- Sign up ----------
+await page.addInitScript(() => { window.waypointSeed = 7; }); // a fixed seed, so the random order is the same every run
 await page.goto(HOME);
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 const dlg = page.locator('#account-dialog');
@@ -130,7 +132,7 @@ const expected = rank(all, model);
 await expect(card(LIKE.id).getByRole('button', { name: `Good match: ${LIKE.title}` }).getAttribute('aria-pressed').then((v) => v === 'true'), 'after a reload, the thumbs up is still pressed');
 await tab('scholarship');
 await expect(card(DISLIKE.id).count().then((n) => n === 0), '...the turned-down match is still hidden');
-await expect(shownIds().then((ids) => ids.join('|') === ofKind(expected, 'scholarship').map((m) => m.id).join('|')), '...scholarships are sorted and trimmed by what Waypoint learned');
+await expect(shownIds().then((ids) => ids.join('|') === randomOrder(ofKind(expected, 'scholarship'), 7).map((m) => m.id).join('|')), '...scholarships are trimmed by what Waypoint learned, and shown in random order');
 await expect(kindCount('internship').then((n) => n === 0), '..."no more internships" hides the internships');
 for (const t of ['competition', 'community']) {
   await expect(kindCount(t).then((n) => n === ofKind(expected, t).length), `...and ${t} shows what Waypoint picked (${ofKind(expected, t).length} of ${ofKind(all, t).length})`);

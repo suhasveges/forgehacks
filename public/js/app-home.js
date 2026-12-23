@@ -14,11 +14,12 @@
 //
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
-import { findMatches } from './matching.js';
+import { findMatches, tagLabel } from './matching.js';
 import { deadlineIcs, reportLink } from './listing-links.js';
 import { openOverview } from './overview.js';
 import { OPPORTUNITIES } from './opportunities-data.js';
 import { learn, rank } from './personalize.js';
+import { SORTS, sortChoices, skillChoices, randomOrder, applyChoices } from './sort-matches.js';
 import {
   saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine,
   listFeedback, setFeedback, clearFeedback, MAX_REASON_LENGTH,
@@ -84,6 +85,11 @@ let feedback = new Map();
 let model = null; // what js/personalize.js learned at sign-in (null until saves and feedback load)
 let askWhy = null; // id of the match whose "why" box is open after a thumbs down
 let undoHide = null; // { id, title, wasSaved, text }: the match just hidden, while its note shows
+// The Sort by and Skill menus, one pair for each kind tab: kind -> { sort, skill } (null = nothing chosen).
+let choices = {};
+// Decides the "random" order of the matches. Read once, so Save, thumbs and tab switches never reshuffle them.
+// (A test can set window.waypointSeed to get the same order every time.)
+const SEED = window.waypointSeed ?? Math.random();
 
 // ---------- Small helpers ----------
 function h(tag, props = {}, ...children) {
@@ -287,6 +293,19 @@ whyDialog.addEventListener('click', (e) => {
   else if (e.target.closest('[data-ics]')) downloadIcs(e.target.closest('[data-ics]').dataset.ics);
 });
 
+// The Sort by menu and the Skill menu (Volunteering has no Skill menu), on the left above the list.
+function drawMatchTools(skills) {
+  const tools = app.querySelector('[data-match-tools]');
+  const picked = choices[filter];
+  const menu = (name, label, first, options) => h('div', { class: 'match-tool' },
+    h('label', { htmlFor: `match-${name}`, text: label }),
+    h('select', { id: `match-${name}`, [`data-${name}`]: '' },
+      [['', first], ...options].map(([value, text]) => h('option', { value, text, selected: value === (picked[name] || '') }))));
+  tools.replaceChildren(
+    menu('sort', 'Sort by', 'Choose', sortChoices(filter).map((k) => [k, SORTS[k]])),
+    filter !== 'community' && menu('skill', 'Skill', 'Any skill', skills.map((k) => [k, tagLabel(k)])));
+}
+
 function drawMatches() {
   const filters = app.querySelector('[data-filters]');
   const inView = matches.filter(VIEWS[view].pick);
@@ -306,18 +325,30 @@ function drawMatches() {
     ...(undoHide && undoHide.text === matchStatus ? [' ', h('button', { type: 'button', class: 'link link-small', 'data-undo-hide': undoHide.id, text: 'Undo' })] : []));
   if (!profile) {
     note.textContent = '';
+    app.querySelector('[data-match-tools]').replaceChildren();
     list.replaceChildren(profile === undefined ? h('li', { class: 'empty', text: 'Finding your matches…' }) : h('li', { class: 'empty' },
       h('p', { text: 'Waypoint needs your grade and interests to find matches.' }),
       h('button', { type: 'button', class: 'button button-primary', 'data-open': 'edit', text: 'Finish my profile' })));
     return;
   }
-  const shown = inView.filter((m) => m.type === filter);
+  const ofKind = inView.filter((m) => m.type === filter);
+  // A skill chosen earlier may not be in this list any more (e.g. after a Save in the Saved view): then forget it.
+  const skills = skillChoices(ofKind, profile.interests || []);
+  choices[filter] ||= { sort: null, skill: null };
+  if (choices[filter].skill && !skills.includes(choices[filter].skill)) choices[filter].skill = null;
+  drawMatchTools(skills);
+  const shown = applyChoices(randomOrder(ofKind, SEED), choices[filter]);
   note.textContent = [
     VIEW_NOTES[view],
-    'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.',
+    'A yellow ring means the deadline is less than 30 days away.',
   ].filter(Boolean).join(' ');
   if (!shown.length) {
-    list.replaceChildren(h('li', { class: 'empty', text: VIEWS[view].empty(TYPES[filter].noun) }));
+    // Empty because of the menus: say so and offer to clear them. Otherwise the view's own message.
+    const picked = choices[filter].sort || choices[filter].skill;
+    list.replaceChildren(ofKind.length && picked ? h('li', { class: 'empty' },
+      h('p', { text: 'Nothing here with this sort and skill.' }),
+      h('button', { type: 'button', class: 'button button-small button-quiet', 'data-clear-choices': '', text: 'Clear sort and skill' }))
+      : h('li', { class: 'empty', text: VIEWS[view].empty(TYPES[filter].noun) }));
     return;
   }
   list.replaceChildren(...shown.map((m) => h('li', { class: `match${isSoon(m) ? ' is-soon' : ''}`, 'data-match-card': m.id },
@@ -672,10 +703,14 @@ app.addEventListener('click', (e) => {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
   }
-  const t = e.target.closest('[data-ics], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-clear-choices], [data-ics], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
-  if (d.ics) {
+  if ('clearChoices' in d) {
+    choices[filter] = { sort: null, skill: null };
+    drawMatches();
+    app.querySelector('[data-sort]')?.focus();
+  } else if (d.ics) {
     downloadIcs(d.ics);
   } else if (d.save) {
     toggleSave(d.save);
@@ -797,6 +832,16 @@ app.addEventListener('submit', (e) => {
 });
 
 app.addEventListener('change', (e) => {
+  // The Sort by or Skill menu: remember the choice for this kind, redraw, and keep the keyboard on the menu.
+  const menu = e.target.closest('[data-sort], [data-skill]');
+  if (menu) {
+    const name = 'sort' in menu.dataset ? 'sort' : 'skill';
+    choices[filter] ||= { sort: null, skill: null };
+    choices[filter][name] = menu.value || null;
+    drawMatches();
+    app.querySelector(`[data-${name}]`)?.focus();
+    return;
+  }
   const box = e.target.closest('[data-todo]');
   if (!box) return;
   const [id, i] = box.dataset.todo.split(':');
@@ -838,6 +883,7 @@ document.addEventListener('waypoint:account', (e) => {
     matchStatus = '';
     tab = 'matches';
     filter = null;
+    choices = {};
     view = 'all';
     month = startOfMonth(new Date());
     app.dataset.state = 'signed-out';

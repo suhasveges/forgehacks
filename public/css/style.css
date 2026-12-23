@@ -1169,6 +1169,25 @@ a.settings-row { text-decoration: none; }
   justify-content: space-between;
   gap: 0.75rem 1.5rem;
 }
+/* Sort by and Skill menus above the match list: a left-aligned row that wraps on narrow screens */
+.match-tools { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: flex-start; gap: 0.75rem 1.5rem; }
+.match-tools:empty { display: none; }
+.match-tool { display: grid; gap: 0.25rem; }
+.match-tool label { font-size: var(--step--1); font-weight: 700; }
+.match-tool select {
+  font: inherit;
+  min-height: var(--control-h-small);
+  min-width: 12rem;
+  max-width: 100%;
+  padding: 0.15rem 0.75rem 0;
+  border: 1.5px solid var(--field-border);
+  border-radius: 0;
+  background: var(--sheet);
+  color: var(--ink);
+  cursor: pointer;
+}
+.match-tool select:hover { border-color: var(--ink); }
+.match-tool select:focus-visible { outline: 2px solid var(--sign); outline-offset: 0; border-color: var(--sign); }
 .panel-title { font-size: var(--step-2); font-weight: 800; line-height: 1.2; }
 .panel-note { font-size: var(--step--1); color: var(--ink-soft); margin-top: -0.5rem; }
 .list-title { font-size: var(--step--1); font-weight: 800; margin-top: 1rem; }
