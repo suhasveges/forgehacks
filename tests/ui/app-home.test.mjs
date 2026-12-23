@@ -85,7 +85,7 @@ await app.waitFor({ state: 'visible' });
 await page.waitForFunction(() => document.querySelector('main.app').dataset.state === 'ready');
 await expect(page.locator('main.about').isHidden(), 'signed in: the description is hidden');
 await expect(app.locator('#app-greeting').textContent().then((t) => /, Ana$/.test(t)), 'greets the student by first name');
-await expect(app.locator('[data-summary]').textContent().then((t) => t.includes('10th grade') && t.includes('Harris County')), 'summary shows grade and county');
+await expect(app.locator('.app-summary, [data-summary]').count().then((n) => n === 0), 'no description of the student under the greeting');
 // What matching.js finds for Ana (it is unit-tested for every state); the page must show the same.
 const expected = findMatches({ birthYear: new Date().getFullYear() - 15, gradYear: gradYearForGrade(10), state: 'TX', county: 'Harris', opportunityTypes: ['scholarship'], interests: ['robotics', 'environment'] });
 const ofKind = (t) => expected.filter((m) => m.type === t);
