@@ -94,7 +94,7 @@ const COMP = ofKind('competition')[0];
 const titles = await app.locator('.match-title').allTextContents();
 await expect(titles.length > 0, `shows matches (${titles.length})`);
 await expect(titles.join('|') === ofKind('scholarship').map((m) => m.title).join('|'), `shows the real scholarships Ana qualifies for, best fit first (${titles.join(', ')})`);
-await expect(app.locator('.match-why').first().textContent().then((t) => t === SCH.reason), 'each match says why');
+await expect(app.locator('.match-summary').first().textContent().then((t) => t === SCH.summary), 'each match says in one sentence what it is');
 await page.screenshot({ path: `${OUT}/app-01-matches.png`, fullPage: true });
 
 // Category tabs: no "All", one kind picked at a time
@@ -140,7 +140,7 @@ await expect(ovw.textContent().then((t) => !/checked by the Waypoint team/i.test
 await page.screenshot({ path: `${OUT}/app-01c-overview.png` });
 await ovw.getByRole('button', { name: 'Close' }).click();
 await expect(ovw.isHidden(), '...and Close closes it');
-await app.locator('.match .match-why').first().click();
+await app.locator('.match .match-summary').first().click();
 await expect(ovw.isVisible(), 'a click anywhere on the card opens it too');
 await page.keyboard.press('Escape');
 await expect(ovw.isHidden(), '...and Escape closes it');

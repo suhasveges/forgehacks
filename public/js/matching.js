@@ -34,7 +34,7 @@ function statesRule(o) {
   return names.length <= 3 ? `Lives in ${listWords(names)}` : `Lives in ${names.slice(0, 3).join(', ')} or ${names.length - 3} more states`;
 }
 
-// Returns the opportunities this student qualifies for, best fit first, each with its reasons.
+// Returns the opportunities this student qualifies for, best fit first, each with the checks it passes.
 export function findMatches(p, list = OPPORTUNITIES, now = new Date()) {
   const today = startOfDay(now);
   const grade = gradeForGradYear(Number(p.gradYear), now);
@@ -83,16 +83,11 @@ export function findMatches(p, list = OPPORTUNITIES, now = new Date()) {
     // A state's own program (not a nearly-national one like Poetry Out Loud, open in 49 states)
     const local = !o.states.includes('ALL') && o.states.length <= 10;
     const score = shared.length * 2 + (wanted.includes(o.type) ? 3 : 0) + (dueIn !== null && dueIn < 30 ? 1 : 0) + (local ? 1 : 0);
-    const where = local ? `live in ${stateName}` : null;
-    const reason = shared.length
-      ? `You${where ? ` ${where},` : ''} listed ${listWords(shared.slice(0, 2).map(tagLabel))}${grade ? ` and you're in ${ordinal(grade)} grade` : ''}.`
-      : where ? `For students who ${where}${grade ? `, and you're in ${ordinal(grade)} grade` : ''}.`
-        : `Open to students in grades ${o.grades[0]} to ${o.grades[1]} anywhere in the US.`;
     out.push({
       ...o, due, dueIn,
       // Only a date the official page gives in full is shown as exact; others are "to confirm".
       dateSure: Boolean(due) && o.confidence === 'high',
-      checks, score, reason, wanted: wanted.includes(o.type),
+      checks, score, wanted: wanted.includes(o.type),
     });
   }
   // Best fit first; then the nearest deadline; listings with no deadline last.
