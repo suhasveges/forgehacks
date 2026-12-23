@@ -1230,6 +1230,22 @@ a.settings-row { text-decoration: none; }
   background: var(--field-border);
 }
 .match-summary { margin-top: 0.5rem; }
+/* Difficulty under a match's name: a 3-step meter, then its words */
+.match-difficulty {
+  display: flex;
+  align-items: center;
+  gap: 0.5em;
+  margin-top: 0.3rem;
+  font-size: var(--step--1);
+  font-weight: 700;
+  color: var(--ink-soft);
+}
+.difficulty-meter { display: inline-flex; align-items: flex-end; gap: 2px; }
+.difficulty-meter > span { width: 4px; border-radius: 1px; background: var(--rule); }
+.difficulty-meter > span:nth-child(1) { height: 0.45em; }
+.difficulty-meter > span:nth-child(2) { height: 0.7em; }
+.difficulty-meter > span:nth-child(3) { height: 0.95em; }
+.difficulty-meter > .is-on { background: var(--sign); }
 .match-why-open { margin-top: 0.5rem; }
 .step-list { list-style: decimal; padding-left: 1.25rem; font-size: var(--step--1); margin-top: 0.25rem; }
 .req-list { list-style: square; padding-left: 1.25rem; font-size: var(--step--1); margin-top: 0.25rem; }

@@ -109,9 +109,12 @@ await expect(app.locator('[data-filter="community"]').textContent().then((t) => 
 await app.locator('[data-filter="community"]').click();
 await expect(app.locator('.match').count().then((n) => n > 0 && n === ofKind('community').length), `the Volunteering tab shows the ${ofKind('community').length} volunteering listings`);
 await expect(app.locator('.match .draft-tag').count().then((n) => n === 0), '...with no Draft tags (they are real)');
-await expect(app.locator('.match-sub').first().textContent().then((t) => t.startsWith('Volunteering')), '...and labelled Volunteering');
+await expect(app.locator('.match .match-difficulty').count().then((n) => n === 0), '...with no difficulty (volunteering has none)');
 await page.screenshot({ path: `${OUT}/app-01b-volunteering.png`, fullPage: true });
 await app.locator('[data-filter="scholarship"]').click();
+await expect(app.locator('.match-sub').count().then((n) => n === 0), 'no "Scholarship | value | org" line on the matches');
+await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .match-difficulty').count()), '...each scholarship shows its difficulty under the name');
+await expect(app.locator('.match .match-difficulty').first().textContent().then((t) => /Beginner friendly|Intermediate|Competitive/.test(t)), '...as Beginner friendly, Intermediate or Competitive');
 
 // Details
 await expect(app.locator('.match details').count().then((n) => n === 0), 'no dropdowns on the cards');
