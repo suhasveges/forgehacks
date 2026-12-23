@@ -160,6 +160,8 @@ const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 let allMatches = []; // everything this student qualifies for
 let matches = []; // ...minus the ones already moved to the Tracker
 // ...and without the ones turned down (ranking only hides them; the order shown is random until a sort is picked).
+// Still loading the profile, or the saves and thumbs? Then no numbers are shown yet (a 0 would be wrong).
+const waiting = () => profile === undefined || Boolean(profile && !keptReady);
 function refreshMatches() {
   if (!keptReady) { matches = []; return; }
   const inTracker = new Set(mine.map((e) => e.matchId).filter(Boolean));
@@ -169,8 +171,7 @@ function refreshMatches() {
 // ---------- Drawing ----------
 function render() {
   if (!signedIn) return;
-  const loading = profile === undefined || (profile && !keptReady);
-  app.dataset.state = loading ? 'loading' : profile ? 'ready' : 'no-profile';
+  app.dataset.state = waiting() ? 'loading' : profile ? 'ready' : 'no-profile';
   drawTop();
   drawStats();
   drawTabs();
@@ -194,7 +195,7 @@ function drawStats() {
     h('li', { class: 'stat' }, h('button', {
       type: 'button', class: 'stat-button', 'data-view': v, 'aria-pressed': String(view === v),
       disabled: !profile || !keptReady,
-    }, h('strong', { text: String(matches.filter(pick).length) }), h('span', { text: label })))));
+    }, h('strong', { text: waiting() ? '\u00a0' : String(matches.filter(pick).length) }), h('span', { text: label })))));
   const badge = document.querySelector('[data-tracker-count]');
   badge.textContent = String(mine.length);
   badge.hidden = !mine.length;
@@ -320,7 +321,7 @@ function drawMatches() {
   filters.replaceChildren(
     ...Object.entries(TYPES).map(([t, { plural: name }]) => h('button', {
       type: 'button', class: 'filter', 'data-filter': t, 'aria-pressed': String(filter === t),
-    }, sym(t), `${name} ${counts[t]}`)),
+    }, sym(t), waiting() ? name : `${name} ${counts[t]}`)),
   );
 
   const list = app.querySelector('[data-match-list]');
@@ -331,7 +332,7 @@ function drawMatches() {
   if (!profile || !keptReady) {
     note.textContent = '';
     app.querySelector('[data-match-tools]').replaceChildren();
-    list.replaceChildren(profile === undefined || (profile && !keptReady) ? h('li', { class: 'empty', text: 'Finding your matches…' }) : h('li', { class: 'empty' },
+    list.replaceChildren(waiting() ? h('li', { class: 'empty', text: 'Finding your matches…' }) : h('li', { class: 'empty' },
       h('p', { text: 'Waypoint needs your grade and interests to find matches.' }),
       h('button', { type: 'button', class: 'button button-primary', 'data-open': 'edit', text: 'Finish my profile' })));
     return;

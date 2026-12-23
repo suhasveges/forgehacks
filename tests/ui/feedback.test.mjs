@@ -129,6 +129,14 @@ await page.addInitScript(() => {
   new MutationObserver(() => {
     const b = document.querySelector('[data-filter="internship"]');
     if (b) window.__seenInternships.push(b.textContent.trim());
+    // Every number drawn in the 3 boxes under the greeting and on the kind tabs, by label.
+    window.__seenNumbers ||= {};
+    document.querySelectorAll('.stat-button, [data-filter]').forEach((el) => {
+      const n = (el.querySelector('strong') || el).textContent.match(/\d+/)?.[0]; // a box's number is in bold
+      if (n === undefined) return;
+      const key = el.dataset.view ? `view:${el.dataset.view}` : `kind:${el.dataset.filter}`;
+      (window.__seenNumbers[key] ||= new Set()).add(n);
+    });
     document.querySelectorAll('[data-match-card]').forEach((c) => window.__seenCards.add(c.dataset.matchCard));
   }).observe(document, { childList: true, subtree: true, characterData: true });
 });
@@ -148,6 +156,14 @@ await expect(kindCount('internship').then((n) => n === 0), '..."no more internsh
 await expect(page.evaluate(() => window.__seenInternships.length > 0 && window.__seenInternships.every((s) => !/\d/.test(s) || s.endsWith(' 0'))),
   '...and the page never showed an Internships count above 0 while it loaded');
 await expect(page.evaluate((id) => !window.__seenCards.has(id), DISLIKE.id), '...nor flashed the turned-down match');
+await expect(page.evaluate(() => {
+  const now = {};
+  document.querySelectorAll('.stat-button, [data-filter]').forEach((el) => {
+    now[el.dataset.view ? `view:${el.dataset.view}` : `kind:${el.dataset.filter}`] = (el.querySelector('strong') || el).textContent.match(/\d+/)?.[0];
+  });
+  const keys = Object.keys(now);
+  return keys.length === 7 && keys.every((k) => now[k] !== undefined && [...(window.__seenNumbers[k] || [])].every((n) => n === now[k]));
+}), '...and the 3 boxes and the kind tabs never showed a number other than their real one (no 0 while loading)');
 for (const t of ['competition', 'community']) {
   await expect(kindCount(t).then((n) => n === ofKind(expected, t).length), `...and ${t} shows what Waypoint picked (${ofKind(expected, t).length} of ${ofKind(all, t).length})`);
 }
