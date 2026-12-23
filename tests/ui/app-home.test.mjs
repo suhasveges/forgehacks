@@ -193,6 +193,7 @@ await expect(open.textContent().then((t) => !/checked/i.test(t)), '...and no per
 await expect(page.locator('.site-footer .footer-updated').textContent().then((t) => /^Last updated \w+ \d+, \d{4}$/.test(t.trim())), 'the footer has the one "Last updated" date');
 await expect(open.locator('.match-quote').textContent().then((t) => t === SCH.deadlineText), '...and quote the deadline from the official page');
 await expect(open.getByRole('link', { name: 'Report a problem with this listing' }).getAttribute('href').then((h) => h.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?') && decodeURIComponent(h).includes(SCH.id)), '...and have a Report a problem email link naming the listing');
+await expect(open.locator('.match-actions').evaluate((el) => { const s = getComputedStyle(el); return s.borderTopStyle === 'solid' && s.borderTopWidth === '1px'; }), '...set off by a line above it, like the overview window');
 const FORMAT_WORDS = { online: 'Online', 'in-person': 'In person', both: 'Online and in person', mail: 'By mail' };
 await expect(app.locator('.match .format-tag').first().textContent().then((t) => t === FORMAT_WORDS[SCH.format]), 'every card says in bold if it is online, in person or both');
 await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .format-tag').count()), '...on every card');
