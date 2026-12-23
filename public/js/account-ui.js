@@ -12,7 +12,7 @@ import * as account from './auth.js';
 import { getThemeChoice, setThemeChoice } from './theme.js';
 import { startTour } from './tour.js';
 import {
-  validateProfile, checkCredentials, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
+  validateProfile, checkCredentials, isCompleteProfile, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
   TERMS_REQUIRED, STATE_NAMES,
 } from './profile-schema.js';
 
@@ -44,6 +44,7 @@ let stepIndex = 0;
 let profile = null;  // the signed-in student's saved profile, or null
 let currentUser = null;
 let loadError = false; // signed in, but the profile couldn't be read (e.g. no connection)
+let leftover = null;    // a saved document that isn't a whole profile (see isCompleteProfile), or null
 
 // Signed in and we KNOW there is no profile: a sign-up that is not finished yet.
 // A profile that failed to load is not that: the student must not get an empty sign-up form.
@@ -267,10 +268,12 @@ function renderProfile() {
     title.textContent = 'Your profile';
     profileView.querySelector('[data-lede]').textContent = 'Change any answer, then save.';
   } else {
-    title.textContent = mode === 'finish' && stepIndex === 0 ? 'Finish signing up' : STEP_COPY[step].title;
-    profileView.querySelector('[data-lede]').textContent = mode === 'finish' && stepIndex === 0
-      ? `You're signing up as ${currentUser?.email || 'your Google account'}. Answer two quick steps to create your Waypoint account. Closing this window cancels sign-up.`
-      : STEP_COPY[step].lede;
+    const first = mode === 'finish' && stepIndex === 0;
+    title.textContent = !first ? STEP_COPY[step].title : leftover ? 'Finish your profile' : 'Finish signing up';
+    profileView.querySelector('[data-lede]').textContent = !first ? STEP_COPY[step].lede
+      // The account already exists, so closing only signs out (nothing is deleted).
+      : leftover ? `Your account (${currentUser?.email || 'your Google account'}) is missing the answers Waypoint needs to find your matches. Answer two quick steps. Closing this window signs you out.`
+        : `You're signing up as ${currentUser?.email || 'your Google account'}. Answer two quick steps to create your Waypoint account. Closing this window cancels sign-up.`;
   }
   profileForm.querySelector('[data-submit]').textContent =
     mode === 'edit' ? 'Save changes' : !last ? 'Continue' : 'Create account';
@@ -365,7 +368,11 @@ function refreshProfile() {
       // Keep a profile we already have (e.g. a reload after saving failed); otherwise say so.
       loadError = !profile;
     } else {
-      profile = result.profile;
+      // Only a whole profile counts. A leftover one means the profile questions are asked
+      // again (filled in with what it has), instead of an empty "Your profile" form.
+      const data = result.profile;
+      profile = isCompleteProfile(data) ? data : null;
+      leftover = data && !profile ? data : null;
       loadError = false;
     }
     renderHeader();
@@ -462,13 +469,20 @@ async function googleSignup(button) {
     await refreshProfile();
     if (isPending()) {
       show('finish');
-      if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
+      prefillFinish(user);
     } else {
       show('done', { text: "You're signed in.", fine: 'You already had a Waypoint account, so your saved answers were kept.' });
     }
   } catch (err) {
     handleError(profileForm, err);
   }
+}
+
+// Fills in what we already know before the profile questions: a leftover document's answers
+// (its old "name" too), or else the name on the Google account.
+function prefillFinish(user) {
+  if (leftover) fillProfile({ ...leftover, displayName: leftover.displayName || leftover.name || user.displayName || '' });
+  else if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
 }
 
 // Decides from the profile just loaded (not an earlier check), so it always agrees with
@@ -478,7 +492,7 @@ async function afterSignIn({ user }) {
   await refreshProfile();
   if (isPending()) {
     show('finish');
-    if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
+    prefillFinish(user);
   } else {
     dialog.close();
   }
@@ -551,6 +565,7 @@ async function deleteAccount(button) {
   try {
     await busy(button, 'Deleting…', () => account.deleteMyAccount());
     profile = null;
+    leftover = null;
     show('done', { text: 'Your account is deleted.', fine: 'Your profile and saved opportunities are gone.' });
   } catch (err) {
     if (err?.code === 'auth/requires-recent-login') {
@@ -600,6 +615,7 @@ account.onUserChanged(async (user) => {
   currentUser = user;
   if (!user) {
     profile = null;
+    leftover = null;
     loadError = false;
     loadSeq++; // ignore any profile load still running for the previous user
     latestLoad = Promise.resolve();
@@ -612,7 +628,7 @@ account.onUserChanged(async (user) => {
   // e.g. the page was reloaded in the middle of a Google sign-up: pick up where they left off
   if (currentUser === user && isPending() && !dialog.open) {
     show('finish');
-    if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
+    prefillFinish(user);
   }
 });
 

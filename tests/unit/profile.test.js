@@ -96,3 +96,14 @@ test('grade and graduation year convert both ways, and roll over in August', () 
   // Every grade's year passes the profile check (and the matching rule in firestore.rules)
   for (const g of GRADES) assert.equal(validateProfile({ ...good(), gradYear: gradYearForGrade(g, NOW) }, NOW).ok, true);
 });
+
+test('a leftover document from the first test page is not a whole profile', async () => {
+  const { isCompleteProfile, gradYearForGrade } = await import('../../public/js/profile-schema.js');
+  const now = new Date('2026-12-22T12:00:00');
+  const whole = { displayName: 'Ana Ruiz', birthYear: 2010, gradYear: gradYearForGrade(10, now), state: 'TX', opportunityTypes: ['scholarship'], interests: ['math'] };
+  assert.equal(isCompleteProfile(whole, now), true, 'a whole profile');
+  assert.equal(isCompleteProfile({ ...whole, schemaVersion: 1, termsVersion: '2026-12-22', createdAt: {}, updatedAt: {} }, now), true, '...with the fields Firestore adds');
+  assert.equal(isCompleteProfile({ name: 'Jo Early', updatedAt: {} }, now), false, 'the leftover { name, updatedAt }');
+  assert.equal(isCompleteProfile({ ...whole, interests: [] }, now), false, 'a missing answer');
+  assert.equal(isCompleteProfile(null, now), false, 'nothing');
+});

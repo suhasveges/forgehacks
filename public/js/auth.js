@@ -24,7 +24,7 @@ import {
 import {
   doc, setDoc, getDoc, deleteDoc, serverTimestamp, collection, getDocs, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
-import { validateProfile, checkCredentials, SCHEMA_VERSION, TERMS_VERSION, TERMS_REQUIRED } from './profile-schema.js';
+import { validateProfile, checkCredentials, isCompleteProfile, SCHEMA_VERSION, TERMS_VERSION, TERMS_REQUIRED } from './profile-schema.js';
 
 export class WaypointError extends Error {
   constructor(message, { code = 'waypoint/error', fieldErrors = null, cause } = {}) {
@@ -77,8 +77,15 @@ function checkedProfile(profile) {
   return result.value;
 }
 
+// Is there any document at users/{uid}? (Even a leftover one: an account with one is never deleted.)
 async function hasProfile(uid) {
   return (await getDoc(profileRef(uid))).exists();
+}
+
+// Is there a whole profile (see isCompleteProfile), so the student can skip the profile questions?
+async function hasFinishedProfile(uid) {
+  const snap = await getDoc(profileRef(uid));
+  return snap.exists() && isCompleteProfile(snap.data());
 }
 
 // ---- Sign up and sign in ----
@@ -121,7 +128,7 @@ export async function signUpWithEmail({ email, password, profile, agreedToTerms 
 export async function signInWithEmail(email, password) {
   try {
     const { user } = await signInWithEmailAndPassword(auth, String(email).trim(), password);
-    return { user, needsProfile: !(await hasProfile(user.uid)) };
+    return { user, needsProfile: !(await hasFinishedProfile(user.uid)) };
   } catch (err) {
     throw toWaypointError(err);
   }
@@ -131,7 +138,7 @@ export async function signInWithEmail(email, password) {
 export async function signInWithGoogle() {
   try {
     const { user } = await signInWithPopup(auth, new GoogleAuthProvider());
-    return { user, needsProfile: !(await hasProfile(user.uid)) };
+    return { user, needsProfile: !(await hasFinishedProfile(user.uid)) };
   } catch (err) {
     throw toWaypointError(err);
   }
@@ -201,10 +208,15 @@ export async function completeProfile(profile, { agreedToTerms = false } = {}) {
   const user = requireUser();
   const value = checkedProfile(profile);
   try {
-    if (await hasProfile(user.uid)) return await updateMyProfile(profile);
+    const snap = await getDoc(profileRef(user.uid));
+    if (snap.exists() && isCompleteProfile(snap.data())) return await updateMyProfile(profile);
     if (agreedToTerms !== true) {
       throw new WaypointError('Some answers need fixing.', { code: 'waypoint/invalid-profile', fieldErrors: { terms: TERMS_REQUIRED } });
     }
+    // A leftover from the first test page ({ name, updatedAt }) can't be updated into a profile
+    // (the rules want its createdAt), so it is removed and the real profile is made in its place.
+    // Saves and Tracker entries live in their own collections and are not touched.
+    if (snap.exists()) await deleteDoc(profileRef(user.uid));
     await writeNewProfile(user.uid, value);
   } catch (err) {
     throw toWaypointError(err);

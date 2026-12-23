@@ -90,6 +90,15 @@ export function gradeForGradYear(gradYear, now = new Date()) {
   return GRADES.includes(grade) ? grade : null;
 }
 
+// True when a saved document is a whole profile: every question sign-up asks is answered and valid.
+// Not true for the leftovers the app's first test page (Dec 20) wrote at users/{uid}, which hold
+// only { name, updatedAt }: those students are asked the profile questions again.
+export function isCompleteProfile(data, now = new Date()) {
+  if (!data || typeof data !== 'object') return false;
+  const known = Object.fromEntries(PROFILE_FIELDS.filter((f) => f.key in data).map((f) => [f.key, data[f.key]]));
+  return validateProfile(known, now).ok;
+}
+
 export const MIN_PASSWORD_LENGTH = 8;
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
