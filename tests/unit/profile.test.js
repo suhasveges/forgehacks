@@ -75,7 +75,7 @@ test('firestore.rules uses the same lists as profile-schema.js', () => {
 test('the Terms and Privacy pages show the same date as TERMS_VERSION', () => {
   for (const page of ['terms.html', 'privacy.html']) {
     const html = readFileSync(new URL(`../../public/${page}`, import.meta.url), 'utf8');
-    const updated = html.match(/class="legal-updated">Last updated <time datetime="([\d-]+)">/);
+    const updated = html.match(/class="footer-updated">Last updated <time datetime="([\d-]+)">/);
     assert.ok(updated, `${page} has a "Last updated" date`);
     assert.equal(updated[1], TERMS_VERSION, `${page}'s date is TERMS_VERSION`);
   }
