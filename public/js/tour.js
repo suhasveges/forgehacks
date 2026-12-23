@@ -22,7 +22,7 @@ const STEPS = [
   { tab: null, target: '.account-name', title: 'Your profile',
     text: 'Your name opens your profile. Change your grade, state or interests there and your matches update.' },
   { tab: null, target: '.nav-settings', title: 'Settings',
-    text: 'Light or dark mode, this tour, the Privacy Policy and Terms, sign out and delete account.' },
+    text: 'Light or dark mode, this tour, sign out and delete account.' },
 ];
 
 const card = document.getElementById('tour');
