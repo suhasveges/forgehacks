@@ -249,6 +249,41 @@ function daysLeft(m) {
     h('small', { text: m.dateSure ? plural(m.dueIn, 'day') : 'date to confirm' }));
 }
 
+// "Why you match and what to do" opens in its own window, like the overview.
+const whyDialog = document.getElementById('why-dialog');
+function showWhyMatch(id) {
+  const m = matches.find((x) => x.id === id);
+  if (!m) return;
+  whyDialog.querySelector('#why-dialog-title').textContent = m.title;
+  whyDialog.querySelector('[data-why-body]').replaceChildren(h('div', { class: 'match-details' },
+    h('p', { class: 'list-title', text: 'Why you match' }),
+    h('ul', { class: 'checks' }, m.checks.map((c) => h('li', { class: `check ${c.met ? 'is-met' : 'is-unknown'}` },
+      h('span', { class: 'check-icon', 'aria-hidden': 'true' }),
+      h('div', {}, h('strong', { text: c.rule }), h('span', { text: c.why }))))),
+    m.requirements.length > 0 && h('p', { class: 'list-title', text: "Also needed (Waypoint can't check these)" }),
+    m.requirements.length > 0 && h('ul', { class: 'req-list' }, m.requirements.map((r) => h('li', { text: r }))),
+    h('p', { class: 'list-title', text: m.type === 'scholarship' ? 'How you apply' : 'How it runs' }),
+    h('p', { class: 'match-format-note', text: m.formatNote }),
+    h('p', { class: 'list-title', text: 'Steps to apply' }),
+    h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
+    h('p', { class: 'list-title', text: 'Deadline, from the official page' }),
+    h('blockquote', { class: 'match-quote', text: m.deadlineText }),
+    h('p', { class: 'match-source' },
+      h('a', { href: m.url, target: '_blank', rel: 'noopener', text: `Official page: ${m.org}` }),
+      h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' })),
+    h('p', { class: 'match-actions' },
+      // Only a date the official page gives in full goes into a calendar.
+      m.dateSure && h('button', { type: 'button', class: 'link link-small', 'data-ics': m.id, text: 'Add the deadline to my calendar' }),
+      h('a', { class: 'link link-small', href: reportLink(m), text: 'Report a problem with this listing' }))));
+  if (!whyDialog.open) whyDialog.showModal();
+  whyDialog.scrollTop = 0;
+}
+whyDialog.addEventListener('click', (e) => {
+  // The close button, or a click on the dark backdrop around the window
+  if (e.target === whyDialog || e.target.closest('[data-why-close]')) whyDialog.close();
+  else if (e.target.closest('[data-ics]')) downloadIcs(e.target.closest('[data-ics]').dataset.ics);
+});
+
 function drawMatches() {
   const filters = app.querySelector('[data-filters]');
   const inView = matches.filter(VIEWS[view].pick);
@@ -287,29 +322,11 @@ function drawMatches() {
     h('div', { class: 'match-main' },
       h('h3', { class: 'match-title' }, titleButton(m.id, m.title)),
       subLine([TYPES[m.type].label, m.value, m.org]),
-      // One sentence on what it is; why the student matches is in the details below.
+      // One sentence on what it is; why the student matches opens in its own window (showWhyMatch).
       h('p', { class: 'match-summary', text: m.summary }),
       h('p', { class: 'match-format' }, h('span', { class: 'format-tag', text: FORMATS[m.format] })),
-      h('details', { class: 'match-details' },
-        h('summary', { text: 'Why you match and what to do' }),
-        h('ul', { class: 'checks' }, m.checks.map((c) => h('li', { class: `check ${c.met ? 'is-met' : 'is-unknown'}` },
-          h('span', { class: 'check-icon', 'aria-hidden': 'true' }),
-          h('div', {}, h('strong', { text: c.rule }), h('span', { text: c.why }))))),
-        m.requirements.length > 0 && h('p', { class: 'list-title', text: "Also needed (Waypoint can't check these)" }),
-        m.requirements.length > 0 && h('ul', { class: 'req-list' }, m.requirements.map((r) => h('li', { text: r }))),
-        h('p', { class: 'list-title', text: m.type === 'scholarship' ? 'How you apply' : 'How it runs' }),
-        h('p', { class: 'match-format-note', text: m.formatNote }),
-        h('p', { class: 'list-title', text: 'Steps to apply' }),
-        h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
-        h('p', { class: 'list-title', text: 'Deadline, from the official page' }),
-        h('blockquote', { class: 'match-quote', text: m.deadlineText }),
-        h('p', { class: 'match-source' },
-          h('a', { href: m.url, target: '_blank', rel: 'noopener', text: `Official page: ${m.org}` }),
-          h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' })),
-        h('p', { class: 'match-actions' },
-          // Only a date the official page gives in full goes into a calendar.
-          m.dateSure && h('button', { type: 'button', class: 'link link-small', 'data-ics': m.id, text: 'Add the deadline to my calendar' }),
-          h('a', { class: 'link link-small', href: reportLink(m), text: 'Report a problem with this listing' })))),
+      h('p', { class: 'match-why-open' },
+        h('button', { type: 'button', class: 'link link-small', 'data-why-match': m.id, 'aria-haspopup': 'dialog', text: 'Why you match and what to do' }))),
     h('div', { class: 'match-side' }, daysLeft(m), saveButton(m), voteButtons(m),
       saved.has(m.id) && h('button', {
         type: 'button', class: 'link link-small', 'data-accept': m.id,
@@ -640,8 +657,12 @@ const focusCard = (id, sel) => (app.querySelector(`[data-mine-card="${id}"] ${se
 app.addEventListener('click', (e) => {
   // A click anywhere on a match card opens its overview, unless it is on a button, link or the details.
   const card = e.target.closest('[data-match-card]');
-  if (card && !e.target.closest('a, button, summary, .match-details, .why-form, input, label') && !window.getSelection()?.toString()) {
+  if (card && !e.target.closest('a, button, .why-form, input, label') && !window.getSelection()?.toString()) {
     showOverview(card.dataset.matchCard);
+    return;
+  }
+  if (e.target.closest('[data-why-match]')) {
+    showWhyMatch(e.target.closest('[data-why-match]').dataset.whyMatch);
     return;
   }
   if (e.target.closest('[data-overview]')) {
