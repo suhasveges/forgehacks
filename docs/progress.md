@@ -241,3 +241,8 @@
 - All 124 listings now have `format` and `formatNote`. For scholarships and grants the label means how you apply (70 online, 2 in person, 2 both); for internships and volunteering it means where you take part.
 - Cards show the label as a bold tag where the "Checked ... on ..." line was. When and where it was checked is still in the opened card, next to the official link. The open card says "How you apply" (scholarships) or "How it runs" (the rest), with the note.
 - The official pages don't say, so these labels are our best reading and worth a re-check: REACH Georgia interview (in person?), Arkansas A2A (set up through your counselor), NASA internships (in person at a center), Volunteer.gov (page wouldn't load), Project Linus drop-off, Girl Up clubs.
+
+## 2026-12-23: date span on the right of each card
+- New optional `opens` field: the day applications (or the event) open, added only where the listing's checked quote or steps give it (15 listings, e.g. Barron Prize, Cooke, Bright Futures, USACO, Audubon bird count).
+- Those cards show "opens – deadline" on the right (e.g. "Jan 7 – Mar 15"), with "to" for screen readers. Every other card is unchanged: just the deadline, or Rolling / No set date. The days-left line still counts to the deadline.
+- Tests: unit 37 (an opening day must be a real date before the deadline); browser test checks the Barron Prize span and a card with no opening day.
