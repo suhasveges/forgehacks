@@ -301,3 +301,17 @@
 - Bug: on reload, the 3 boxes under the greeting (matches for you, due in the next 30 days, saved) showed 0 for a split second, and the kind tabs showed "Scholarships 0" and so on.
 - Fix (`app-home.js`, `waiting()`): while the profile, saves or thumbs are still loading, the boxes show a blank space where the number goes and the kind tabs show just their names. The real numbers appear once everything has loaded.
 - Tests: `tests/ui/feedback.test.mjs` records every number drawn in the boxes and on the kind tabs during the reload and checks each only ever showed its real value (it failed before the fix). Unit 56, all 7 browser test files pass.
+
+## 2026-12-23: hand test of the whole app, and fixes
+- Drove every tab, button, dialog and form in a real browser (desktop light, phone 360px dark), on top of all the automatic tests (all passing).
+- Fixed:
+  - On a phone, the Calendar tab stuck out past the screen once the Tracker showed its count, so the page scrolled sideways.
+  - Small link-style buttons (Why you match, Edit, Mark finished, Remove) were under 24px tall; now at least 24px (WCAG 2.2 target size).
+  - The calendar opened on an empty month with nothing to do. A month with no deadlines now names the next one and has a "Show <month>" button (stays in the Calendar tab).
+  - "More details" said "These find you more matches"; GPA and first-gen only check more rules, school and goals aren't used. Now says what they do.
+  - Delete account didn't mention the Tracker or thumbs, which it also deletes.
+  - TEXAS Grant: the official link (hhloans.com) no longer exists. Now the Texas Comptroller's program page. Its "January 15" priority date came only from the dead page, so it is removed; the card says to ask the college's aid office.
+  - README described the feed as samples.
+- Re-read on their official pages (nothing changed but an unrelated banner): Connecticut Willis, Kansas Comprehensive Grant, Hack Club list.
+- Tests: new `tests/ui/layout.test.mjs` (18 checks; fails without the fixes). Unit 55, rules 25, auth 19, browser 429 checks.
+- Still on the signed-out page: made-up sample listings and claims the app doesn't do (next PR).

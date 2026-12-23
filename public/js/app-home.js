@@ -547,7 +547,20 @@ function drawCalendar() {
     sym(m.type),
     h('div', {}, h('strong', {}, titleButton(m.id, m.title)),
       h('span', { text: `${m.dateSure ? '' : 'Around '}${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ', saved' : ''}` }))))
-    : [h('li', { class: 'board-empty', text: 'No deadlines from your matches this month.' })]));
+    : [emptyMonth()]));
+}
+
+// A month with no deadlines points to the next month that has one, with a button to go there
+// (it stays on the Calendar tab), so an empty first month is never a dead end.
+function emptyMonth() {
+  const after = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+  const next = matches.filter((m) => m.due && m.due >= after).sort((a, b) => a.due - b.due)[0];
+  if (!next) return h('li', { class: 'board-empty', text: 'No deadlines from your matches this month.' });
+  const when = startOfMonth(next.due);
+  return h('li', { class: 'board-empty' },
+    h('div', {},
+      h('span', { text: `No deadlines from your matches this month. The next one is ${next.title}, ${next.dateSure ? '' : 'around '}${fmt(next.due, { month: 'long', day: 'numeric' })}.` }),
+      h('button', { type: 'button', class: 'button button-small button-quiet', 'data-month-go': toValue(when), text: `Show ${fmt(when, { month: 'long', year: 'numeric' })}` })));
 }
 
 // ---------- Keeping it in the account (js/tracker.js) ----------
@@ -690,7 +703,7 @@ app.addEventListener('click', (e) => {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
   }
-  const t = e.target.closest('[data-clear-choices], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-clear-choices], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-month-go], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
   if ('clearChoices' in d) {
@@ -733,6 +746,10 @@ app.addEventListener('click', (e) => {
   } else if (d.month) {
     month = new Date(month.getFullYear(), month.getMonth() + Number(d.month), 1);
     drawCalendar();
+  } else if (d.monthGo) {
+    month = startOfMonth(toDate(d.monthGo));
+    drawCalendar();
+    app.querySelector('[data-month="1"]')?.focus();
   } else if (t.hasAttribute('data-mine-add') || d.edit) {
     editing = d.edit || 'new';
     confirmRemove = null;
