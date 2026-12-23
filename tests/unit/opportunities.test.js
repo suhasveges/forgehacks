@@ -38,6 +38,17 @@ test('every listing has the fields the app needs, in the right shape', () => {
   }
 });
 
+test('every competition says if it is online, in person, both or by mail, and only competitions do', () => {
+  for (const o of OPPORTUNITIES) {
+    if (o.type === 'competition') {
+      assert.ok(['online', 'in-person', 'both', 'mail'].includes(o.format), `${o.id}: format`);
+      assert.ok(typeof o.formatNote === 'string' && o.formatNote.trim(), `${o.id}: formatNote`);
+    } else {
+      assert.equal(o.format, undefined, `${o.id}: format is only for competitions`);
+    }
+  }
+});
+
 test('no listing in the data has a deadline that has already passed', () => {
   const late = OPPORTUNITIES.filter((o) => o.deadline && o.deadline < '2026-12-22').map((o) => o.id);
   assert.deepEqual(late, []);

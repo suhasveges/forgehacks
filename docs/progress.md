@@ -229,3 +229,10 @@
 - Fix: `isCompleteProfile()` in `profile-schema.js`. Only a whole profile counts. A leftover opens "Finish your profile" (2 steps, name filled in, Terms box). Saving deletes the leftover and writes a real profile; saves and Tracker entries are separate collections and stay. An account with a leftover is never deleted: closing the window only signs out.
 - Tests: unit 35; new browser test `tests/ui/leftover-profile.test.mjs`; all browser tests pass. Rules unchanged.
 - After the deploy, a student with a leftover sees "Finish your profile" on their next visit and answers the questions once. Anything they typed into the empty form before was never saved.
+
+## 2026-12-23: competitions labeled online or in person
+- Each of the 17 competitions now has `format` (`online`, `in-person`, `both` or `mail`) and `formatNote` (one sentence saying why) in `opportunities-data.js`, checked on the official pages on 2026-12-23. The card's top line shows it next to "Competition", and the open card has a "How it runs" line. A unit test checks every competition has one and nothing else does.
+- 9 online, 3 in person (Congressional Art, Poetry Out Loud, JSHS), 4 both (Diamond Challenge, Stockholm Junior Water Prize, National History Day, Hack Club list), 1 by mail (Junior Duck Stamp).
+- Not stated on the official pages, so worth a re-check: whether Congressional Art entries can be mailed (each office sets this), whether Poetry Out Loud finals are always in person, and how NHD's school, regional and state rounds run (it varies by state).
+- Gotcha (Windows): port 8080 was taken by another program, so the UI tests ran with the Firestore emulator on 8081 (temporary edit to `firebase.json` and `firebase.js`, not committed).
+- Next: make every listing clickable, with an overview, website link and contact info.

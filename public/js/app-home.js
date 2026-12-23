@@ -21,6 +21,8 @@ const TYPES = {
   internship: { label: 'Internship', plural: 'Internships', noun: 'internships' },
   community: { label: 'Volunteering', plural: 'Volunteering', noun: 'volunteering opportunities' }, // id 'community' is what profiles and firestore.rules store
 };
+// How a competition runs (its "format" in opportunities-data.js), shown next to its kind.
+const FORMATS = { online: 'Online', 'in-person': 'In person', both: 'Online and in person', mail: 'By mail' };
 // The 3 numbers above the matches are also buttons: each shows only the matches it counts,
 // still split into the kind tabs (Scholarships, Competitions, ...). They show on Matches only.
 const VIEWS = {
@@ -228,7 +230,7 @@ function drawMatches() {
     h('div', { class: 'match-mark' }, sym(m.type)),
     h('div', { class: 'match-main' },
       h('h3', { class: 'match-title', text: m.title }),
-      subLine([TYPES[m.type].label, m.value, m.org]),
+      subLine([TYPES[m.type].label, FORMATS[m.format], m.value, m.org]),
       h('p', { class: 'match-why', text: m.reason }),
       h('p', { class: 'match-checked', text: `Checked ${fmt(parseCheck(m.checked), { month: 'short', day: 'numeric', year: 'numeric' })} on ${sourceDomain(m.url)}` }),
       h('details', { class: 'match-details' },
@@ -238,6 +240,8 @@ function drawMatches() {
           h('div', {}, h('strong', { text: c.rule }), h('span', { text: c.why }))))),
         m.requirements.length > 0 && h('p', { class: 'list-title', text: "Also needed (Waypoint can't check these)" }),
         m.requirements.length > 0 && h('ul', { class: 'req-list' }, m.requirements.map((r) => h('li', { text: r }))),
+        m.formatNote && h('p', { class: 'list-title', text: `How it runs: ${FORMATS[m.format]}` }),
+        m.formatNote && h('p', { text: m.formatNote }),
         h('p', { class: 'list-title', text: 'Steps to apply' }),
         h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
         h('p', { class: 'list-title', text: 'Deadline, from the official page' }),
