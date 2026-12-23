@@ -1239,6 +1239,9 @@ a.settings-row { text-decoration: none; }
 .match-details .match-source { margin-top: 0.75rem; font-size: var(--step--1); }
 .match-details .match-source a { color: var(--sign); font-weight: 700; }
 .match-side { display: grid; justify-items: end; gap: 0.6rem; }
+.match-checked { margin-top: 0.35rem; font-size: var(--step--1); color: var(--ink-soft); }
+.match-actions { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; margin-top: 0.75rem; }
+.match-suggest { margin-top: 1.25rem; }
 
 .due { display: grid; justify-items: end; line-height: 1.2; font-weight: 800; }
 .due small { font-size: var(--step--1); font-weight: 400; color: var(--ink-soft); }

@@ -12,6 +12,7 @@
 // after each profile save, and after sign-out. Student text is written with textContent only.
 import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
 import { findMatches, tagLabel } from './matching.js';
+import { deadlineIcs, reportLink, sourceDomain, suggestLink } from './listing-links.js';
 import { saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine } from './tracker.js';
 
 const TYPES = {
@@ -43,6 +44,7 @@ const HOURS_KINDS = ['internship', 'community'];
 
 // ---------- State ----------
 const app = document.getElementById('app');
+app.querySelector('[data-suggest]').href = suggestLink();
 let profile = null;
 let signedIn = false;
 let tab = 'matches';
@@ -228,6 +230,7 @@ function drawMatches() {
       h('h3', { class: 'match-title', text: m.title }),
       subLine([TYPES[m.type].label, m.value, m.org]),
       h('p', { class: 'match-why', text: m.reason }),
+      h('p', { class: 'match-checked', text: `Checked ${fmt(parseCheck(m.checked), { month: 'short', day: 'numeric', year: 'numeric' })} on ${sourceDomain(m.url)}` }),
       h('details', { class: 'match-details' },
         h('summary', { text: 'Why you match and what to do' }),
         h('ul', { class: 'checks' }, m.checks.map((c) => h('li', { class: `check ${c.met ? 'is-met' : 'is-unknown'}` },
@@ -242,7 +245,11 @@ function drawMatches() {
         h('p', { class: 'match-source' },
           h('a', { href: m.url, target: '_blank', rel: 'noopener', text: `Official page: ${m.org}` }),
           h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' }),
-          ` Checked by the Waypoint team on ${fmt(parseCheck(m.checked), { month: 'long', day: 'numeric', year: 'numeric' })}.`))),
+          ` Checked by the Waypoint team on ${fmt(parseCheck(m.checked), { month: 'long', day: 'numeric', year: 'numeric' })}.`),
+        h('p', { class: 'match-actions' },
+          // Only a date the official page gives in full goes into a calendar.
+          m.dateSure && h('button', { type: 'button', class: 'link link-small', 'data-ics': m.id, text: 'Add the deadline to my calendar' }),
+          h('a', { class: 'link link-small', href: reportLink(m), text: 'Report a problem with this listing' })))),
     h('div', { class: 'match-side' }, daysLeft(m), saveButton(m),
       saved.has(m.id) && h('button', {
         type: 'button', class: 'link link-small', 'data-accept': m.id,
@@ -502,13 +509,27 @@ function gotIn(id) {
 }
 
 const findMine = (id) => mine.find((x) => x.id === id);
+// The .ics file is made here in the browser and saved by the student's browser; nothing is sent.
+function downloadIcs(id) {
+  const m = allMatches.find((x) => x.id === id);
+  if (!m?.deadline) return;
+  const url = URL.createObjectURL(new Blob([deadlineIcs(m)], { type: 'text/calendar' }));
+  const a = h('a', { href: url, download: `${m.id}-deadline.ics` });
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
 const focusCard = (id, sel) => (app.querySelector(`[data-mine-card="${id}"] ${sel}`) || app.querySelector(`[data-mine-card="${id}"]`))?.focus();
 
 app.addEventListener('click', (e) => {
-  const t = e.target.closest('[data-save], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-ics], [data-save], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
-  if (d.save) {
+  if (d.ics) {
+    downloadIcs(d.ics);
+  } else if (d.save) {
     toggleSave(d.save);
     // Keep the keyboard where it was after the list is redrawn
     app.querySelector(`[data-save="${d.save}"]`)?.focus();

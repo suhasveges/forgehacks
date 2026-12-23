@@ -1,5 +1,6 @@
 // Signed out: the description page, where only Sign in / Sign up do anything.
 // Signed in: the app (js/app-home.js): matches from the profile, save, "I got in", the tracker of what you are in, calendar, sign-out clears it.
+import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { findMatches } from '../../public/js/matching.js';
 import { gradYearForGrade } from '../../public/js/profile-schema.js';
@@ -119,6 +120,22 @@ const open = app.locator('.match-details[open]');
 await expect(open.getByRole('link', { name: /^Official page/ }).getAttribute('href').then((h) => h === SCH.url), '...link to the official page');
 await expect(open.locator('.match-source').textContent().then((t) => /Checked by the Waypoint team on \w+ \d+, \d{4}/.test(t)), '...say when it was checked');
 await expect(open.locator('.match-quote').textContent().then((t) => t === SCH.deadlineText), '...and quote the deadline from the official page');
+await expect(open.getByRole('link', { name: 'Report a problem with this listing' }).getAttribute('href').then((h) => h.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?') && decodeURIComponent(h).includes(SCH.id)), '...and have a Report a problem email link naming the listing');
+await expect(app.locator('.match-checked').first().textContent().then((t) => /^Checked \w+ \d+, \d{4} on [a-z0-9.-]+\.[a-z]+$/.test(t) && t.endsWith(new URL(SCH.url).hostname.replace(/^www\./, ''))), 'every card shows when it was checked and on which site');
+await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .match-checked').count()), '...on every card');
+// Add to calendar: only for a deadline the official page gives in full
+const sure = ofKind('scholarship').find((m) => m.dateSure);
+const unsure = ofKind('scholarship').find((m) => !m.dateSure);
+const cardOf = (m) => app.locator('.match', { has: page.getByRole('heading', { name: m.title, exact: true }) });
+await cardOf(sure).locator('details').evaluate((d) => { d.open = true; });
+const [dl] = await Promise.all([page.waitForEvent('download'), cardOf(sure).getByRole('button', { name: 'Add the deadline to my calendar' }).click()]);
+const ics = readFileSync(await dl.path(), 'utf8');
+await expect(dl.suggestedFilename() === `${sure.id}-deadline.ics` && ics.includes(`DTSTART;VALUE=DATE:${sure.deadline.replace(/-/g, '')}`), `Add to calendar downloads an .ics file on the deadline (${sure.title})`);
+if (unsure) {
+  await cardOf(unsure).locator('details').evaluate((d) => { d.open = true; });
+  await expect(cardOf(unsure).getByRole('button', { name: 'Add the deadline to my calendar' }).count().then((n) => n === 0), '...and is not offered when the date is still to confirm');
+}
+await expect(app.locator('[data-suggest]').getAttribute('href').then((h) => h.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?subject=Suggest')), 'Matches ends with a Suggest an opportunity email link');
 
 await expect(page.locator('[data-draft-note], .draft-tag').count().then((n) => n === 0), 'no Draft note or Draft tags anywhere');
 await expect(page.locator('.site-footer').textContent().then((t) => !/work in progress|samples/i.test(t)), 'the footer no longer says work in progress');
