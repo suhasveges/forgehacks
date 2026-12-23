@@ -1253,6 +1253,10 @@ a.settings-row { text-decoration: none; }
 }
 .match-details[open] summary { margin-bottom: 0.5rem; }
 .step-list { list-style: decimal; padding-left: 1.25rem; font-size: var(--step--1); margin-top: 0.25rem; }
+.req-list { list-style: square; padding-left: 1.25rem; font-size: var(--step--1); margin-top: 0.25rem; }
+.match-quote { margin: 0.25rem 0 0; padding-left: 0.75rem; border-left: 3px solid var(--rule); font-size: var(--step--1); color: var(--ink-soft); }
+.match-details .match-source { margin-top: 0.75rem; font-size: var(--step--1); }
+.match-details .match-source a { color: var(--sign); font-weight: 700; }
 .match-side { display: grid; justify-items: end; gap: 0.6rem; }
 
 .due { display: grid; justify-items: end; line-height: 1.2; font-weight: 800; }
