@@ -1,5 +1,5 @@
 // The overview window: what a listing is, its official website and how to reach the people who run it.
-// Opened by pressing a listing's name (or anywhere on a match card) in Matches, the Tracker or the Calendar.
+// Opened by pressing a listing's name in Matches, the Tracker or the Calendar (not the rest of a match card).
 // Everything shown comes from the listing in opportunities-data.js; contact info was checked on the
 // official site on the date in contact.checked. Nothing here is sent anywhere.
 import { STATE_NAMES, US_STATES } from './profile-schema.js';

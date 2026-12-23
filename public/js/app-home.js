@@ -681,16 +681,11 @@ const findMine = (id) => mine.find((x) => x.id === id);
 const focusCard = (id, sel) => (app.querySelector(`[data-mine-card="${id}"] ${sel}`) || app.querySelector(`[data-mine-card="${id}"]`))?.focus();
 
 app.addEventListener('click', (e) => {
-  // A click anywhere on a match card opens its overview, unless it is on a button, link or the details.
-  const card = e.target.closest('[data-match-card]');
-  if (card && !e.target.closest('a, button, .why-form, input, label') && !window.getSelection()?.toString()) {
-    showOverview(card.dataset.matchCard);
-    return;
-  }
   if (e.target.closest('[data-why-match]')) {
     showWhyMatch(e.target.closest('[data-why-match]').dataset.whyMatch);
     return;
   }
+  // Only a listing's name opens its overview, not a click elsewhere on the card.
   if (e.target.closest('[data-overview]')) {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
