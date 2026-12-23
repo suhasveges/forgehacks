@@ -12,7 +12,7 @@
 // after each profile save, and after sign-out. Student text is written with textContent only.
 import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
 import { findMatches, tagLabel } from './matching.js';
-import { deadlineIcs, reportLink, sourceDomain, suggestLink } from './listing-links.js';
+import { deadlineIcs, reportLink, suggestLink } from './listing-links.js';
 import { saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine } from './tracker.js';
 
 const TYPES = {
@@ -21,7 +21,8 @@ const TYPES = {
   internship: { label: 'Internship', plural: 'Internships', noun: 'internships' },
   community: { label: 'Volunteering', plural: 'Volunteering', noun: 'volunteering opportunities' }, // id 'community' is what profiles and firestore.rules store
 };
-// How a competition runs (its "format" in opportunities-data.js), shown next to its kind.
+// How a listing runs (its "format" in opportunities-data.js): for scholarships, how you apply;
+// for everything else, where you take part. Shown in bold on every card.
 const FORMATS = { online: 'Online', 'in-person': 'In person', both: 'Online and in person', mail: 'By mail' };
 // The 3 numbers above the matches are also buttons: each shows only the matches it counts,
 // still split into the kind tabs (Scholarships, Competitions, ...). They show on Matches only.
@@ -230,9 +231,9 @@ function drawMatches() {
     h('div', { class: 'match-mark' }, sym(m.type)),
     h('div', { class: 'match-main' },
       h('h3', { class: 'match-title', text: m.title }),
-      subLine([TYPES[m.type].label, FORMATS[m.format], m.value, m.org]),
+      subLine([TYPES[m.type].label, m.value, m.org]),
       h('p', { class: 'match-why', text: m.reason }),
-      h('p', { class: 'match-checked', text: `Checked ${fmt(parseCheck(m.checked), { month: 'short', day: 'numeric', year: 'numeric' })} on ${sourceDomain(m.url)}` }),
+      h('p', { class: 'match-format' }, h('span', { class: 'format-tag', text: FORMATS[m.format] })),
       h('details', { class: 'match-details' },
         h('summary', { text: 'Why you match and what to do' }),
         h('ul', { class: 'checks' }, m.checks.map((c) => h('li', { class: `check ${c.met ? 'is-met' : 'is-unknown'}` },
@@ -240,8 +241,8 @@ function drawMatches() {
           h('div', {}, h('strong', { text: c.rule }), h('span', { text: c.why }))))),
         m.requirements.length > 0 && h('p', { class: 'list-title', text: "Also needed (Waypoint can't check these)" }),
         m.requirements.length > 0 && h('ul', { class: 'req-list' }, m.requirements.map((r) => h('li', { text: r }))),
-        m.formatNote && h('p', { class: 'list-title', text: `How it runs: ${FORMATS[m.format]}` }),
-        m.formatNote && h('p', { text: m.formatNote }),
+        h('p', { class: 'list-title', text: `${m.type === 'scholarship' ? 'How you apply' : 'How it runs'}: ${FORMATS[m.format]}` }),
+        h('p', { class: 'match-format-note', text: m.formatNote }),
         h('p', { class: 'list-title', text: 'Steps to apply' }),
         h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
         h('p', { class: 'list-title', text: 'Deadline, from the official page' }),

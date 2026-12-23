@@ -236,3 +236,8 @@
 - Not stated on the official pages, so worth a re-check: whether Congressional Art entries can be mailed (each office sets this), whether Poetry Out Loud finals are always in person, and how NHD's school, regional and state rounds run (it varies by state).
 - Gotcha (Windows): port 8080 was taken by another program, so the UI tests ran with the Firestore emulator on 8081 (temporary edit to `firebase.json` and `firebase.js`, not committed).
 - Next: make every listing clickable, with an overview, website link and contact info.
+
+## 2026-12-23: every listing labeled online or in person
+- All 124 listings now have `format` and `formatNote`. For scholarships and grants the label means how you apply (70 online, 2 in person, 2 both); for internships and volunteering it means where you take part.
+- Cards show the label as a bold tag where the "Checked ... on ..." line was. When and where it was checked is still in the opened card, next to the official link. The open card says "How you apply" (scholarships) or "How it runs" (the rest), with the note.
+- The official pages don't say, so these labels are our best reading and worth a re-check: REACH Georgia interview (in person?), Arkansas A2A (set up through your counselor), NASA internships (in person at a center), Volunteer.gov (page wouldn't load), Project Linus drop-off, Girl Up clubs.

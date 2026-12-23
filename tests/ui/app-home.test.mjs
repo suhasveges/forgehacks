@@ -121,8 +121,10 @@ await expect(open.getByRole('link', { name: /^Official page/ }).getAttribute('hr
 await expect(open.locator('.match-source').textContent().then((t) => /Checked by the Waypoint team on \w+ \d+, \d{4}/.test(t)), '...say when it was checked');
 await expect(open.locator('.match-quote').textContent().then((t) => t === SCH.deadlineText), '...and quote the deadline from the official page');
 await expect(open.getByRole('link', { name: 'Report a problem with this listing' }).getAttribute('href').then((h) => h.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?') && decodeURIComponent(h).includes(SCH.id)), '...and have a Report a problem email link naming the listing');
-await expect(app.locator('.match-checked').first().textContent().then((t) => /^Checked \w+ \d+, \d{4} on [a-z0-9.-]+\.[a-z]+$/.test(t) && t.endsWith(new URL(SCH.url).hostname.replace(/^www\./, ''))), 'every card shows when it was checked and on which site');
-await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .match-checked').count()), '...on every card');
+const FORMAT_WORDS = { online: 'Online', 'in-person': 'In person', both: 'Online and in person', mail: 'By mail' };
+await expect(app.locator('.match .format-tag').first().textContent().then((t) => t === FORMAT_WORDS[SCH.format]), 'every card says in bold if it is online, in person or both');
+await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .format-tag').count()), '...on every card');
+await expect(open.locator('.match-format-note').textContent().then((t) => t === SCH.formatNote), '...and the details say why');
 // Add to calendar: only for a deadline the official page gives in full
 const sure = ofKind('scholarship').find((m) => m.dateSure);
 const unsure = ofKind('scholarship').find((m) => !m.dateSure);
