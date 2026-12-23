@@ -200,6 +200,53 @@ test('createdAt of a saved item cannot change', async () => {
   await assertFails(updateDoc(ref, { createdAt: Timestamp.fromMillis(0), updatedAt: serverTimestamp() }));
 });
 
+// ---- The Tracker: users/{uid}/mine/{entryId} ----
+const mine = (overrides = {}) => ({
+  title: 'Food Drive Team Lead', type: 'community', org: 'Riverbend Pantry', matchId: null,
+  start: '2027-01-10', end: '2027-03-01', goal: 20, hours: 3, todos: [{ text: 'Bring the sheet', done: false }],
+  finished: false, createdAt: serverTimestamp(), updatedAt: serverTimestamp(), ...overrides,
+});
+
+test('a user can add, change, list and remove their own Tracker entries', async () => {
+  const ref = doc(as('alice'), 'users/alice/mine/abc123');
+  await assertSucceeds(setDoc(ref, mine()));
+  await assertSucceeds(setDoc(doc(as('alice'), 'users/alice/mine/fromMatch1'), mine({ matchId: 'us-davidson-fellows-scholarship-2027', start: null, end: null, goal: null, hours: 0, todos: [] })));
+  await assertSucceeds(updateDoc(ref, { hours: 4, finished: true, updatedAt: serverTimestamp() }));
+  await assertSucceeds(getDocs(collection(as('alice'), 'users/alice/mine')));
+  await assertSucceeds(deleteDoc(ref));
+});
+
+test("a user cannot see or change someone else's Tracker", async () => {
+  await env.withSecurityRulesDisabled((c) => setDoc(doc(c.firestore(), 'users/bob/mine/x1'), mine({ createdAt: T0, updatedAt: T0 })));
+  await assertFails(getDocs(collection(as('alice'), 'users/bob/mine')));
+  await assertFails(getDoc(doc(as('alice'), 'users/bob/mine/x1')));
+  await assertFails(setDoc(doc(as('alice'), 'users/bob/mine/y1'), mine()));
+  await assertFails(updateDoc(doc(as('alice'), 'users/bob/mine/x1'), { hours: 9, updatedAt: serverTimestamp() }));
+  await assertFails(deleteDoc(doc(as('alice'), 'users/bob/mine/x1')));
+  await assertFails(getDoc(doc(guest(), 'users/bob/mine/x1')));
+});
+
+test('bad Tracker entries are refused', async () => {
+  const ref = doc(as('alice'), 'users/alice/mine/abc123');
+  for (const override of [
+    { title: '' }, { title: 'x'.repeat(121) }, { type: 'party' }, { org: 'x'.repeat(121) },
+    { matchId: 'Bad ID!' }, { start: 'Jan 10' }, { end: '2027-01-01' }, { goal: 0 }, { goal: 2.5 }, { goal: 2001 },
+    { hours: -1 }, { hours: 10001 }, { hours: '3' }, { todos: Array(31).fill({ text: 'x', done: false }) },
+    { finished: 'no' }, { extra: true }, { updatedAt: T0 }, { createdAt: T0 },
+  ]) {
+    await assertFails(setDoc(ref, mine(override)), JSON.stringify(override).slice(0, 80));
+  }
+  await assertFails(setDoc(ref, without(mine(), 'todos')), 'missing field');
+  await assertFails(setDoc(doc(as('alice'), 'users/alice/mine/bad_id!'), mine()), 'bad entry id');
+});
+
+test('createdAt of a Tracker entry cannot change, and end cannot move before start', async () => {
+  const ref = doc(as('alice'), 'users/alice/mine/abc123');
+  await assertSucceeds(setDoc(ref, mine()));
+  await assertFails(updateDoc(ref, { createdAt: T0, updatedAt: serverTimestamp() }));
+  await assertFails(updateDoc(ref, { end: '2027-01-01', updatedAt: serverTimestamp() }));
+});
+
 test('every other collection is denied by default', async () => {
   await assertFails(setDoc(doc(as('alice'), 'anything/else'), { a: 1 }));
   await assertFails(getDoc(doc(as('alice'), 'anything/else')));

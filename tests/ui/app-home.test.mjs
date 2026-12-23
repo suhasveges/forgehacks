@@ -221,6 +221,19 @@ await tracker.locator('.mine-card', { hasText: SCH.title }).getByRole('button', 
 await expect(tracker.locator('.mine-group[aria-label="Finished"] .mine-title').allTextContents().then((t) => t.join() === SCH.title), 'Mark finished moves it under Finished');
 await page.screenshot({ path: `${OUT}/app-02-tracker.png`, fullPage: true });
 
+// Everything is kept in the account: reload the page and it is all still there
+await page.waitForTimeout(500); // let the last writes finish
+await page.reload();
+await page.waitForFunction(() => document.querySelector('main.app').dataset.state === 'ready');
+await page.waitForFunction(() => document.querySelector('[data-tracker-count]').textContent === '3');
+await expect(stat('saved').locator('strong').textContent().then((t) => t === '1'), 'after a reload: the saved match is still saved');
+await page.locator('[data-tab="tracker"]').click();
+await expect(tracker.locator('.mine-title').allTextContents().then((t) => [SCH.title, 'Food Drive Team Lead', 'Summer Coding Internship'].every((x) => t.includes(x))), '...the Tracker entries are still there (with the edit)');
+await expect(food.locator('.mine-hours').textContent().then((t) => t.includes('1 hour of 20')), '...with their hours');
+await expect(food.getByRole('checkbox', { name: 'Bring the sign-up sheet' }).isChecked(), '...and ticked to-dos');
+await expect(tracker.locator('.mine-group[aria-label="Finished"] .mine-title').allTextContents().then((t) => t.join() === SCH.title), '...and what was marked finished');
+await expect(tracker.locator('.mine-card', { hasText: 'Summer Coding' }).locator('.mine-dates').textContent().then((t) => t.startsWith('From ')), '...and their dates');
+
 // No button in the Tracker switches tabs
 let pressed = 0;
 for (let i = 0; i < 60; i++) {

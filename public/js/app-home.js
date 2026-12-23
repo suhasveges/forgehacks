@@ -4,13 +4,15 @@
 // already in (accepted to, or doing now), with dates, hours and to-dos. No button inside
 // a tab switches to another tab; only the Matches / Tracker / Calendar tabs at the top do.
 // The opportunities are real, hand-checked listings (js/opportunities-data.js) for every state
-// and DC; js/matching.js decides which ones fit. Saves and tracker entries still live only in
-// this page for now (gone after a reload); later they go through tracker.js (Firestore).
+// and DC; js/matching.js decides which ones fit. Saves and Tracker entries are kept in the
+// student's account (js/tracker.js, Firestore): loaded once at sign-in, then each change is
+// shown at once and written straight away. If a write fails, the page reloads what is saved.
 //
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
 import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
 import { findMatches, tagLabel } from './matching.js';
+import { saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine } from './tracker.js';
 
 const TYPES = {
   scholarship: { label: 'Scholarship', plural: 'Scholarships', noun: 'scholarships' },
@@ -53,7 +55,7 @@ let saved = new Map();
 // { id, matchId (or null if added by hand), title, type, org, start, end (Date or null),
 //   goal (hours or null), hours, todos: [{ text, done }], finished }
 let mine = [];
-let mineSeq = 0;
+let keptLoad = 0; // only the newest load of saves and Tracker entries counts
 let editing = null; // null = form closed, 'new' = adding, or the id of the entry being edited
 let confirmRemove = null; // id of the entry whose Remove is waiting for "Yes, remove"
 let matchStatus = ''; // short note on Matches, e.g. after "I got in"
@@ -390,13 +392,11 @@ function saveMineForm(form) {
     return null;
   }
   const fields = { title, type: form.elements.type.value in TYPES ? form.elements.type.value : 'scholarship', org: form.elements.org.value.trim(), start, end, goal };
-  let e = mine.find((x) => x.id === editing);
-  if (e) Object.assign(e, fields);
-  else {
-    e = { id: `mine-${++mineSeq}`, matchId: null, hours: 0, todos: [], finished: false, ...fields };
-    mine.push(e);
-  }
+  const e = mine.find((x) => x.id === editing);
+  if (!e) return { fields }; // new: added by the submit handler, which waits for its id
+  Object.assign(e, fields);
   editing = null;
+  keepEntry(e);
   return e;
 }
 
@@ -428,11 +428,70 @@ function drawCalendar() {
     : [h('li', { class: 'board-empty', text: 'No deadlines from your matches this month.' })]));
 }
 
+// ---------- Keeping it in the account (js/tracker.js) ----------
+const toEntry = (d) => ({ ...d, start: toDate(d.start), end: toDate(d.end), todos: d.todos || [] });
+const toStored = (e) => ({ ...e, start: toValue(e.start) || null, end: toValue(e.end) || null });
+
+async function loadKept() {
+  const seq = ++keptLoad;
+  try {
+    const [items, entries] = await Promise.all([listSaved(), listMine()]);
+    if (seq !== keptLoad || !signedIn) return; // signed out, or a newer load started
+    saved = new Map(items.map((i) => [i.opportunityId, { status: i.status, done: new Set(i.completedSteps) }]));
+    mine = entries.map(toEntry);
+  } catch {
+    if (seq !== keptLoad) return;
+    showSyncAlert("Couldn't load your saved opportunities and Tracker. Check your connection, then reload the page.");
+  }
+  refreshMatches();
+  render();
+}
+
+function showSyncAlert(text) {
+  const box = app.querySelector('[data-sync-alert]');
+  box.textContent = text;
+  box.hidden = !text;
+}
+
+// Runs one write. If it fails, says so and shows what is really saved.
+async function keep(write) {
+  try {
+    await write();
+  } catch {
+    showSyncAlert("Couldn't save your last change. Check your connection and try again; the page now shows what is saved.");
+    await loadKept();
+  }
+}
+const keepEntry = (e) => keep(() => updateMine(e.id, toStored(e)));
+
+// Adds a Tracker entry (from the form, or "I got in" on a saved match) and returns it.
+// It shows at once; the write goes on in the background (keep() reloads if it fails).
+function addEntry(fields, fromSaved = null) {
+  const e = { id: newMineId(), matchId: null, hours: 0, todos: [], finished: false, ...fields };
+  mine.push(e);
+  keep(() => addMine(toStored(e), { id: e.id, fromSaved }));
+  return e;
+}
+
 // ---------- Actions ----------
 function toggleSave(id) {
-  if (saved.has(id)) saved.delete(id);
-  else saved.set(id, { status: 'saved', done: new Set() });
+  const now = !saved.has(id);
+  if (now) saved.set(id, { status: 'saved', done: new Set() });
+  else saved.delete(id);
   render();
+  keep(() => (now ? saveOpportunity(id) : unsaveOpportunity(id)));
+}
+
+function gotIn(id) {
+  // "I got in": the match moves to the Tracker. You stay on Matches.
+  const m = matches.find((x) => x.id === id);
+  if (!m) return;
+  addEntry({ matchId: m.id, title: m.title, type: m.type, org: m.org, start: null, end: null, goal: null }, saved.has(m.id) ? m.id : null);
+  saved.delete(m.id);
+  refreshMatches();
+  matchStatus = `Nice! ${m.title} is now in your Tracker.`;
+  render();
+  app.querySelector(`[data-filter="${filter}"]`)?.focus();
 }
 
 const findMine = (id) => mine.find((x) => x.id === id);
@@ -447,15 +506,7 @@ app.addEventListener('click', (e) => {
     // Keep the keyboard where it was after the list is redrawn
     app.querySelector(`[data-save="${d.save}"]`)?.focus();
   } else if (d.accept) {
-    // "I got in": the match moves to the Tracker. You stay on Matches.
-    const m = matches.find((x) => x.id === d.accept);
-    if (!m) return;
-    saved.delete(m.id);
-    mine.push({ id: `mine-${++mineSeq}`, matchId: m.id, title: m.title, type: m.type, org: m.org, start: null, end: null, goal: null, hours: 0, todos: [], finished: false });
-    refreshMatches();
-    matchStatus = `Nice! ${m.title} is now in your Tracker.`;
-    render();
-    app.querySelector(`[data-filter="${filter}"]`)?.focus();
+    gotIn(d.accept);
   } else if (d.filter) {
     filter = d.filter;
     matchStatus = '';
@@ -488,6 +539,7 @@ app.addEventListener('click', (e) => {
     m.finished = !m.finished;
     render();
     focusCard(m.id, '[data-finish]');
+    keepEntry(m);
   } else if (d.remove) {
     confirmRemove = d.remove;
     drawTracker();
@@ -497,17 +549,20 @@ app.addEventListener('click', (e) => {
     drawTracker();
     app.querySelector(`[data-remove="${d.removeNo}"]`)?.focus();
   } else if (d.removeYes) {
-    mine = mine.filter((x) => x.id !== d.removeYes);
-    if (editing === d.removeYes) editing = null;
+    const id = d.removeYes;
+    mine = mine.filter((x) => x.id !== id);
+    if (editing === id) editing = null;
     confirmRemove = null;
     refreshMatches(); // a removed match shows up in Matches again
     render();
     app.querySelector('[data-mine-add]')?.focus();
+    keep(() => removeMine(id));
   } else if (d.hours) {
     const [id, step] = d.hours.split(':');
     const m = findMine(id);
-    m.hours = Math.max(0, m.hours + Number(step));
+    m.hours = Math.max(0, Math.min(10000, m.hours + Number(step)));
     render();
+    keepEntry(m);
     // Keep focus on the same button; if "−" just got disabled, move to "+"
     const again = app.querySelector(`[data-hours="${d.hours}"]`);
     (again && !again.disabled ? again : app.querySelector(`[data-hours="${id}:1"]`))?.focus();
@@ -516,6 +571,7 @@ app.addEventListener('click', (e) => {
     findMine(id).todos.splice(Number(i), 1);
     drawTracker();
     focusCard(id, 'input[name="todo"]');
+    keepEntry(findMine(id));
   }
 });
 
@@ -523,8 +579,10 @@ app.addEventListener('submit', (e) => {
   const form = e.target;
   if (form.matches('[data-mine-form]')) {
     e.preventDefault();
-    const entry = saveMineForm(form);
-    if (!entry) { form.elements.title.focus(); return; }
+    const result = saveMineForm(form);
+    if (!result) { form.elements.title.focus(); return; }
+    const entry = result.fields ? addEntry(result.fields) : result;
+    editing = null;
     confirmRemove = null;
     render();
     focusCard(entry.id, '[data-edit]');
@@ -533,9 +591,12 @@ app.addEventListener('submit', (e) => {
     const text = form.elements.todo.value.trim();
     if (!text) return;
     const id = form.dataset.todoForm;
-    findMine(id).todos.push({ text, done: false });
+    const entry = findMine(id);
+    if (entry.todos.length >= 30) return;
+    entry.todos.push({ text, done: false });
     drawTracker();
     focusCard(id, 'input[name="todo"]');
+    keepEntry(entry);
   }
 });
 
@@ -546,6 +607,7 @@ app.addEventListener('change', (e) => {
   findMine(id).todos[Number(i)].done = box.checked;
   drawTracker();
   app.querySelector(`[data-todo="${box.dataset.todo}"]`)?.focus();
+  keepEntry(findMine(id));
 });
 
 document.querySelector('.site-nav').addEventListener('click', (e) => {
@@ -561,6 +623,9 @@ document.addEventListener('waypoint:account', (e) => {
   if (!user) {
     // Signed out: forget everything, so the next person on this computer starts clean.
     signedIn = false;
+    keptLoad++; // ignore a load still running for the previous student
+    kept = false;
+    showSyncAlert('');
     profile = undefined;
     allMatches = [];
     matches = [];
@@ -581,10 +646,11 @@ document.addEventListener('waypoint:account', (e) => {
   profile = p;
   allMatches = p ? findMatches(p) : [];
   refreshMatches();
-  // Drop saves that no longer match (e.g. after a grade change)
-  for (const id of saved.keys()) if (!matches.some((m) => m.id === id)) saved.delete(id);
   render();
+  // Saves and Tracker entries: loaded once per sign-in (later events are profile edits).
+  if (!kept) { kept = true; loadKept(); }
 });
+let kept = false; // loaded for this sign-in yet?
 
 // Signed in, but the profile has not loaded yet
 profile = undefined;

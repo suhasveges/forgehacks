@@ -1,17 +1,20 @@
-// Saved opportunities and application tracking for the signed-in student. No UI yet.
+// What the signed-in student keeps: saved matches and the Tracker. Used by js/app-home.js.
 //
-//   import { saveOpportunity, setStatus, watchSaved } from './js/tracker.js';
-//
+// Saved matches
 // Each saved item lives at users/{uid}/saved/{opportunityId}, so only its owner can see it
 // (firestore.rules). It stores only the student's progress: the opportunity itself (title,
 // deadline, steps) comes from the opportunity data, looked up by opportunityId.
 //   status          where the application is (TRACKER_STATUSES)
 //   note            optional private note, up to 500 characters
 //   completedSteps  ids of checklist steps they have finished (step ids come from the opportunity)
+//
+// The Tracker (opportunities the student got into or is doing) lives at users/{uid}/mine/{autoId}:
+//   title, type, org, matchId (the opportunity it came from, or null), start / end ('YYYY-MM-DD'
+//   or null), goal (hours or null), hours, todos [{ text, done }], finished.
 import { db } from './firebase.js';
 import {
   doc, getDoc, setDoc, updateDoc, deleteDoc, collection, getDocs, onSnapshot,
-  serverTimestamp, arrayUnion, arrayRemove,
+  serverTimestamp, arrayUnion, arrayRemove, writeBatch,
 } from 'https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js';
 import { WaypointError, toWaypointError, requireUser } from './auth.js';
 
@@ -122,3 +125,55 @@ export function watchSaved(callback, onError = console.error) {
     (err) => onError(toWaypointError(err)),
   );
 }
+
+// ---------- The Tracker ----------
+export const MAX_TODOS = 30;
+const MINE_FIELDS = ['title', 'type', 'org', 'matchId', 'start', 'end', 'goal', 'hours', 'todos', 'finished'];
+const mineCol = () => collection(db, 'users', requireUser().uid, 'mine');
+function mineRef(id) {
+  if (typeof id !== 'string' || !/^[A-Za-z0-9]{1,40}$/.test(id)) {
+    throw new WaypointError('That Tracker entry id is not valid.', { code: 'waypoint/invalid-id' });
+  }
+  return doc(mineCol(), id);
+}
+// Only the fields firestore.rules allows, with each to-do cut down to { text, done }.
+function mineData(entry) {
+  const data = Object.fromEntries(MINE_FIELDS.map((k) => [k, entry[k] ?? null]));
+  data.org = data.org || '';
+  data.hours = data.hours || 0;
+  data.finished = Boolean(data.finished);
+  data.todos = (entry.todos || []).slice(0, MAX_TODOS).map((t) => ({ text: String(t.text).slice(0, 120), done: Boolean(t.done) }));
+  return data;
+}
+
+// Every Tracker entry: [{ id, title, type, ... }], oldest first (the order they were added).
+export function listMine() {
+  return run(async () => (await getDocs(mineCol())).docs
+    .map((d) => ({ id: d.id, ...d.data() }))
+    .sort((a, b) => (a.createdAt?.toMillis?.() ?? 0) - (b.createdAt?.toMillis?.() ?? 0)));
+}
+
+// A new entry id, made on this device (no network), so the page can show the entry at once.
+export const newMineId = () => doc(mineCol()).id;
+
+// Adds an entry (with an id from newMineId, or a new one) and returns its id. With fromSaved, the
+// saved match is removed in the same write ("I got in"), so it is never in both places or lost.
+export function addMine(entry, { id = newMineId(), fromSaved = null } = {}) {
+  const ref = mineRef(id);
+  const batch = writeBatch(db);
+  batch.set(ref, { ...mineData(entry), createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+  if (fromSaved) batch.delete(savedRef(fromSaved));
+  return run(async () => { await batch.commit(); return ref.id; });
+}
+
+// Rewrites an entry's fields (createdAt is kept by updateDoc).
+export function updateMine(id, entry) {
+  const ref = mineRef(id);
+  return run(() => updateDoc(ref, { ...mineData(entry), updatedAt: serverTimestamp() }));
+}
+
+export function removeMine(id) {
+  const ref = mineRef(id);
+  return run(() => deleteDoc(ref));
+}
+
