@@ -24,7 +24,7 @@
 <body data-auth="loading">
   <!-- Signed out: a description of Waypoint (main.about). Only Sign in / Sign up work there.
        Signed in: the app (main.app, filled by js/app-home.js). Sign-in, sign-up and the
-       profile form are in js/account-ui.js. Opportunities are still samples. -->
+       profile form are in js/account-ui.js. -->
 
   <!-- Map symbols, one per kind of opportunity. Used with <use href="#sym-..."> -->
   <svg width="0" height="0" class="sprite" aria-hidden="true" focusable="false">
@@ -73,7 +73,7 @@
           <button type="button" class="button button-primary" data-open="signup">Sign up free</button>
           <button type="button" class="button button-quiet" data-open="signin">Sign in</button>
         </div>
-        <p class="fine">For middle and high school students 13 and older. Listings cover Texas for now.</p>
+        <p class="fine">For middle and high school students 13 and older. Listings cover all 50 states and DC.</p>
       </div>
 
       <div class="route-panel">
@@ -329,6 +329,7 @@
       </div>
     </section>
 
+    <p class="form-alert" data-sync-alert role="alert" hidden></p>
     <ul class="app-stats" data-stats aria-label="Your numbers"></ul>
 
     <section class="app-panel" data-panel="matches" aria-labelledby="matches-title">
@@ -407,12 +408,10 @@
       </div>
     </section>
 
-    <p class="draft-note" data-draft-note><strong>Draft.</strong> These are sample opportunities, and what you save or add to your Tracker is kept only until you reload the page. Real Texas listings are coming soon.</p>
   </main>
 
   <footer class="site-footer">
     <p><strong>Waypoint</strong> is a ForgeHacks 2026 project by Suhas and Shlok.</p>
-    <p>Work in progress: accounts and profiles are real; the opportunities are samples.</p>
     <!-- The only links on the signed-out page besides Sign in / Sign up: anyone can read these before signing up -->
     <p class="footer-links"><a href="terms.html">Terms of Service</a><a href="privacy.html">Privacy Policy</a></p>
   </footer>

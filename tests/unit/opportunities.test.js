@@ -1,0 +1,95 @@
+// Tests for the real listings (public/js/opportunities-data.js) and the matching that uses them
+// (public/js/matching.js). No emulator needed. Run from the ForgeHacks folder:  npm run test:unit
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { OPPORTUNITIES } from '../../public/js/opportunities-data.js';
+import { findMatches, openIn } from '../../public/js/matching.js';
+import { US_STATES, INTERESTS, OPPORTUNITY_TYPES, gradYearForGrade } from '../../public/js/profile-schema.js';
+
+const NOW = new Date('2026-12-22T12:00:00');
+const DATE = /^\d{4}-\d{2}-\d{2}$/;
+const student = (over = {}) => ({
+  displayName: 'Sam Lee', birthYear: 2010, gradYear: gradYearForGrade(12, NOW), state: 'TX',
+  opportunityTypes: ['scholarship'], interests: ['science'], ...over,
+});
+
+test('every listing has the fields the app needs, in the right shape', () => {
+  const ids = new Set();
+  for (const o of OPPORTUNITIES) {
+    const where = o.id;
+    assert.match(o.id, /^[a-z0-9-]{3,60}$/, where);
+    assert.ok(!ids.has(o.id), `${where}: id used twice`);
+    ids.add(o.id);
+    assert.ok(OPPORTUNITY_TYPES.includes(o.type), `${where}: type`);
+    for (const k of ['title', 'org', 'value', 'summary', 'deadlineText']) assert.ok(typeof o[k] === 'string' && o[k].trim(), `${where}: ${k}`);
+    assert.ok(o.states.length && o.states.every((s) => s === 'ALL' || US_STATES.includes(s)), `${where}: states`);
+    assert.ok(!(o.states.includes('ALL') && o.states.length > 1), `${where}: ALL must be alone`);
+    const [lo, hi] = o.grades;
+    assert.ok(Number.isInteger(lo) && Number.isInteger(hi) && lo >= 6 && hi <= 12 && lo <= hi, `${where}: grades`);
+    assert.ok(o.url.startsWith('https://'), `${where}: official link is https`);
+    assert.ok(o.deadline === null || DATE.test(o.deadline), `${where}: deadline format`);
+    assert.ok(!(o.rolling && o.deadline), `${where}: rolling listings have no deadline`);
+    assert.match(o.checked, DATE, `${where}: checked date`);
+    assert.ok(['high', 'medium', 'low'].includes(o.confidence), `${where}: confidence`);
+    assert.ok(o.tags.every((t) => INTERESTS.includes(t)), `${where}: tags are interests students can pick`);
+    assert.ok(o.steps.length && o.steps.every((s) => s.id && s.text), `${where}: steps`);
+    assert.ok(Array.isArray(o.requirements), `${where}: requirements`);
+    assert.ok(o.minGpa === null || (o.minGpa > 0 && o.minGpa <= 4), `${where}: minGpa`);
+  }
+});
+
+test('no listing in the data has a deadline that has already passed', () => {
+  const late = OPPORTUNITIES.filter((o) => o.deadline && o.deadline < '2026-12-22').map((o) => o.id);
+  assert.deepEqual(late, []);
+});
+
+test('every state and DC has its own listings, plus the national ones', () => {
+  const national = OPPORTUNITIES.filter((o) => o.states.includes('ALL'));
+  assert.ok(national.length >= 20, `national listings: ${national.length}`);
+  for (const s of US_STATES) {
+    const own = OPPORTUNITIES.filter((o) => o.states.includes(s));
+    assert.ok(own.length >= 1, `${s} has no listings of its own`);
+    assert.ok(OPPORTUNITIES.filter((o) => openIn(o, s)).length > national.length, `${s}`);
+  }
+});
+
+test('a 12th grader in every state and DC gets matches, and only ones open where they live', () => {
+  for (const state of US_STATES) {
+    const m = findMatches(student({ state }), OPPORTUNITIES, NOW);
+    assert.ok(m.length >= 10, `${state}: only ${m.length} matches`);
+    assert.ok(m.every((x) => x.states.includes('ALL') || x.states.includes(state)), `${state}: a match from another state`);
+    assert.ok(m.some((x) => x.states.includes(state)), `${state}: none of its own programs matched`);
+  }
+});
+
+test('matching leaves out what the student cannot apply for', () => {
+  const t = [
+    { id: 'a', type: 'scholarship', title: 'A', org: 'O', states: ['CA'], grades: [9, 12], minAge: null, deadline: '2027-03-01', rolling: false, deadlineText: 'x', url: 'https://x', requirements: [], minGpa: null, firstGen: false, tags: [], steps: [{ id: 's', text: 's' }], confidence: 'high', checked: '2026-12-22' },
+  ];
+  const base = t[0];
+  const run = (o, p = {}) => findMatches(student(p), [{ ...base, ...o }], NOW).length;
+  assert.equal(run({}, { state: 'CA' }), 1, 'the base listing matches a CA student');
+  assert.equal(run({}, { state: 'TX' }), 0, 'another state');
+  assert.equal(run({ grades: [6, 8] }, { state: 'CA' }), 0, 'wrong grade');
+  assert.equal(run({ deadline: '2026-12-01' }, { state: 'CA' }), 0, 'deadline passed');
+  assert.equal(run({ minGpa: 3.5 }, { state: 'CA', gpa: 3.0 }), 0, 'GPA too low');
+  assert.equal(run({ minGpa: 3.5 }, { state: 'CA' }), 1, 'no GPA in the profile: kept, marked as unchecked');
+  assert.equal(run({ firstGen: true }, { state: 'CA', firstGen: false }), 0, 'not first-gen');
+  assert.equal(run({ minAge: 18 }, { state: 'CA', birthYear: 2012 }), 0, 'too young even next year');
+  assert.equal(run({ minAge: 16 }, { state: 'CA', birthYear: 2011 }), 1, 'turns 16 next year: kept');
+});
+
+test('a match says what it checked, and what it could not', () => {
+  const [m] = findMatches(student({ state: 'CA' }), [{ ...OPPORTUNITIES[0], states: ['CA'], minGpa: 3, minAge: null, firstGen: false, deadline: '2027-03-01', rolling: false, confidence: 'medium' }], NOW);
+  assert.equal(m.checks.find((c) => c.rule.startsWith('Lives in')).why, 'Your profile says California.', 'full state name, not a code');
+  assert.equal(m.checks.find((c) => c.rule.startsWith('GPA')).met, null, 'GPA unknown -> cannot check');
+  assert.equal(m.dateSure, false, 'a medium-confidence date is shown as one to confirm');
+  assert.equal(m.dueIn, 69);
+});
+
+test('rolling listings have no date and sort after dated ones', () => {
+  const m = findMatches(student(), OPPORTUNITIES, NOW);
+  const firstNull = m.findIndex((x) => x.due === null);
+  assert.ok(m.filter((x) => x.due === null).every((x) => x.dueIn === null && !x.dateSure));
+  assert.ok(firstNull === -1 || m.slice(firstNull).every((x, i, a) => i === 0 || a[i - 1].score >= x.score || a[i - 1].due === null));
+});

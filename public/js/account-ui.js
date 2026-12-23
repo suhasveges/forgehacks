@@ -13,7 +13,7 @@ import { getThemeChoice, setThemeChoice } from './theme.js';
 import { startTour } from './tour.js';
 import {
   validateProfile, checkCredentials, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
-  TERMS_REQUIRED,
+  TERMS_REQUIRED, STATE_NAMES,
 } from './profile-schema.js';
 
 const dialog = document.getElementById('account-dialog');
@@ -23,18 +23,6 @@ const profileForm = dialog.querySelector('[data-form="profile"]');
 
 const INTEREST_LABELS = { ai: 'AI', 'community-service': 'Community service' };
 const labelFor = (tag) => INTEREST_LABELS[tag] || tag[0].toUpperCase() + tag.slice(1).replace(/-/g, ' ');
-
-const STATE_NAMES = {
-  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
-  CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
-  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky',
-  LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
-  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire',
-  NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
-  OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island',
-  SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
-  VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
-};
 
 // Which steps each mode walks through, and which fields each step checks.
 const STEPS = { signup: ['account', 'about', 'interests'], finish: ['about', 'interests'], edit: null };
