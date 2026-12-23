@@ -185,8 +185,13 @@
 - Removed the "Draft" note at the bottom of the app, the Draft tag style and the footer's "Work in progress" line. Listings are real and saves are kept, so they no longer apply.
 - Fixed a weak test from the saves PR: it checked that the Tracker was empty after signing back in, and only passed because it looked before the data loaded. It now checks that the Tracker and saves come back.
 - Still sample pictures: the signed-out homepage's "Sample route" and "Sample match" use made-up names and are labelled as samples.
-- Open: which contact email (if any) goes on the Terms and Privacy pages; the sign-up state question still starts on Texas.
+- Open: the sign-up state question still starts on Texas.
 - Tests: browser 292 checks pass.
+
+## 2026-12-22: deployed tour, real listings, kept saves
+- After PRs #28 to #31 merged: rules 22/22 and unit 20/20 passed on `main`, then `firebase deploy --only firestore:rules,hosting`.
+- Checked live: tour.js, matching.js and opportunities-data.js (102 listings) load; the homepage says all 50 states and DC; no Draft note or "Work in progress" line.
+- The Terms and Privacy pages (version 2026-12-22) are live now, so any later change to either page must change `TERMS_VERSION`, both pages' dates and the list in `firestore.rules` together.
 
 ## 2026-12-22: team contact emails
 - Terms and Privacy now end with "Questions and support" and list suhasveges@gmail.com and shlokckansara@gmail.com (both confirmed by Suhas). Both are personal Gmail addresses on public pages; a shared project inbox would be safer if spam or privacy becomes a concern.
