@@ -117,7 +117,6 @@ await expect(skillMenu.locator('option').allTextContents().then((t) => t.join('|
 // The behaviour checks run on Ana's Competitions (16 of them: 4 competitive, 4 beginner, 3 due soon, a skill on 4), where every sort has something to show.
 await app.locator('[data-filter="competition"]').click();
 const comps = ofKind('competition');
-const noSort = { sort: null, skill: null };
 const only = (sort, skill = null) => applyChoices(comps, { sort, skill });
 await expect(comps.length === 16 && only('competitive').length > 0 && only('beginner').length > 0 && only('soon').length > 0, 'Ana has competitions of every kind to sort (so the checks below are not empty)');
 await expect(titlesOf(comps).join('|') !== titlesOf(rank(expected, null).filter((m) => m.type === 'competition')).join('|'), 'the random order is not the old best-fit order');
