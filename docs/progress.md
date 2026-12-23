@@ -246,3 +246,9 @@
 - New optional `opens` field: the day applications (or the event) open, added only where the listing's checked quote or steps give it (15 listings, e.g. Barron Prize, Cooke, Bright Futures, USACO, Audubon bird count).
 - Those cards show "opens – deadline" on the right (e.g. "Jan 7 – Mar 15"), with "to" for screen readers. Every other card is unchanged: just the deadline, or Rolling / No set date. The days-left line still counts to the deadline.
 - Tests: unit 37 (an opening day must be a real date before the deadline); browser test checks the Barron Prize span and a card with no opening day.
+
+## 2026-12-23: every opportunity opens an overview
+- Pressing a listing's name (or anywhere on a match card) opens an overview window, `public/js/overview.js`: what it is, worth, who can apply, how you apply / how it runs, the dates, a button to the official website, and contact info. Tracker entries from a match and Calendar deadlines open it too. Close button, Escape or a click outside closes it.
+- New `contact` field on every listing: `{ email, phone, page, note, checked }`, looked up on each official site on 2026-12-23. 105 listings have one. 19 are `null` (the site blocks automated reading or shows no contact): Pell/FAFSA, JFK essay, M3, Red Cross, USACO, AFRL, Delaware ScIP, Illinois MAP, NIH SIP, both Michigan programs, Minnesota, NH Governor's, NJ TAG, Ohio OCOG, PA State Grant, Utah, Virginia, MLK Day. Those overviews say to use the official website. Worth filling in by hand.
+- Phone numbers become tap-to-call links (`telHref` in `listing-links.js`).
+- Tests: unit 39 (contact shape, phone links); browser test opens the overview from a match name, a card click, the Tracker and the Calendar.

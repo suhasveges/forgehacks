@@ -13,6 +13,8 @@
 import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
 import { findMatches, tagLabel } from './matching.js';
 import { deadlineIcs, reportLink, suggestLink } from './listing-links.js';
+import { openOverview } from './overview.js';
+import { OPPORTUNITIES } from './opportunities-data.js';
 import { saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine } from './tracker.js';
 
 const TYPES = {
@@ -91,6 +93,15 @@ function sym(type) {
 
 // A short line of facts ("Scholarship | $2,500 | Gulf Coast ..."). A thin rule sits between the parts on screen;
 // screen readers hear commas instead.
+// A listing's name is a button that opens its overview (js/overview.js).
+const titleButton = (id, text) => h('button', { type: 'button', class: 'title-button', 'data-overview': id, text });
+const listing = (id) => allMatches.find((x) => x.id === id) || OPPORTUNITIES.find((x) => x.id === id);
+function showOverview(id) {
+  const o = listing(id);
+  if (!o) return;
+  openOverview(o, { kind: TYPES[o.type].label, format: FORMATS[o.format], how: o.type === 'scholarship' ? 'How you apply' : 'How it runs' });
+}
+
 function subLine(parts) {
   return h('p', { class: 'match-sub' }, parts.filter(Boolean).flatMap((t, i) => [
     i > 0 && h('span', { class: 'visually-hidden', text: ', ' }),
@@ -232,10 +243,10 @@ function drawMatches() {
     list.replaceChildren(h('li', { class: 'empty', text: VIEWS[view].empty(TYPES[filter].noun) }));
     return;
   }
-  list.replaceChildren(...shown.map((m) => h('li', { class: `match${isSoon(m) ? ' is-soon' : ''}` },
+  list.replaceChildren(...shown.map((m) => h('li', { class: `match${isSoon(m) ? ' is-soon' : ''}`, 'data-match-card': m.id },
     h('div', { class: 'match-mark' }, sym(m.type)),
     h('div', { class: 'match-main' },
-      h('h3', { class: 'match-title', text: m.title }),
+      h('h3', { class: 'match-title' }, titleButton(m.id, m.title)),
       subLine([TYPES[m.type].label, m.value, m.org]),
       h('p', { class: 'match-why', text: m.reason }),
       h('p', { class: 'match-format' }, h('span', { class: 'format-tag', text: FORMATS[m.format] })),
@@ -319,7 +330,7 @@ function mineCard(e, status) {
   const card = h('li', { class: `mine-card is-${status}`, 'data-mine-card': e.id },
     h('div', { class: 'mine-card-head' }, h('div', { class: 'match-mark' }, sym(e.type)),
       h('div', {},
-        h('p', { class: 'mine-title', text: e.title }),
+        h('p', { class: 'mine-title' }, e.matchId && listing(e.matchId) ? titleButton(e.matchId, e.title) : e.title),
         subLine([TYPES[e.type].label, e.org]))),
     h('p', { class: 'mine-dates', text: dateLine(e, status) }));
 
@@ -441,7 +452,7 @@ function drawCalendar() {
   const list = app.querySelector('[data-due-list]');
   list.replaceChildren(...(inMonth.length ? inMonth.map((m) => h('li', { class: saved.has(m.id) ? 'is-saved' : '' },
     sym(m.type),
-    h('div', {}, h('strong', { text: m.title }),
+    h('div', {}, h('strong', {}, titleButton(m.id, m.title)),
       h('span', { text: `${m.dateSure ? '' : 'Around '}${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ', saved' : ''}` }))))
     : [h('li', { class: 'board-empty', text: 'No deadlines from your matches this month.' })]));
 }
@@ -534,6 +545,16 @@ function downloadIcs(id) {
 const focusCard = (id, sel) => (app.querySelector(`[data-mine-card="${id}"] ${sel}`) || app.querySelector(`[data-mine-card="${id}"]`))?.focus();
 
 app.addEventListener('click', (e) => {
+  // A click anywhere on a match card opens its overview, unless it is on a button, link or the details.
+  const card = e.target.closest('[data-match-card]');
+  if (card && !e.target.closest('a, button, summary, .match-details, input, label') && !window.getSelection()?.toString()) {
+    showOverview(card.dataset.matchCard);
+    return;
+  }
+  if (e.target.closest('[data-overview]')) {
+    showOverview(e.target.closest('[data-overview]').dataset.overview);
+    return;
+  }
   const t = e.target.closest('[data-ics], [data-save], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;

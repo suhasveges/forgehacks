@@ -125,6 +125,25 @@ const FORMAT_WORDS = { online: 'Online', 'in-person': 'In person', both: 'Online
 await expect(app.locator('.match .format-tag').first().textContent().then((t) => t === FORMAT_WORDS[SCH.format]), 'every card says in bold if it is online, in person or both');
 await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .format-tag').count()), '...on every card');
 await expect(open.locator('.match-format-note').textContent().then((t) => t === SCH.formatNote), '...and the details say why');
+// Overview: pressing a listing's name opens what it is, its official website and who to contact
+const ovw = page.locator('#overview-dialog');
+await app.locator('.match').first().getByRole('button', { name: SCH.title, exact: true }).click();
+await ovw.waitFor({ state: 'visible' });
+await expect(ovw.locator('#overview-title').textContent().then((t) => t === SCH.title), "pressing a match's name opens its overview");
+await expect(ovw.getByText(SCH.summary, { exact: true }).isVisible(), '...with what it is');
+await expect(ovw.getByRole('link', { name: /^Visit / }).getAttribute('href').then((h) => h === SCH.url), '...a link to its official website');
+await expect(SCH.contact === null
+  ? ovw.getByText(/didn't list a contact we could check/).isVisible()
+  : ovw.locator('.overview-contact a').first().getAttribute('href').then((h) => h === (SCH.contact.email ? `mailto:${SCH.contact.email}` : h)), '...and its contact info');
+await page.screenshot({ path: `${OUT}/app-01c-overview.png` });
+await ovw.getByRole('button', { name: 'Close' }).click();
+await expect(ovw.isHidden(), '...and Close closes it');
+await app.locator('.match .match-why').first().click();
+await expect(ovw.isVisible(), 'a click anywhere on the card opens it too');
+await page.keyboard.press('Escape');
+await expect(ovw.isHidden(), '...and Escape closes it');
+await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .title-button').count()), "every card's name is a button");
+
 // Dates on the right: opening day to deadline when the official page gives the opening day
 const short = (d) => new Date(`${d}T12:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 const spanned = ofKind('scholarship').find((m) => m.opens);
@@ -259,10 +278,15 @@ await expect(food.getByRole('checkbox', { name: 'Bring the sign-up sheet' }).isC
 await expect(tracker.locator('.mine-group[aria-label="Finished"] .mine-title').allTextContents().then((t) => t.join() === SCH.title), '...and what was marked finished');
 await expect(tracker.locator('.mine-card', { hasText: 'Summer Coding' }).locator('.mine-dates').textContent().then((t) => t.startsWith('From ')), '...and their dates');
 
-// No button in the Tracker switches tabs
+// A Tracker entry from a match: its name opens the overview too
+await tracker.getByRole('button', { name: SCH.title, exact: true }).click();
+await expect(ovw.locator('#overview-title').textContent().then((t) => t === SCH.title), "a Tracker entry's name opens its overview");
+await ovw.getByRole('button', { name: 'Close' }).click();
+
+// No button in the Tracker switches tabs (a name opens the overview window; checked above)
 let pressed = 0;
 for (let i = 0; i < 60; i++) {
-  const buttons = tracker.locator('button:visible:not([disabled]):not([data-remove-yes]):not([data-remove])');
+  const buttons = tracker.locator('button:visible:not([disabled]):not([data-remove-yes]):not([data-remove]):not(.title-button)');
   if (i >= await buttons.count()) break;
   await buttons.nth(i).click();
   pressed++;
@@ -308,6 +332,12 @@ for (let i = 0; i < 4; i++) {
 }
 await expect(deadlines > 0, `deadlines appear on the calendar (${deadlines} in the next 4 months)`);
 await page.screenshot({ path: `${OUT}/app-03-calendar.png`, fullPage: true });
+// A deadline's name in the month's list opens its overview
+for (let i = 0; i < 5 && !(await app.locator('[data-due-list] .title-button').count()); i++) await app.getByRole('button', { name: 'Previous month' }).click();
+const dueName = await app.locator('[data-due-list] .title-button').first().textContent();
+await app.locator('[data-due-list] .title-button').first().click();
+await expect(ovw.locator('#overview-title').textContent().then((t) => t === dueName), `a deadline's name on the Calendar opens its overview (${dueName})`);
+await page.keyboard.press('Escape');
 
 // Phone layout
 await page.setViewportSize({ width: 390, height: 844 });
