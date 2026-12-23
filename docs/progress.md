@@ -217,3 +217,9 @@
 - Waiting on Suhas: the nightly GitHub Actions run of the check is on the local branch `nightly-check`. Pushing a workflow file needs the GitHub `workflow` permission: run `gh auth refresh -h github.com -s workflow` in Terminal, then push that branch.
 - Not done (needs an adult, a key or money): USAJOBS import (free key, age rule unconfirmed), AI reading of pages, Idealist/Points of Light partnerships, email reminders.
 - Re-check soon: Amazon Future Engineer and Taco Bell Live Más (Jan 5), Christmas Bird Count (ends Jan 5). Robots are blocked on JFK Library, M3 Challenge, Delaware, Illinois ISAC and AmeriCorps MLK Day: open them in a browser.
+
+## 2026-12-22: profile shows saved answers even when loading fails
+- Bug: if the saved profile couldn't be read (dropped connection, school network, ad blocker), Waypoint treated the account as an unfinished sign-up. It opened an empty "Finish signing up" form, looked signed out, and showed the sample matches instead of the student's own. Reproduced in the emulators by blocking Firestore.
+- Fix (`public/js/account-ui.js`): a read that fails is tried once more after a second. If it still fails, the page says "We couldn't load your profile. Your answers are still saved." with Try again and Sign out, and loads again by itself when the connection comes back. "No profile" is now only when the read worked and found none.
+- Grade: matches were already limited to the student's grade. A new unit test checks it for every grade 6 to 12 in every state on all 124 real listings.
+- Tests: unit 34, all browser tests pass. Rules unchanged.

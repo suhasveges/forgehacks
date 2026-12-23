@@ -204,6 +204,27 @@ await expect(dlg.locator('.chip:has(input[value="music"]:checked)').count().then
 await expect(prof.getByLabel('School').inputValue().then((v) => v === 'Lamar High School'), 'optional school saved');
 await page.keyboard.press('Escape');
 
+// The profile can't be loaded (no connection, or a blocker stops Firestore): Waypoint must not
+// treat the account as an unfinished sign-up with an empty form. It says so and offers Try again.
+const firestoreCalls = new RegExp(`:${FS.split(':')[1]}/`);
+const errorsBefore = consoleErrors.length;
+await page.route(firestoreCalls, (r) => r.abort());
+await page.reload();
+await page.waitForFunction(() => document.body.dataset.auth === 'load-error', null, { timeout: 60000 });
+await expect(dlg.isHidden(), 'a failed profile load does not open "Finish signing up"');
+const loadAlert = page.locator('[data-load-error]');
+await expect(loadAlert.isVisible(), '...it shows that the profile could not be loaded');
+await expect(header.getByRole('button', { name: 'Sign up' }).isHidden(), '...and does not look signed out');
+await page.screenshot({ path: `${OUT}/07b-profile-load-error.png` });
+await page.unroute(firestoreCalls);
+consoleErrors.length = errorsBefore; // the connection errors above are the point of this check
+await loadAlert.getByRole('button', { name: 'Try again' }).click();
+await page.waitForFunction(() => document.body.dataset.auth === 'signed-in', null, { timeout: 30000 });
+await page.locator('.account-name').click();
+await expect(prof.getByLabel('Your name').inputValue().then((v) => v === 'Maya Lopez'), 'Try again loads the saved profile into the form');
+await expect(prof.getByLabel('School').inputValue().then((v) => v === 'Lamar High School'), '...with every saved answer');
+await page.keyboard.press('Escape');
+
 // Sign out, then wrong password, then right password
 await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');

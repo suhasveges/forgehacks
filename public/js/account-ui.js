@@ -43,9 +43,11 @@ let mode = 'signup'; // signup | finish | edit
 let stepIndex = 0;
 let profile = null;  // the signed-in student's saved profile, or null
 let currentUser = null;
+let loadError = false; // signed in, but the profile couldn't be read (e.g. no connection)
 
-// Signed in but without a profile: a sign-up that is not finished yet.
-const isPending = () => Boolean(currentUser && !profile);
+// Signed in and we KNOW there is no profile: a sign-up that is not finished yet.
+// A profile that failed to load is not that: the student must not get an empty sign-up form.
+const isPending = () => Boolean(currentUser && !profile && !loadError);
 
 // ---------- Build the parts of the form that come from the schema ----------
 
@@ -340,12 +342,32 @@ addEventListener('waypoint:theme', () => {
 let loadSeq = 0;
 let latestLoad = Promise.resolve();
 
+// Reads the profile, trying once more after a second if the first read fails.
+// Returns { profile } (null when there is none) or { failed: true }.
+async function loadProfileWithRetry() {
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      return { profile: await account.loadProfile() };
+    } catch (err) {
+      console.warn('Could not load the profile', err);
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1000));
+    }
+  }
+  return { failed: true };
+}
+
 function refreshProfile() {
   const seq = ++loadSeq;
   const load = (async () => {
-    const loaded = currentUser ? await account.loadProfile().catch(() => null) : null;
+    const result = currentUser ? await loadProfileWithRetry() : { profile: null };
     if (seq !== loadSeq) return latestLoad;
-    profile = loaded;
+    if (result.failed) {
+      // Keep a profile we already have (e.g. a reload after saving failed); otherwise say so.
+      loadError = !profile;
+    } else {
+      profile = result.profile;
+      loadError = false;
+    }
     renderHeader();
     announceAccount();
   })();
@@ -360,7 +382,7 @@ function announceAccount() {
 }
 
 function renderHeader() {
-  document.body.dataset.auth = !currentUser ? 'signed-out' : profile ? 'signed-in' : 'pending';
+  document.body.dataset.auth = !currentUser ? 'signed-out' : profile ? 'signed-in' : loadError ? 'load-error' : 'pending';
   if (!profile) return;
   const name = profile?.displayName || currentUser.displayName || currentUser.email || 'You';
   const first = name.split(/[\s@]/)[0];
@@ -561,6 +583,7 @@ document.addEventListener('click', (e) => {
   const run = {
     close: () => { if (!busyCount) dialog.close(); },
     'sign-out': () => signOutFromSettings(),
+    'retry-profile': () => busy(action, 'Loading…', () => refreshProfile()),
     // From Settings or the welcome screen: close this dialog first, then walk through the app.
     tour: () => { if (!busyCount) { dialog.close(); startTour(); } },
     'change-password': () => changePassword(action),
@@ -577,6 +600,7 @@ account.onUserChanged(async (user) => {
   currentUser = user;
   if (!user) {
     profile = null;
+    loadError = false;
     loadSeq++; // ignore any profile load still running for the previous user
     latestLoad = Promise.resolve();
     if (signedOut) resetProfileForm();
@@ -591,3 +615,6 @@ account.onUserChanged(async (user) => {
     if (!profileForm.displayName.value) profileForm.displayName.value = user.displayName || '';
   }
 });
+
+// The profile couldn't be loaded and the connection is back: try again by itself.
+addEventListener('online', () => { if (loadError) refreshProfile(); });

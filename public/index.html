@@ -62,6 +62,16 @@
     </div>
   </header>
 
+  <!-- Signed in, but the profile couldn't be loaded (no connection, or a blocker stopped it).
+       js/account-ui.js shows this instead of an empty sign-up form, and tries again when the connection is back. -->
+  <main class="load-error" data-show="load-error" data-load-error>
+    <p class="form-alert" role="alert">We couldn't load your profile. Your answers are still saved. Check your internet connection, then try again.</p>
+    <div class="load-error-buttons">
+      <button type="button" class="button button-primary" data-action="retry-profile"><span data-label>Try again</span></button>
+      <button type="button" class="button button-quiet" data-action="sign-out">Sign out</button>
+    </div>
+  </main>
+
   <!-- Signed out: what Waypoint is. Everything here is a picture of the app; nothing in it is clickable. -->
   <main class="about" data-show="signed-out">
     <section class="hero" aria-labelledby="hero-title">
