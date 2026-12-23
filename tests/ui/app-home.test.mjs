@@ -167,7 +167,7 @@ if (unsure) {
   await cardOf(unsure).locator('details').evaluate((d) => { d.open = true; });
   await expect(cardOf(unsure).getByRole('button', { name: 'Add the deadline to my calendar' }).count().then((n) => n === 0), '...and is not offered when the date is still to confirm');
 }
-await expect(app.locator('[data-suggest]').getAttribute('href').then((h) => h.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?subject=Suggest')), 'Matches ends with a Suggest an opportunity email link');
+await expect(app.locator('[data-suggest]').evaluate((p) => p.textContent.includes('shlokckansara@gmail.com or suhasveges@gmail.com') && !p.querySelector('a')), 'Matches ends with both team emails as plain text, not links');
 
 await expect(page.locator('[data-draft-note], .draft-tag').count().then((n) => n === 0), 'no Draft note or Draft tags anywhere');
 await expect(page.locator('.site-footer').textContent().then((t) => !/work in progress|samples/i.test(t)), 'the footer no longer says work in progress');

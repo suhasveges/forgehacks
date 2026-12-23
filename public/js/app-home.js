@@ -12,7 +12,7 @@
 // after each profile save, and after sign-out. Student text is written with textContent only.
 import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
 import { findMatches, tagLabel } from './matching.js';
-import { deadlineIcs, reportLink, suggestLink } from './listing-links.js';
+import { deadlineIcs, reportLink } from './listing-links.js';
 import { openOverview } from './overview.js';
 import { OPPORTUNITIES } from './opportunities-data.js';
 import { saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine } from './tracker.js';
@@ -49,7 +49,6 @@ const HOURS_KINDS = ['internship', 'community'];
 
 // ---------- State ----------
 const app = document.getElementById('app');
-app.querySelector('[data-suggest]').href = suggestLink();
 let profile = null;
 let signedIn = false;
 let tab = 'matches';

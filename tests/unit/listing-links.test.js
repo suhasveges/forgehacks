@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { deadlineIcs, reportLink, suggestLink, sourceDomain, telHref, TEAM_EMAILS } from '../../public/js/listing-links.js';
+import { deadlineIcs, reportLink, sourceDomain, telHref, TEAM_EMAILS } from '../../public/js/listing-links.js';
 
 const o = {
   id: 'us-test-2027', title: 'Test Prize, Science; Art', url: 'https://www.example.org/apply',
@@ -24,12 +24,11 @@ test('the calendar file is one all-day event on the deadline, with a reminder a 
   assert.throws(() => deadlineIcs({ ...o, deadline: null }));
 });
 
-test('report and suggest links email both team addresses, with the listing named', () => {
+test('report links email both team addresses, with the listing named', () => {
   assert.deepEqual(TEAM_EMAILS, ['suhasveges@gmail.com', 'shlokckansara@gmail.com']);
   const r = reportLink(o);
   assert.ok(r.startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?subject='));
   assert.ok(decodeURIComponent(r).includes('us-test-2027') && decodeURIComponent(r).includes(o.url));
-  assert.ok(suggestLink().startsWith('mailto:suhasveges@gmail.com,shlokckansara@gmail.com?subject='));
   assert.ok(!/[ \n]/.test(r), 'link is fully encoded');
 });
 

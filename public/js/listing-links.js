@@ -1,5 +1,5 @@
-// Links on each match: add the deadline to a calendar (.ics file), report a problem with a
-// listing, and suggest a missing one. Pure functions (no page, no network), checked by
+// Links on each match: add the deadline to a calendar (.ics file) and report a problem with a
+// listing. Pure functions (no page, no network), checked by
 // tests/unit/listing-links.test.js. The .ics file is made in the browser; nothing is sent anywhere.
 
 // The team's contact emails (the same ones the Terms and Privacy pages give).
@@ -12,11 +12,6 @@ const mailto = (subject, body) =>
 export function reportLink(o) {
   return mailto(`Problem with a Waypoint listing: ${o.title}`,
     `Listing: ${o.title} (${o.id})\nOfficial page: ${o.url}\n\nWhat is wrong (for example a changed deadline, a broken link, or something that looks like a scam):\n`);
-}
-
-export function suggestLink() {
-  return mailto('Suggest an opportunity for Waypoint',
-    'Name of the opportunity:\nOfficial page (link):\nWho can apply (grades, states):\nDeadline:\n\nWaypoint checks every suggestion on its official page before adding it.\n');
 }
 
 // "www.example.org/path" -> "example.org", for the "Visit example.org" button
