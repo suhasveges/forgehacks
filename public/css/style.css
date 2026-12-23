@@ -607,9 +607,14 @@ a { color: inherit; }
 
 /* ---------- Accounts: header state ---------- */
 /* js/account-ui.js sets body[data-auth]: loading, signed-out, pending (signed in with Google
-   but sign-up not finished; looks signed out) or signed-in (account with a profile). */
+   but sign-up not finished; looks signed out), load-error (signed in, but the profile couldn't
+   be loaded; shows only the Try again message) or signed-in (account with a profile). */
 body:not([data-auth="signed-in"]) [data-show="signed-in"],
-body[data-auth="signed-in"] [data-show="signed-out"] { display: none; }
+body:not([data-auth="load-error"]) [data-show="load-error"],
+body:is([data-auth="signed-in"], [data-auth="load-error"]) [data-show="signed-out"] { display: none; }
+
+.load-error { max-width: 36rem; margin: 3rem auto; padding: 0 1.25rem; }
+.load-error-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
 
 /* Until we know who is signed in, keep the header's space but show nothing (no flash of "Sign up"). */
 body[data-auth="loading"] .account-slot { visibility: hidden; }

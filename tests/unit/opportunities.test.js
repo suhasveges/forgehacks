@@ -53,6 +53,17 @@ test('every state and DC has its own listings, plus the national ones', () => {
   }
 });
 
+test('students in every grade, 6 to 12, see only listings open to their grade', () => {
+  for (const grade of [6, 7, 8, 9, 10, 11, 12]) {
+    for (const state of US_STATES) {
+      const m = findMatches(student({ gradYear: gradYearForGrade(grade, NOW), birthYear: 2026 - grade - 6, state }), OPPORTUNITIES, NOW);
+      const wrong = m.filter((x) => grade < x.grades[0] || grade > x.grades[1]);
+      assert.deepEqual(wrong.map((x) => x.id), [], `grade ${grade} in ${state}: listings for other grades`);
+      assert.ok(m.every((x) => x.checks[0].met === true), `grade ${grade} in ${state}: the grade check is not confirmed`);
+    }
+  }
+});
+
 test('a 12th grader in every state and DC gets matches, and only ones open where they live', () => {
   for (const state of US_STATES) {
     const m = findMatches(student({ state }), OPPORTUNITIES, NOW);
