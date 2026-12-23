@@ -287,7 +287,8 @@ function drawMatches() {
     h('div', { class: 'match-main' },
       h('h3', { class: 'match-title' }, titleButton(m.id, m.title)),
       subLine([TYPES[m.type].label, m.value, m.org]),
-      h('p', { class: 'match-why', text: m.reason }),
+      // One sentence on what it is; why the student matches is in the details below.
+      h('p', { class: 'match-summary', text: m.summary }),
       h('p', { class: 'match-format' }, h('span', { class: 'format-tag', text: FORMATS[m.format] })),
       h('details', { class: 'match-details' },
         h('summary', { text: 'Why you match and what to do' }),
