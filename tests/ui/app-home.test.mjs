@@ -1,6 +1,5 @@
 // Signed out: the description page, where only Sign in / Sign up do anything.
 // Signed in: the app (js/app-home.js): matches from the profile, save, "I got in", the tracker of what you are in, calendar, sign-out clears it.
-import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import { findMatches, tagLabel } from '../../public/js/matching.js';
 import { rank } from '../../public/js/personalize.js';
@@ -230,21 +229,13 @@ await expect(dueOf(spanned).locator('time').allTextContents().then((t) => t.join
 await expect(dueOf(spanned).textContent().then((t) => t.includes('–') && t.includes('to')), '...with a dash you see and "to" for screen readers');
 const single = ofKind('scholarship').find((m) => m.deadline && !m.opens);
 await expect(dueOf(single).textContent().then((t) => t === short(single.deadline)), `${single.title}, with no opening day, still shows only its deadline`);
-// Add to calendar: only for a deadline the official page gives in full
+// The window has no Add to calendar button: the Calendar tab already shows the deadlines.
 const sure = ofKind('scholarship').find((m) => m.dateSure);
-const unsure = ofKind('scholarship').find((m) => !m.dateSure);
 const cardOf = (m) => app.locator('.match', { has: page.getByRole('heading', { name: m.title, exact: true }) });
 const whyOf = async (m) => { await cardOf(m).getByRole('button', { name: 'Why you match and what to do' }).click(); await whyWin.waitFor({ state: 'visible' }); };
 await whyOf(sure);
-const [dl] = await Promise.all([page.waitForEvent('download'), whyWin.getByRole('button', { name: 'Add the deadline to my calendar' }).click()]);
-const ics = readFileSync(await dl.path(), 'utf8');
-await expect(dl.suggestedFilename() === `${sure.id}-deadline.ics` && ics.includes(`DTSTART;VALUE=DATE:${sure.deadline.replace(/-/g, '')}`), `Add to calendar downloads an .ics file on the deadline (${sure.title})`);
+await expect(whyWin.getByRole('button', { name: /calendar/i }).count().then((n) => n === 0), `the window offers no Add to calendar button (${sure.title})`);
 await page.keyboard.press('Escape');
-if (unsure) {
-  await whyOf(unsure);
-  await expect(whyWin.getByRole('button', { name: 'Add the deadline to my calendar' }).count().then((n) => n === 0), '...and is not offered when the date is still to confirm');
-  await page.keyboard.press('Escape');
-}
 await expect(whyWin.isHidden(), 'Escape closes the window');
 await expect(app.locator('[data-suggest]').evaluate((p) => p.textContent.includes('shlokckansara@gmail.com or suhasveges@gmail.com') && !p.querySelector('a')), 'Matches ends with both team emails as plain text, not links');
 

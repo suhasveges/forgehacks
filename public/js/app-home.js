@@ -16,7 +16,7 @@
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
 import { findMatches, tagLabel } from './matching.js';
-import { deadlineIcs, reportLink } from './listing-links.js';
+import { reportLink } from './listing-links.js';
 import { openOverview } from './overview.js';
 import { OPPORTUNITIES } from './opportunities-data.js';
 import { learn, rank } from './personalize.js';
@@ -285,8 +285,6 @@ function showWhyMatch(id) {
     h('blockquote', { class: 'match-quote', text: m.deadlineText }),
     // No website link here: the overview window already gives it.
     h('p', { class: 'match-actions' },
-      // Only a date the official page gives in full goes into a calendar.
-      m.dateSure && h('button', { type: 'button', class: 'link link-small', 'data-ics': m.id, text: 'Add the deadline to my calendar' }),
       h('a', { class: 'link link-small', href: reportLink(m), text: 'Report a problem with this listing' }))));
   if (!whyDialog.open) whyDialog.showModal();
   whyDialog.scrollTop = 0;
@@ -294,7 +292,6 @@ function showWhyMatch(id) {
 whyDialog.addEventListener('click', (e) => {
   // The close button, or a click on the dark backdrop around the window
   if (e.target === whyDialog || e.target.closest('[data-why-close]')) whyDialog.close();
-  else if (e.target.closest('[data-ics]')) downloadIcs(e.target.closest('[data-ics]').dataset.ics);
 });
 
 // The Sort by menu and the Skill menu (Volunteering has no Skill menu), on the left above the list.
@@ -680,17 +677,6 @@ function gotIn(id) {
 }
 
 const findMine = (id) => mine.find((x) => x.id === id);
-// The .ics file is made here in the browser and saved by the student's browser; nothing is sent.
-function downloadIcs(id) {
-  const m = allMatches.find((x) => x.id === id);
-  if (!m?.deadline) return;
-  const url = URL.createObjectURL(new Blob([deadlineIcs(m)], { type: 'text/calendar' }));
-  const a = h('a', { href: url, download: `${m.id}-deadline.ics` });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
 
 const focusCard = (id, sel) => (app.querySelector(`[data-mine-card="${id}"] ${sel}`) || app.querySelector(`[data-mine-card="${id}"]`))?.focus();
 
@@ -709,15 +695,13 @@ app.addEventListener('click', (e) => {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
   }
-  const t = e.target.closest('[data-clear-choices], [data-ics], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-clear-choices], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
   if ('clearChoices' in d) {
     choices[filter] = { sort: null, skill: null };
     drawMatches();
     app.querySelector('[data-sort]')?.focus();
-  } else if (d.ics) {
-    downloadIcs(d.ics);
   } else if (d.save) {
     toggleSave(d.save);
     // Keep the keyboard where it was after the list is redrawn
