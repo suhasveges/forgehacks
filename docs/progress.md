@@ -263,3 +263,8 @@
 - The homepage footer now has the site's one date: "Last updated December 23, 2026". Change it in `public/index.html` whenever the site or a listing changes.
 - Tests: unit 42 (`tests/unit/site-updated.test.js`: one footer date, its words match its `datetime`, and it is not older than the newest `checked` date); browser test checks that no per-listing "checked" date shows and the footer date does.
 - Not changed yet: `terms.html` still says each listing shows the date it was checked. Fixing that wording means a new `TERMS_VERSION` (see CLAUDE.md).
+
+## 2026-12-23: Privacy Policy and Terms only in the footer
+- Removed the Privacy Policy and Terms of Service rows from Settings: the footer at the bottom of every page already links to both. The tour's Settings step no longer mentions them.
+- The sign-up step's "Read the Terms of Service and the Privacy Policy" links are unchanged.
+- Tests: browser test checks Settings has no links and the footer still links to both while signed in.

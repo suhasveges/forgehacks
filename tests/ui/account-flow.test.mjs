@@ -159,17 +159,11 @@ for (const name of ['Change password', 'Sign out', 'Delete account']) {
   await expect(settings.getByRole('button', { name: new RegExp(`^${name}`) }).isVisible(), `Settings has ${name}`);
 }
 await expect(settings.getByRole('button', { name: /^Edit profile/ }).count().then((n) => n === 0), 'Settings has no Edit profile (it is only in the header name)');
-for (const name of ['Privacy Policy', 'Terms of Service']) {
-  const link = settings.getByRole('link', { name: new RegExp(`^${name}`) });
-  await expect(link.isVisible(), `Settings links to the ${name}`);
-  await expect(link.getAttribute('target').then((t) => t === '_blank'), '...in a new tab');
+// The Privacy Policy and Terms are only in the footer, not in Settings
+await expect(settings.getByRole('link').count().then((n) => n === 0), 'Settings has no Privacy Policy or Terms links (they are in the footer)');
+for (const name of ['Terms of Service', 'Privacy Policy']) {
+  await expect(page.locator('.site-footer').getByRole('link', { name, exact: true }).count().then((n) => n === 1), `...and the footer still links to the ${name} when signed in`);
 }
-// rel="noopener" cuts the link to this page, so wait on the browser context for any new tab
-const [policy] = await Promise.all([ctx.waitForEvent('page'), settings.getByRole('link', { name: /^Privacy Policy/ }).click()]);
-await policy.waitForLoadState();
-await expect(policy.locator('h1').textContent().then((t) => t === 'Privacy Policy'), '...which opens the Privacy Policy in a new tab');
-await policy.close();
-await expect(settings.isVisible(), '...and Settings is still open in the first tab');
 await dlg.screenshot({ path: `${OUT}/06b-settings.png` });
 await settings.getByRole('button', { name: /^Change password/ }).click();
 await settings.locator('.form-alert.is-success').waitFor();
