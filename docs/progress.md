@@ -285,3 +285,9 @@
 - On each match, the line under the name ("Scholarship | $2,500 | Org") is gone; in its place is the difficulty with a small 3-bar meter. The value and the organization are still in the overview window. Volunteering cards have no line under the name. Tracker entries keep their line.
 - How the tiers were picked: open state and federal aid you get by meeting the rules (FAFSA, Promise grants, page programs, open art contests, hackathons) = Beginner friendly; GPA/test-score merit scholarships and contests you enter with a project or essay = Intermediate; national programs that pick a few winners from many applicants (Davidson, Cooke, QuestBridge, NIH, MITES, JSHS, Breakthrough) = Competitive. Count: 57 beginner, 27 intermediate, 23 competitive.
 - Tests: unit test checks every non-volunteering listing has a valid tier and volunteering has none; browser test checks the old line is gone and each scholarship shows its tier.
+
+## 2026-12-23: Sort by and Skill menus on the matches
+- Matches no longer come in "best fit" order: they are in a random order (the same until the page is reloaded, so Save, thumbs and tab switches do not reshuffle them). Thumbs up/down still hide the matches turned down.
+- On the left above the list there is a Sort by menu (Deadline soonest first, Yellow ring only, Beginner friendly only, Intermediate only, Competitive only) and a Skill menu (the interests saved in the profile that some listing of that kind has). Volunteering only gets the first two sorts and no Skill menu. Each kind tab keeps its own choices; if nothing is left, "Clear sort and skill" resets them.
+- The logic is in `public/js/sort-matches.js` (unit tested); the menus are drawn in `app-home.js`. The tour and the signed-out description say the same.
+- Tests: browser tests use a fixed seed (`window.waypointSeed = 7`) so the random order is the same every run, and check the menus, each sort, the skill, Save keeping the order, and the Volunteering menu.

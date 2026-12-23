@@ -8,13 +8,13 @@
 
 const STEPS = [
   { tab: 'matches', target: '.site-nav [data-tab="matches"]', title: 'Matches',
-    text: 'Every opportunity you qualify for, best fit first. Waypoint checks each listing against your profile.' },
+    text: 'Every opportunity you qualify for. Waypoint checks each listing against your profile.' },
   { tab: 'matches', target: '[data-stats]', title: 'Your numbers',
     text: 'These are buttons. Press one to see only what is due in the next 30 days, or only what you saved. Press it again to see everything.' },
   { tab: 'matches', target: '[data-filters]', title: 'Kinds of opportunities',
     text: 'Switch between scholarships, competitions, internships and volunteering. The number on each is how many you match.' },
   { tab: 'matches', target: '[data-match-list] > li', title: 'A match',
-    text: 'Each match shows how hard it is to get (Beginner friendly, Intermediate or Competitive) and when it is due. Press its name for an overview, the official website and who to contact. Press "Why you match and what to do" to see why you qualify, the rules and the steps. Press Save to keep it close. Thumbs up or down tells Waypoint what fits you, so your next matches fit better.' },
+    text: 'Each match shows how hard it is to get (Beginner friendly, Intermediate or Competitive) and when it is due. Press its name for an overview, the official website and who to contact. Press "Why you match and what to do" to see why you qualify, the rules and the steps. Press Save to keep it close. Thumbs down hides a match and ones like it next time; thumbs up keeps a match from being hidden. Use Sort by and Skill above the list to narrow them down.' },
   { tab: 'tracker', target: '.site-nav [data-tab="tracker"]', title: 'Tracker',
     text: 'What you got into or are already doing. Keep dates, hours and to-dos here. On a saved match, "I got in" moves it to the Tracker.' },
   { tab: 'calendar', target: '.site-nav [data-tab="calendar"]', title: 'Calendar',
