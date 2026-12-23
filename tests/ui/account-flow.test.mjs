@@ -62,6 +62,7 @@ for (const [file, heading] of [['terms.html', 'Terms of Service'], ['privacy.htm
     await expect(res.status() === 200 && await page.locator('h1').textContent() === heading, `${file} loads with the heading ${heading} (${width}px)`);
     const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     await expect(overflow <= 0, `...no sideways scrolling (overflow ${overflow}px)`);
+    await expect(page.locator('.site-footer a').count().then((n) => n === 0), '...and its footer has no Terms or Privacy links');
     await page.screenshot({ path: `${OUT}/01-${file.replace('.html', '')}-${width}.png`, fullPage: true });
   }
   await expect(page.locator('.legal-updated time').getAttribute('datetime').then((d) => /^\d{4}-\d{2}-\d{2}$/.test(d)), `...and shows when it was last updated`);
