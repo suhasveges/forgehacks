@@ -119,12 +119,8 @@ await expect(open.getByRole('link', { name: /^Official page/ }).getAttribute('hr
 await expect(open.locator('.match-source').textContent().then((t) => /Checked by the Waypoint team on \w+ \d+, \d{4}/.test(t)), '...say when it was checked');
 await expect(open.locator('.match-quote').textContent().then((t) => t === SCH.deadlineText), '...and quote the deadline from the official page');
 
-// The draft note is at the bottom of the app, not the top
-await expect(page.evaluate(() => {
-  const app = document.querySelector('main.app');
-  const note = app.querySelector('[data-draft-note]');
-  return note && app.lastElementChild === note && note.offsetParent !== null && note.textContent.startsWith('Draft.');
-}), 'the draft note is still shown, at the bottom of the app');
+await expect(page.locator('[data-draft-note], .draft-tag').count().then((n) => n === 0), 'no Draft note or Draft tags anywhere');
+await expect(page.locator('.site-footer').textContent().then((t) => !/work in progress|samples/i.test(t)), 'the footer no longer says work in progress');
 await expect(app.locator('[data-tab-title="calendar"]').isHidden(), 'no Calendar title on Matches');
 await expect(app.locator('#app-greeting').isVisible(), 'the greeting shows on Matches');
 
@@ -269,7 +265,7 @@ await expect(page.evaluate(() => {
   const app = document.querySelector('main.app');
   const title = app.querySelector('[data-tab-title="calendar"]');
   return app.firstElementChild === title && title.textContent === 'Calendar';
-}), '...above everything else, where the draft note was');
+}), '...above everything else');
 await expect(app.locator('[data-panel="calendar"] .panel-head').textContent().then((t) => !t.includes('Calendar') && /\d{4}/.test(t)), 'the month, year and arrows take the old title spot above the calendar');
 const thisMonth = await app.locator('[data-month-name]').textContent();
 await app.getByRole('button', { name: 'Next month' }).click();
@@ -292,7 +288,9 @@ await expect(overflow <= 0, `no sideways scrolling on a phone (overflow ${overfl
 await page.screenshot({ path: `${OUT}/app-04-mobile.png`, fullPage: true });
 await page.setViewportSize({ width: 1280, height: 900 });
 
-// Sign out clears the app; signing back in starts fresh
+// Sign out clears the page; signing back in brings back what is kept in the account
+const keptTracker = await page.locator('[data-tracker-count]').textContent();
+const keptSaved = await app.locator('.stat-button[data-view="saved"] strong').textContent();
 await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await expect(page.locator('main.about').isVisible(), 'after sign-out, the description is back');
@@ -303,8 +301,8 @@ await signin.getByLabel('Email').fill('ana@example.com');
 await signin.getByLabel('Password', { exact: true }).fill('correct-horse-9');
 await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForFunction(() => document.querySelector('main.app').dataset.state === 'ready');
-await expect(page.locator('[data-tracker-count]').isHidden(), 'the last session’s Tracker is gone (draft keeps it in the page only)');
-await expect(app.locator('.button-saved').count().then((n) => n === 0), '...and so are its saves');
+await expect(page.waitForFunction((n) => document.querySelector('[data-tracker-count]').textContent === n, keptTracker).then(() => true), `signing back in brings back the Tracker (${keptTracker})`);
+await expect(app.locator('.stat-button[data-view="saved"] strong').textContent().then((t) => t === keptSaved), `...and the saves (${keptSaved})`);
 await expect(app.locator('[data-panel="matches"]').isVisible(), 'back on the Matches tab');
 
 // Each allowed stream reconnect also prints one "Failed to load resource ... 400" line.

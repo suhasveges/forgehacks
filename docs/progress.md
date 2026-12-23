@@ -180,3 +180,10 @@
 - Deploy note: `firestore.rules` changed. Run the rules tests, then `firebase deploy --only firestore:rules,hosting` after merging.
 - Tests: rules 22/22 (4 new for the Tracker), account 18/18 (delete account removes Tracker entries), browser 291 checks (everything is still there after a reload).
 
+
+## 2026-12-22: draft marks removed
+- Removed the "Draft" note at the bottom of the app, the Draft tag style and the footer's "Work in progress" line. Listings are real and saves are kept, so they no longer apply.
+- Fixed a weak test from the saves PR: it checked that the Tracker was empty after signing back in, and only passed because it looked before the data loaded. It now checks that the Tracker and saves come back.
+- Still sample pictures: the signed-out homepage's "Sample route" and "Sample match" use made-up names and are labelled as samples.
+- Open: which contact email (if any) goes on the Terms and Privacy pages; the sign-up state question still starts on Texas.
+- Tests: browser 292 checks pass.
