@@ -3,6 +3,7 @@
 // - small link-style buttons are at least 24px tall (WCAG 2.2 target size),
 // - a calendar month with no deadlines names the next one and has a button that goes to its month.
 import { chromium } from 'playwright';
+import { OPPORTUNITIES } from '../../public/js/opportunities-data.js';
 
 const AUTH = process.env.FIREBASE_AUTH_EMULATOR_HOST;
 const FS = process.env.FIRESTORE_EMULATOR_HOST;
@@ -27,6 +28,13 @@ const sideways = () => page.evaluate(() => document.documentElement.scrollWidth 
 await page.goto(HOME);
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await expect(sideways().then((s) => !s), 'phone, signed out: the page does not scroll sideways');
+// The signed-out samples are drawn from the real listings (js/about-samples.js), not made up.
+const real = new Set(OPPORTUNITIES.map((o) => o.title));
+const routeTitles = await page.locator('[data-sample-route] h2.stop-title').allTextContents();
+await expect(routeTitles.length === 4 && routeTitles.every((t) => real.has(t)), `signed out: the sample route shows 4 real listings (${routeTitles.join(', ')})`);
+await expect(page.locator('[data-sample-match] h3').textContent().then((t) => real.has(t)), 'signed out: the sample match is a real listing');
+await expect(page.locator('[data-sample-calendar] .cal-deadline').count().then((n) => n > 0), 'signed out: the sample calendar marks real deadlines');
+await expect(page.locator('main.about').textContent().then((t) => !/Bayou City|Lone Star Climate|Found on 3 sites|school districts, museums/.test(t)), 'signed out: none of the old made-up samples or claims');
 
 // Sign up a 10th grader in Texas
 const dlg = page.locator('#account-dialog');

@@ -315,3 +315,9 @@
 - Re-read on their official pages (nothing changed but an unrelated banner): Connecticut Willis, Kansas Comprehensive Grant, Hack Club list.
 - Tests: new `tests/ui/layout.test.mjs` (18 checks; fails without the fixes). Unit 55, rules 25, auth 19, browser 429 checks.
 - Still on the signed-out page: made-up sample listings and claims the app doesn't do (next PR).
+
+## 2026-12-23: signed-out page shows real listings and only true claims
+- The signed-out page's pictures were made up ("Bayou City STEM Scholars Award", "Neighborhood Tree Census"), and several sentences described things the app doesn't do: matching by county, "found on 3 sites, shown once", listings from "school districts, museums and city programs", a "skills" question, Saved / Applying / Submitted columns, steps on the calendar, sorting by your goals.
+- New `public/js/about-samples.js` runs the real matching for a sample 10th grader in Texas (robotics, environment, coding) when the page loads and draws: the hero route (4 real dated matches in deadline order, with days left counted from today), the sample match card (its real checks, including one Waypoint can't check), and the sample calendar (that month's real deadlines). Still nothing clickable but Sign in / Sign up.
+- The sample Tracker uses the real groups (Happening now, Coming up, Finished) with entries a student types in themselves, labelled as a sample. All the wording now matches the app.
+- Tests: new `tests/unit/about-samples.test.js` (3) and 4 browser checks in `tests/ui/layout.test.mjs`. Unit 58, browser 433 checks.

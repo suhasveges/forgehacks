@@ -4,7 +4,7 @@
   "type": "module",
   "scripts": {
     "dev": "firebase emulators:start",
-    "test:unit": "node --test tests/unit/profile.test.js tests/unit/contrast.test.js tests/unit/opportunities.test.js tests/unit/contact.test.js tests/unit/listing-links.test.js tests/unit/listing-rules.test.js tests/unit/site-updated.test.js tests/unit/personalize.test.js tests/unit/sort-matches.test.js",
+    "test:unit": "node --test tests/unit/profile.test.js tests/unit/contrast.test.js tests/unit/opportunities.test.js tests/unit/contact.test.js tests/unit/listing-links.test.js tests/unit/listing-rules.test.js tests/unit/site-updated.test.js tests/unit/personalize.test.js tests/unit/sort-matches.test.js tests/unit/about-samples.test.js",
     "test:rules": "firebase emulators:exec --only firestore \"npm --prefix tests/rules test\"",
     "test:auth": "firebase emulators:exec --only auth,firestore \"npm --prefix tests/rules run test:auth\"",
     "test:ui": "firebase emulators:exec --only auth,firestore,hosting \"npm --prefix tests/ui test\"",

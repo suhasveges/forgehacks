@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Waypoint</title>
-  <meta name="description" content="Waypoint finds scholarships, competitions, internships and volunteering you qualify for, and plans the steps to each deadline.">
+  <meta name="description" content="Waypoint finds scholarships, competitions, internships and volunteering you qualify for, from real listings checked on their official pages, with the steps to each deadline.">
   <link rel="icon" href="favicon.svg" type="image/svg+xml">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -89,68 +89,9 @@
       </div>
 
       <div class="route-panel">
-        <p class="route-caption">Sample route for a 10th grader in Houston</p>
-        <ol class="route">
-          <li class="stop stop-today">
-            <time class="stop-date" datetime="2026-12-21">Today</time>
-            <span class="stop-mark" aria-hidden="true"></span>
-            <div class="stop-body">
-              <p class="stop-title">4 matches on your route</p>
-            </div>
-          </li>
-          <li class="stop is-soon">
-            <div class="stop-date">
-              <time datetime="2027-01-09">Jan 9</time>
-              <span class="days-left">19 days</span>
-            </div>
-            <svg class="stop-mark sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
-            <div class="stop-body">
-              <h2 class="stop-title">Bayou City STEM Scholars Award</h2>
-              <p class="stop-meta"><span class="visually-hidden">Scholarship. </span>$2,500 scholarship</p>
-              <p class="stop-why">You qualify because you're a 10th grader in Harris County who listed robotics.</p>
-              <p class="stop-next"><strong>Next step:</strong> write the 300-word essay</p>
-            </div>
-          </li>
-          <li class="stop is-soon">
-            <div class="stop-date">
-              <time datetime="2027-01-17">Jan 17</time>
-              <span class="days-left">27 days</span>
-            </div>
-            <svg class="stop-mark sym sym-competition" aria-hidden="true"><use href="#sym-competition"/></svg>
-            <div class="stop-body">
-              <h2 class="stop-title">Lone Star Climate Solutions Challenge</h2>
-              <p class="stop-meta">Team competition, statewide</p>
-              <p class="stop-why">Open to Texas high schoolers in teams of 2 to 4, and you said you want to study environmental science.</p>
-              <p class="stop-next"><strong>Next step:</strong> find one or more teammates</p>
-            </div>
-          </li>
-          <li class="stop">
-            <div class="stop-date">
-              <time datetime="2027-02-01">Feb 1</time>
-              <span class="days-left">42 days</span>
-            </div>
-            <svg class="stop-mark sym sym-internship" aria-hidden="true"><use href="#sym-internship"/></svg>
-            <div class="stop-body">
-              <h2 class="stop-title">Summer Lab Assistant, Gulf Coast Research Institute</h2>
-              <p class="stop-meta">Paid summer internship</p>
-              <p class="stop-why">Takes students 15 and older, and you listed lab safety training as a skill.</p>
-              <p class="stop-next"><strong>Next step:</strong> ask a teacher for a recommendation</p>
-            </div>
-          </li>
-          <li class="stop">
-            <div class="stop-date">
-              <time datetime="2027-03-03">Mar 3</time>
-              <span class="days-left">72 days</span>
-            </div>
-            <svg class="stop-mark sym sym-community" aria-hidden="true"><use href="#sym-community"/></svg>
-            <div class="stop-body">
-              <h2 class="stop-title">Neighborhood Tree Census</h2>
-              <p class="stop-meta">Weekend volunteering</p>
-              <p class="stop-why">Runs near Houston on Saturdays and counts toward your school's service hours.</p>
-              <p class="stop-next"><strong>Next step:</strong> sign up for an orientation date</p>
-            </div>
-          </li>
-        </ol>
+        <p class="route-caption">Real listings Waypoint finds today for a sample 10th grader in Texas</p>
+        <!-- Drawn by js/about-samples.js from the real listings, so the dates and days left are always current -->
+        <ol class="route" data-sample-route></ol>
       </div>
     </section>
 
@@ -162,7 +103,7 @@
           <svg class="sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
           <div>
             <h3>Scholarships</h3>
-            <p>Money for college from local foundations, companies and universities.</p>
+            <p>Money for college from national programs, foundations and your own state.</p>
           </div>
         </li>
         <li>
@@ -176,14 +117,14 @@
           <svg class="sym sym-internship" aria-hidden="true"><use href="#sym-internship"/></svg>
           <div>
             <h3>Internships</h3>
-            <p>Paid and unpaid work with labs, companies and city offices.</p>
+            <p>Summer research and work programs with labs, universities, government agencies and state legislatures.</p>
           </div>
         </li>
         <li>
           <svg class="sym sym-community" aria-hidden="true"><use href="#sym-community"/></svg>
           <div>
             <h3>Volunteering</h3>
-            <p>Service projects, food banks, libraries and animal shelters near you.</p>
+            <p>Service projects, food banks, public lands and citizen science you can join.</p>
           </div>
         </li>
       </ul>
@@ -197,48 +138,13 @@
         <ul class="ai-notes">
           <li>Requirements come from the listing itself.</li>
           <li>Deadlines come from the official page.</li>
-          <li>A listing posted on several sites appears once.</li>
-          <li>Matches are sorted by how well they fit your goals.</li>
+          <li>Every listing is read by hand on its official page.</li>
+          <li>Thumbs down hides a match, and ones like it next time.</li>
         </ul>
       </div>
 
-      <article class="match-card" aria-label="Sample match">
-        <div class="match-head">
-          <svg class="sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
-          <div>
-            <h3>Bayou City STEM Scholars Award</h3>
-            <p class="match-meta">$2,500 scholarship, due January 9, 2027</p>
-          </div>
-        </div>
-
-        <h4 class="check-title">Why you match</h4>
-        <ul class="checks">
-          <li class="check is-met">
-            <span class="check-icon" aria-hidden="true"></span>
-            <div><strong>In grades 9 to 12</strong><span>You're in 10th grade.</span></div>
-          </li>
-          <li class="check is-met">
-            <span class="check-icon" aria-hidden="true"></span>
-            <div><strong>Lives in Harris County</strong><span>Your profile says Houston.</span></div>
-          </li>
-          <li class="check is-met">
-            <span class="check-icon" aria-hidden="true"></span>
-            <div><strong>Interested in a STEM field</strong><span>You listed robotics.</span></div>
-          </li>
-          <li class="check is-unknown">
-            <span class="check-icon" aria-hidden="true"></span>
-            <div><strong>GPA of 3.0 or higher</strong><span>Add your GPA to check this one.</span></div>
-          </li>
-        </ul>
-
-        <p class="match-source">Found on 3 sites, shown once. Source checked by the Waypoint team.</p>
-
-        <!-- A picture of the buttons, not real ones: they work once you sign in. -->
-        <div class="actions" aria-hidden="true">
-          <span class="button button-primary is-static">Save opportunity</span>
-          <span class="button button-quiet is-static">Add my GPA</span>
-        </div>
-      </article>
+      <!-- A real match for the sample student, drawn by js/about-samples.js -->
+      <article class="match-card" aria-label="Sample match" data-sample-match></article>
     </section>
 
     <section class="steps-section" aria-labelledby="steps-title">
@@ -246,11 +152,11 @@
       <ol class="steps">
         <li>
           <h3>Fill in your profile</h3>
-          <p>Grade, location, interests, skills and goals. It takes a few minutes.</p>
+          <p>Grade, state, the kinds of opportunities you want and your interests. It takes a few minutes.</p>
         </li>
         <li>
           <h3>Waypoint checks the listings</h3>
-          <p>Scholarship sites, school districts, museums and city programs, rechecked for changes.</p>
+          <p>National programs plus your state's own, each read on its official page, with the deadline quoted.</p>
         </li>
         <li>
           <h3>Read your matches</h3>
@@ -258,73 +164,51 @@
         </li>
         <li>
           <h3>Save and track</h3>
-          <p>The tracker and calendar show the next step for each application.</p>
+          <p>Save the ones you like. The Tracker keeps what you got into; the Calendar shows your deadlines.</p>
         </li>
       </ol>
     </section>
 
     <section class="plan-section" aria-labelledby="plan-title">
-      <h2 id="plan-title" class="section-title">Deadlines and next steps in one place</h2>
-      <p class="section-lede">Saved opportunities move through your tracker, and each deadline and step shows on your calendar.</p>
+      <h2 id="plan-title" class="section-title">Deadlines and what you got into, in one place</h2>
+      <p class="section-lede">When you get into something, the Tracker keeps its dates, hours and to-dos. The Calendar shows your matches' deadlines month by month.</p>
 
       <div class="plan-grid">
-        <div class="tracker" aria-label="Sample application tracker">
+        <!-- A picture of the Tracker with entries a student typed in themselves -->
+        <div class="tracker" aria-label="Sample Tracker">
           <div class="tracker-col">
-            <h3>Saved <span class="count">2</span></h3>
+            <h3>Happening now <span class="count">1</span></h3>
             <ul>
-              <li>
-                <svg class="sym sym-competition" aria-hidden="true"><use href="#sym-competition"/></svg>
-                <span>Lone Star Climate Solutions Challenge<small>Due Jan 17</small></span>
-              </li>
               <li>
                 <svg class="sym sym-community" aria-hidden="true"><use href="#sym-community"/></svg>
-                <span>Neighborhood Tree Census<small>Due Mar 3</small></span>
+                <span>Food bank Saturdays<small>12 of 40 hours logged</small></span>
+                <span class="progress" aria-hidden="true"><span style="width: 30%"></span></span>
               </li>
             </ul>
           </div>
           <div class="tracker-col">
-            <h3>Applying <span class="count">2</span></h3>
+            <h3>Coming up <span class="count">1</span></h3>
             <ul>
               <li>
-                <svg class="sym sym-scholarship" aria-hidden="true"><use href="#sym-scholarship"/></svg>
-                <span>Bayou City STEM Scholars Award<small>2 of 3 steps done</small></span>
-                <span class="progress" aria-hidden="true"><span style="width: 66%"></span></span>
-              </li>
-              <li>
                 <svg class="sym sym-internship" aria-hidden="true"><use href="#sym-internship"/></svg>
-                <span>Summer Lab Assistant<small>1 of 4 steps done</small></span>
-                <span class="progress" aria-hidden="true"><span style="width: 25%"></span></span>
+                <span>Summer coding camp<small>2 of 3 to-dos done</small></span>
+                <span class="progress" aria-hidden="true"><span style="width: 66%"></span></span>
               </li>
             </ul>
           </div>
           <div class="tracker-col">
-            <h3>Submitted <span class="count">1</span></h3>
+            <h3>Finished <span class="count">1</span></h3>
             <ul>
               <li>
                 <svg class="sym sym-competition" aria-hidden="true"><use href="#sym-competition"/></svg>
-                <span>Houston Young Writers Prize<small>Sent Dec 12</small></span>
+                <span>School science fair<small>Marked finished</small></span>
               </li>
             </ul>
           </div>
         </div>
 
-        <div class="calendar" aria-label="Sample deadline calendar for January 2027">
-          <h3>January 2027</h3>
-          <div class="cal-grid">
-            <span class="cal-dow">Sun</span><span class="cal-dow">Mon</span><span class="cal-dow">Tue</span><span class="cal-dow">Wed</span><span class="cal-dow">Thu</span><span class="cal-dow">Fri</span><span class="cal-dow">Sat</span>
-            <span></span><span></span><span></span><span></span><span></span>
-            <span>1</span><span>2</span>
-            <span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span class="cal-deadline">9</span>
-            <span>10</span><span>11</span><span>12</span><span>13</span><span>14</span><span>15</span><span>16</span>
-            <span class="cal-deadline">17</span><span>18</span><span>19</span><span>20</span><span>21</span><span>22</span><span>23</span>
-            <span>24</span><span class="cal-step">25</span><span>26</span><span>27</span><span>28</span><span>29</span><span>30</span>
-            <span>31</span>
-          </div>
-          <ul class="cal-key">
-            <li><span class="cal-deadline" aria-hidden="true"></span>Jan 9 and 17: deadlines</li>
-            <li><span class="cal-step" aria-hidden="true"></span>Jan 25: ask for your recommendation letter</li>
-          </ul>
-        </div>
+        <!-- The sample student's real deadlines in their first month, drawn by js/about-samples.js -->
+        <div class="calendar" aria-label="Sample deadline calendar" data-sample-calendar></div>
       </div>
     </section>
   </main>
@@ -712,5 +596,6 @@
 
   <script type="module" src="js/account-ui.js"></script>
   <script type="module" src="js/app-home.js"></script>
+  <script type="module" src="js/about-samples.js"></script>
 </body>
 </html>
