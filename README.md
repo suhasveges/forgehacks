@@ -20,6 +20,9 @@ firebase emulators:start
 ```
 Open http://localhost:5050. On localhost the site uses the **local emulators**, not the real project: test accounts and data appear in the emulator UI at http://localhost:4000 and are wiped when the emulators stop.
 
+## Keeping listings fresh
+`npm run check:listings` (from the ForgeHacks folder) opens each listing's official page and writes `listing-check/report.md`. It flags dead links, deadlines that passed or are close, pages whose dates changed since the last run, checks older than 90 days, and scam warning signs (fees, "guaranteed" awards, bank details). It never edits a listing: a person reads the page, fixes `public/js/opportunities-data.js` in a pull request, and deploys. Sites that block robots are listed as "check by hand". People can suggest listings with the "Suggest an opportunity" issue form or the email link in the app.
+
 ## Deploy
 ```
 firebase deploy --only hosting,firestore

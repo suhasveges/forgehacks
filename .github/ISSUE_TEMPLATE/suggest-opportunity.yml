@@ -1,0 +1,46 @@
+name: Suggest an opportunity
+description: A scholarship, competition, internship or volunteering program Waypoint should list.
+title: "Suggest: "
+labels: ["suggestion"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks! The team checks every suggestion on its **official page** before adding it, and never lists anything that charges a fee to apply for a scholarship or promises a guaranteed award. Please don't include anyone's personal details.
+  - type: input
+    id: name
+    attributes:
+      label: Name of the opportunity
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Official page (link)
+      description: The organizer's own page, not a list on another site.
+      placeholder: https://
+    validations:
+      required: true
+  - type: dropdown
+    id: type
+    attributes:
+      label: Kind
+      options: [Scholarship, Competition, Internship, Volunteering]
+    validations:
+      required: true
+  - type: input
+    id: who
+    attributes:
+      label: Who can apply
+      description: Grades, states, age or other rules, as the official page says.
+    validations:
+      required: true
+  - type: input
+    id: deadline
+    attributes:
+      label: Deadline
+      description: As the official page gives it, or "rolling".
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything else
