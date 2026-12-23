@@ -4,19 +4,24 @@
 Students want to reorder and narrow their match suggestions by what matters to them: their skills, deadlines, the yellow "due soon" ring and difficulty.
 
 ## What gets built
-Two drop-down menus above the match list, in the Scholarships, Competitions and Internships tabs:
+Drop-down menus on the left, just above the match list, in every tab (Volunteering included):
 
 ```
-Skill: [Any skill ▾]    Sort by: [Choose ▾]
+Sort by: [Choose ▾]    Skill: [Any skill ▾]
+─────────────────────────────────────────────
+Gloria Barron Prize for Young Heroes   ...
 ```
 
-- **Skill**: lists only the student's own skills (the interests in their profile), and only the ones some listing in that tab has. Picking one shows only listings tagged with it. "Any skill" shows everything.
-- **Sort by**: Deadline, soonest first · Yellow ring first (due in under 30 days first) · Beginner friendly first · Intermediate first · Competitive first · Name A–Z. There is no "Best fit" choice. Listings with no date go last when sorting by deadline. A difficulty sort puts the picked level first, then the other two from easiest to hardest (Intermediate first = Intermediate, Beginner friendly, Competitive).
-- **Before a sort is picked** (the menu shows "Choose"), the matches are in a random order. It is shuffled once per page load, so the cards don't jump when you press Save or switch tabs. Ties within a sort keep that random order. Turned-down matches stay hidden as today, but liked ones no longer move up (best-fit order is not shown anywhere). The note above the list stops saying "Sorted by how well each one fits you".
-- **Volunteering tab**: no menus; random order, like the other tabs before a sort is picked.
+- **Sort by** (Scholarships, Competitions, Internships): Deadline, soonest first · Yellow ring only · Beginner friendly only · Intermediate only · Competitive only.
+  - Deadline puts the soonest first; listings with no date go last.
+  - The "only" choices hide everything else: Yellow ring only = due in under 30 days; each level shows only that level.
+  - No "Best fit" and no alphabetical choice.
+- **Sort by** (Volunteering): Deadline, soonest first · Yellow ring only (it has no difficulty).
+- **Skill** (not on Volunteering): lists only the student's own skills (the interests in their profile), and only the ones some listing in that tab has. Picking one shows only listings tagged with it. "Any skill" shows everything. It works together with Sort by.
+- **Before a sort is picked** (the menu shows "Choose"), the matches are in a random order, shuffled once per page load so the cards don't jump when you press Save or switch tabs; ties in the deadline sort keep that order. Turned-down matches stay hidden as today, but liked ones no longer move up. The note above the list stops saying "Sorted by how well each one fits you".
 - Each tab keeps its own choices while you switch tabs; they reset on sign-out or reload.
 - They work together with the 3 number buttons (all / due soon / saved).
-- If the skill leaves nothing, the list says so and offers "Show all skills".
+- If the choices leave nothing, the list says so and offers "Clear sort and skill".
 
 ## Approaches considered
 - **A. Two drop-down menus (picked).** Small, the same on a phone, standard menus that keyboards and screen readers already handle.
