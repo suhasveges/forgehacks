@@ -10,9 +10,10 @@
 // Student text is always written with textContent, never innerHTML.
 import * as account from './auth.js';
 import { getThemeChoice, setThemeChoice } from './theme.js';
+import { startTour } from './tour.js';
 import {
   validateProfile, checkCredentials, INTERESTS, US_STATES, GRADES, gradYearForGrade, gradeForGradYear,
-  TERMS_REQUIRED,
+  TERMS_REQUIRED, STATE_NAMES,
 } from './profile-schema.js';
 
 const dialog = document.getElementById('account-dialog');
@@ -22,18 +23,6 @@ const profileForm = dialog.querySelector('[data-form="profile"]');
 
 const INTEREST_LABELS = { ai: 'AI', 'community-service': 'Community service' };
 const labelFor = (tag) => INTEREST_LABELS[tag] || tag[0].toUpperCase() + tag.slice(1).replace(/-/g, ' ');
-
-const STATE_NAMES = {
-  AL: 'Alabama', AK: 'Alaska', AZ: 'Arizona', AR: 'Arkansas', CA: 'California', CO: 'Colorado',
-  CT: 'Connecticut', DE: 'Delaware', DC: 'District of Columbia', FL: 'Florida', GA: 'Georgia',
-  HI: 'Hawaii', ID: 'Idaho', IL: 'Illinois', IN: 'Indiana', IA: 'Iowa', KS: 'Kansas', KY: 'Kentucky',
-  LA: 'Louisiana', ME: 'Maine', MD: 'Maryland', MA: 'Massachusetts', MI: 'Michigan', MN: 'Minnesota',
-  MS: 'Mississippi', MO: 'Missouri', MT: 'Montana', NE: 'Nebraska', NV: 'Nevada', NH: 'New Hampshire',
-  NJ: 'New Jersey', NM: 'New Mexico', NY: 'New York', NC: 'North Carolina', ND: 'North Dakota',
-  OH: 'Ohio', OK: 'Oklahoma', OR: 'Oregon', PA: 'Pennsylvania', RI: 'Rhode Island',
-  SC: 'South Carolina', SD: 'South Dakota', TN: 'Tennessee', TX: 'Texas', UT: 'Utah', VT: 'Vermont',
-  VA: 'Virginia', WA: 'Washington', WV: 'West Virginia', WI: 'Wisconsin', WY: 'Wyoming',
-};
 
 // Which steps each mode walks through, and which fields each step checks.
 const STEPS = { signup: ['account', 'about', 'interests'], finish: ['about', 'interests'], edit: null };
@@ -293,7 +282,7 @@ function goToStep(index) {
   focusFirst(profileView);
 }
 
-function show(view, { text, fine } = {}) {
+function show(view, { text, fine, tour = false } = {}) {
   if (view === 'edit' && !profile) view = currentUser ? 'finish' : 'signup';
   if (view === 'settings' && !profile) view = currentUser ? 'finish' : 'signin';
   const isProfile = view in STEPS;
@@ -316,6 +305,7 @@ function show(view, { text, fine } = {}) {
     if (view === 'done') {
       section.querySelector('[data-done-text]').textContent = text || '';
       section.querySelector('[data-done-fine]').textContent = fine || '';
+      section.querySelector('[data-done-tour]').hidden = !tour; // offered only right after sign-up
     }
   }
 
@@ -415,6 +405,7 @@ async function submitProfile(e) {
       show('done', {
         text: `Welcome to Waypoint, ${profile?.displayName?.split(' ')[0] || 'you are signed in'}.`,
         fine: `We sent a link to ${result.user.email} to confirm your email. You can add your school, goals and GPA from your profile any time.`,
+        tour: true,
       });
     } else if (mode === 'finish') {
       await busy(button, 'Creating account…', () => account.completeProfile(answers, { agreedToTerms: agreed }));
@@ -422,6 +413,7 @@ async function submitProfile(e) {
       show('done', {
         text: `Welcome to Waypoint, ${profile?.displayName?.split(' ')[0] || 'your account is ready'}.`,
         fine: 'Your account is ready. You can add your school, goals and GPA from your profile any time.',
+        tour: true,
       });
     } else {
       await busy(button, 'Saving…', () => account.updateMyProfile(answers));
@@ -568,6 +560,8 @@ document.addEventListener('click', (e) => {
   const run = {
     close: () => { if (!busyCount) dialog.close(); },
     'sign-out': () => signOutFromSettings(),
+    // From Settings or the welcome screen: close this dialog first, then walk through the app.
+    tour: () => { if (!busyCount) { dialog.close(); startTour(); } },
     'change-password': () => changePassword(action),
     google: () => googleSignin(action),
     'google-signup': () => googleSignup(action),

@@ -3,101 +3,28 @@
 // on a saved one to move it to the Tracker. Tracker: the opportunities the student is
 // already in (accepted to, or doing now), with dates, hours and to-dos. No button inside
 // a tab switches to another tab; only the Matches / Tracker / Calendar tabs at the top do.
-// DRAFT: the opportunities below are made-up samples, and saves and tracker entries live only
-// in this page (they are gone after a reload). Later, the list will come from the hand-checked
-// Texas data and saves will go through tracker.js (Firestore), which already uses the same ids.
+// The opportunities are real, hand-checked listings (js/opportunities-data.js) for every state
+// and DC; js/matching.js decides which ones fit. Saves and Tracker entries are kept in the
+// student's account (js/tracker.js, Firestore): loaded once at sign-in, then each change is
+// shown at once and written straight away. If a write fails, the page reloads what is saved.
 //
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
-import { gradeForGradYear } from './profile-schema.js';
-
-// ---------- Sample opportunities (made up) ----------
-// dueIn: days from today, so the samples never go out of date.
-const OPPORTUNITIES = [
-  {
-    id: 'bayou-city-stem-scholars-2027', type: 'scholarship', title: 'Bayou City STEM Scholars Award',
-    org: 'Gulf Coast Engineering Foundation', value: '$2,500 scholarship', grades: [9, 12], dueIn: 19,
-    tags: ['robotics', 'engineering', 'coding', 'ai', 'math', 'science'],
-    steps: ['Write the 300-word essay', 'Upload your transcript', 'Submit the online form'],
-  },
-  {
-    id: 'houston-young-writers-2027', type: 'competition', title: 'Houston Young Writers Prize',
-    org: 'Friends of the Bayou Library', value: '$500 first prize', grades: [6, 12], dueIn: 24,
-    tags: ['writing', 'journalism', 'history', 'languages', 'theater', 'film'],
-    steps: ['Pick a story or poem', 'Revise with a teacher', 'Submit online'],
-  },
-  {
-    id: 'lone-star-climate-challenge-2027', type: 'competition', title: 'Lone Star Climate Solutions Challenge',
-    org: 'Texas Youth Climate Network', value: 'Team competition, statewide', grades: [9, 12], dueIn: 27,
-    tags: ['environment', 'science', 'engineering', 'agriculture', 'leadership'],
-    steps: ['Find 1 to 3 teammates', 'Pick a local climate problem', 'Send a 2-page proposal'],
-  },
-  {
-    id: 'code-the-plains-hackathon-2027', type: 'competition', title: 'Code the Plains Youth Hackathon',
-    org: 'Panhandle Tech Collective', value: 'Free weekend event, prizes', grades: [8, 12], dueIn: 33,
-    tags: ['coding', 'ai', 'design', 'entrepreneurship', 'math'],
-    steps: ['Register your team', 'Get a parent permission form signed'],
-  },
-  {
-    id: 'gulf-coast-lab-assistant-2027', type: 'internship', title: 'Summer Lab Assistant',
-    org: 'Gulf Coast Research Institute', value: 'Paid summer internship', grades: [10, 12], dueIn: 42,
-    tags: ['science', 'medicine', 'engineering', 'environment'],
-    steps: ['Ask a teacher for a recommendation', 'Write a short cover letter', 'Fill in the application'],
-  },
-  {
-    id: 'city-hall-youth-intern-2027', type: 'internship', title: 'City Hall Youth Internship',
-    org: 'City of San Antonio', value: 'Paid, 6 weeks in summer', grades: [10, 12], dueIn: 50,
-    tags: ['law', 'business', 'leadership', 'debate', 'history', 'community-service'],
-    steps: ['Write a 250-word statement', 'Choose two departments', 'Submit the form'],
-  },
-  // Volunteering: every one is a DRAFT (draft: true shows a "Draft" tag on its card) until
-  // real, hand-checked listings replace them. Their type stays 'community', the value saved in
-  // profiles and allowed by firestore.rules; only the labels say Volunteering.
-  {
-    id: 'neighborhood-tree-census-2027', type: 'community', draft: true, title: 'Neighborhood Tree Census',
-    org: 'Houston Parks Volunteers', value: 'Saturdays, counts as service hours', grades: [6, 12], dueIn: 72,
-    tags: ['environment', 'community-service', 'science', 'agriculture'],
-    steps: ['Pick an orientation date'],
-  },
-  {
-    id: 'weekend-pantry-crew-2027', type: 'community', draft: true, title: 'Weekend Pantry Crew',
-    org: 'Riverbend Community Pantry', value: 'Sort and pack food, 3-hour shifts', grades: [7, 12], dueIn: 45,
-    tags: ['community-service', 'leadership', 'business'],
-    steps: ['Fill in the volunteer form', 'Get a parent permission form signed', 'Pick your first shift'],
-  },
-  {
-    id: 'summer-reading-buddies-2027', type: 'community', draft: true, title: 'Summer Reading Buddies',
-    org: 'Friends of the Bayou Library', value: 'Read with young kids, 2 hours a week', grades: [8, 12], dueIn: 64,
-    tags: ['writing', 'languages', 'community-service', 'theater'],
-    steps: ['Answer 3 short questions', 'Come to a one-hour training'],
-  },
-  {
-    id: 'shelter-pet-helpers-2027', type: 'community', draft: true, title: 'Shelter Pet Helpers',
-    org: 'Pecan Creek Animal Shelter', value: 'Walk dogs and clean kennels, weekends', grades: [9, 12], dueIn: 38,
-    tags: ['medicine', 'science', 'community-service', 'environment'],
-    steps: ['Fill in the volunteer form', 'Watch the safety video', 'Book your first visit'],
-  },
-  {
-    id: 'first-gen-futures-2027', type: 'scholarship', title: 'First-Gen Futures Scholarship',
-    org: 'Texas College Access Fund', value: '$1,000 scholarship', grades: [11, 12], dueIn: 85, firstGen: true,
-    tags: ['business', 'finance', 'medicine', 'law', 'community-service'],
-    steps: ['Write about your goals', 'Upload your transcript'],
-  },
-];
+import { gradeForGradYear, STATE_NAMES } from './profile-schema.js';
+import { findMatches, tagLabel } from './matching.js';
+import { saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine } from './tracker.js';
 
 const TYPES = {
   scholarship: { label: 'Scholarship', plural: 'Scholarships', noun: 'scholarships' },
   competition: { label: 'Competition', plural: 'Competitions', noun: 'competitions' },
   internship: { label: 'Internship', plural: 'Internships', noun: 'internships' },
-  community: { label: 'Volunteering', plural: 'Volunteering', noun: 'volunteering opportunities' }, // id kept: see the samples above
+  community: { label: 'Volunteering', plural: 'Volunteering', noun: 'volunteering opportunities' }, // id 'community' is what profiles and firestore.rules store
 };
-const TAG_LABELS = { ai: 'AI', 'community-service': 'community service' };
-const tagLabel = (t) => TAG_LABELS[t] || t.replace(/-/g, ' ');
 // The 3 numbers above the matches are also buttons: each shows only the matches it counts,
 // still split into the kind tabs (Scholarships, Competitions, ...). They show on Matches only.
 const VIEWS = {
   all: { label: 'matches for you', pick: () => true, empty: (n) => `No ${n} match you yet. Try another tab.` },
-  soon: { label: 'due in the next 30 days', pick: (m) => m.dueIn < 30, empty: (n) => `No ${n} are due in the next 30 days.` },
+  soon: { label: 'due in the next 30 days', pick: (m) => m.dueIn !== null && m.dueIn < 30, empty: (n) => `No ${n} are due in the next 30 days.` },
   saved: { label: 'saved', pick: (m) => saved.has(m.id), empty: (n) => `You have not saved any ${n} yet.` },
 };
 const VIEW_NOTES = {
@@ -128,7 +55,7 @@ let saved = new Map();
 // { id, matchId (or null if added by hand), title, type, org, start, end (Date or null),
 //   goal (hours or null), hours, todos: [{ text, done }], finished }
 let mine = [];
-let mineSeq = 0;
+let keptLoad = 0; // only the newest load of saves and Tracker entries counts
 let editing = null; // null = form closed, 'new' = adding, or the id of the entry being edited
 let confirmRemove = null; // id of the entry whose Remove is waiting for "Yes, remove"
 let matchStatus = ''; // short note on Matches, e.g. after "I got in"
@@ -172,39 +99,11 @@ function today() {
   return d;
 }
 function startOfMonth(d) { return new Date(d.getFullYear(), d.getMonth(), 1); }
-const dueDate = (o) => { const d = today(); d.setDate(d.getDate() + o.dueIn); return d; };
 const sameDay = (a, b) => a.toDateString() === b.toDateString();
+const parseCheck = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmt = (d, opts) => d.toLocaleDateString('en-US', opts);
 const plural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const listWords = (words) => words.length < 3 ? words.join(' and ') : `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
-
-// ---------- Matching (runs in the browser on the student's own profile) ----------
-// Returns the opportunities this student qualifies for, best fit first, each with its reasons.
-function findMatches(p) {
-  const grade = gradeForGradYear(Number(p.gradYear));
-  const interests = p.interests || [];
-  const wanted = p.opportunityTypes || [];
-  const out = [];
-  for (const o of OPPORTUNITIES) {
-    if (grade !== null && (grade < o.grades[0] || grade > o.grades[1])) continue;
-    if (o.firstGen && p.firstGen === false) continue;
-    const shared = o.tags.filter((t) => interests.includes(t));
-    const checks = [
-      { met: grade !== null, rule: `In grades ${o.grades[0]} to ${o.grades[1]}`, why: grade !== null ? `You're in ${grade}th grade.` : 'Add your grade to check this one.' },
-      { met: p.state === 'TX', rule: 'Lives in Texas', why: p.state === 'TX' ? `Your profile says Texas${p.county ? `, ${p.county} County` : ''}.` : 'Your profile lists another state.' },
-    ];
-    if (shared.length) checks.push({ met: true, rule: 'Fits your interests', why: `You listed ${listWords(shared.map(tagLabel))}.` });
-    if (o.firstGen) {
-      checks.push({ met: p.firstGen === true ? true : null, rule: 'First in your family to go to college', why: p.firstGen === true ? 'You said you are.' : 'Add this in your profile to check it.' });
-    }
-    const score = shared.length * 2 + (wanted.includes(o.type) ? 3 : 0) + (o.dueIn < 30 ? 1 : 0);
-    const reason = shared.length
-      ? `You're in ${grade ?? 'school'}${grade ? 'th grade' : ''} and listed ${listWords(shared.slice(0, 2).map(tagLabel))}.`
-      : `Open to students in grades ${o.grades[0]} to ${o.grades[1]}.`;
-    out.push({ ...o, due: dueDate(o), checks, score, reason, wanted: wanted.includes(o.type) });
-  }
-  return out.sort((a, b) => b.score - a.score || a.dueIn - b.dueIn);
-}
 
 let allMatches = []; // everything this student qualifies for
 let matches = []; // ...minus the ones already moved to the Tracker
@@ -238,7 +137,7 @@ function drawTop() {
   let line = '';
   if (profile) {
     const grade = gradeForGradYear(Number(profile.gradYear));
-    const place = [profile.county && `${profile.county} County`, profile.state === 'TX' ? 'Texas' : profile.state].filter(Boolean).join(', ');
+    const place = [profile.county && `${profile.county} County`, STATE_NAMES[profile.state] || profile.state].filter(Boolean).join(', ');
     line = grade ? `${grade}th grade in ${place}.` : `${place}.`;
     if (profile.interests?.length) line += ` Into ${listWords(profile.interests.slice(0, 3).map(tagLabel))}.`;
   }
@@ -280,10 +179,16 @@ function saveButton(m) {
   });
 }
 
+const isSoon = (m) => m.dueIn !== null && m.dueIn < 30;
+
+// The deadline on a match. A date the official page gives in full shows as is; one Waypoint
+// worked out from a yearly date without a year shows as "Around ..., to confirm".
 function daysLeft(m) {
-  return h('span', { class: `due${m.dueIn < 30 ? ' is-soon' : ''}` },
-    h('time', { dateTime: m.due.toISOString().slice(0, 10), text: fmt(m.due, { month: 'short', day: 'numeric' }) }),
-    h('small', { text: `${m.dueIn} days` }));
+  if (!m.due) return h('span', { class: 'due' }, h('strong', { text: m.rolling ? 'Rolling' : 'No set date' }), h('small', { text: m.rolling ? 'apply any time' : 'see official page' }));
+  return h('span', { class: `due${isSoon(m) ? ' is-soon' : ''}` },
+    !m.dateSure && h('small', { text: 'Around' }),
+    h('time', { dateTime: m.deadline, text: fmt(m.due, { month: 'short', day: 'numeric' }) }),
+    h('small', { text: m.dateSure ? plural(m.dueIn, 'day') : 'date to confirm' }));
 }
 
 function drawMatches() {
@@ -311,18 +216,16 @@ function drawMatches() {
   const shown = inView.filter((m) => m.type === filter);
   note.textContent = [
     VIEW_NOTES[view],
-    profile.state !== 'TX'
-      ? "Waypoint only has Texas opportunities so far, so these may not be open to you yet."
-      : 'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.',
+    'Sorted by how well each one fits you. A yellow ring means the deadline is less than 30 days away.',
   ].filter(Boolean).join(' ');
   if (!shown.length) {
     list.replaceChildren(h('li', { class: 'empty', text: VIEWS[view].empty(TYPES[filter].noun) }));
     return;
   }
-  list.replaceChildren(...shown.map((m) => h('li', { class: `match${m.dueIn < 30 ? ' is-soon' : ''}` },
+  list.replaceChildren(...shown.map((m) => h('li', { class: `match${isSoon(m) ? ' is-soon' : ''}` },
     h('div', { class: 'match-mark' }, sym(m.type)),
     h('div', { class: 'match-main' },
-      h('h3', { class: 'match-title' }, m.title, m.draft && h('span', { class: 'draft-tag', text: 'Draft' })),
+      h('h3', { class: 'match-title', text: m.title }),
       subLine([TYPES[m.type].label, m.value, m.org]),
       h('p', { class: 'match-why', text: m.reason }),
       h('details', { class: 'match-details' },
@@ -330,8 +233,16 @@ function drawMatches() {
         h('ul', { class: 'checks' }, m.checks.map((c) => h('li', { class: `check ${c.met ? 'is-met' : 'is-unknown'}` },
           h('span', { class: 'check-icon', 'aria-hidden': 'true' }),
           h('div', {}, h('strong', { text: c.rule }), h('span', { text: c.why }))))),
+        m.requirements.length > 0 && h('p', { class: 'list-title', text: "Also needed (Waypoint can't check these)" }),
+        m.requirements.length > 0 && h('ul', { class: 'req-list' }, m.requirements.map((r) => h('li', { text: r }))),
         h('p', { class: 'list-title', text: 'Steps to apply' }),
-        h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s }))))),
+        h('ol', { class: 'step-list' }, m.steps.map((s) => h('li', { text: s.text }))),
+        h('p', { class: 'list-title', text: 'Deadline, from the official page' }),
+        h('blockquote', { class: 'match-quote', text: m.deadlineText }),
+        h('p', { class: 'match-source' },
+          h('a', { href: m.url, target: '_blank', rel: 'noopener', text: `Official page: ${m.org}` }),
+          h('span', { class: 'visually-hidden', text: ' (opens in a new tab)' }),
+          ` Checked by the Waypoint team on ${fmt(parseCheck(m.checked), { month: 'long', day: 'numeric', year: 'numeric' })}.`))),
     h('div', { class: 'match-side' }, daysLeft(m), saveButton(m),
       saved.has(m.id) && h('button', {
         type: 'button', class: 'link link-small', 'data-accept': m.id,
@@ -481,13 +392,11 @@ function saveMineForm(form) {
     return null;
   }
   const fields = { title, type: form.elements.type.value in TYPES ? form.elements.type.value : 'scholarship', org: form.elements.org.value.trim(), start, end, goal };
-  let e = mine.find((x) => x.id === editing);
-  if (e) Object.assign(e, fields);
-  else {
-    e = { id: `mine-${++mineSeq}`, matchId: null, hours: 0, todos: [], finished: false, ...fields };
-    mine.push(e);
-  }
+  const e = mine.find((x) => x.id === editing);
+  if (!e) return { fields }; // new: added by the submit handler, which waits for its id
+  Object.assign(e, fields);
   editing = null;
+  keepEntry(e);
   return e;
 }
 
@@ -498,7 +407,7 @@ function drawCalendar() {
   const cells = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].map((d) => h('span', { class: 'cal-dow', 'aria-hidden': 'true', text: d }));
   for (let i = 0; i < month.getDay(); i++) cells.push(h('span'));
   const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
-  const inMonth = matches.filter((m) => m.due.getFullYear() === month.getFullYear() && m.due.getMonth() === month.getMonth());
+  const inMonth = matches.filter((m) => m.due && m.due.getFullYear() === month.getFullYear() && m.due.getMonth() === month.getMonth());
   for (let d = 1; d <= days; d++) {
     const date = new Date(month.getFullYear(), month.getMonth(), d);
     const due = inMonth.filter((m) => sameDay(m.due, date));
@@ -515,15 +424,74 @@ function drawCalendar() {
   list.replaceChildren(...(inMonth.length ? inMonth.map((m) => h('li', { class: saved.has(m.id) ? 'is-saved' : '' },
     sym(m.type),
     h('div', {}, h('strong', { text: m.title }),
-      h('span', { text: `${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ', saved' : ''}` }))))
+      h('span', { text: `${m.dateSure ? '' : 'Around '}${fmt(m.due, { weekday: 'short', month: 'short', day: 'numeric' })}${saved.has(m.id) ? ', saved' : ''}` }))))
     : [h('li', { class: 'board-empty', text: 'No deadlines from your matches this month.' })]));
+}
+
+// ---------- Keeping it in the account (js/tracker.js) ----------
+const toEntry = (d) => ({ ...d, start: toDate(d.start), end: toDate(d.end), todos: d.todos || [] });
+const toStored = (e) => ({ ...e, start: toValue(e.start) || null, end: toValue(e.end) || null });
+
+async function loadKept() {
+  const seq = ++keptLoad;
+  try {
+    const [items, entries] = await Promise.all([listSaved(), listMine()]);
+    if (seq !== keptLoad || !signedIn) return; // signed out, or a newer load started
+    saved = new Map(items.map((i) => [i.opportunityId, { status: i.status, done: new Set(i.completedSteps) }]));
+    mine = entries.map(toEntry);
+  } catch {
+    if (seq !== keptLoad) return;
+    showSyncAlert("Couldn't load your saved opportunities and Tracker. Check your connection, then reload the page.");
+  }
+  refreshMatches();
+  render();
+}
+
+function showSyncAlert(text) {
+  const box = app.querySelector('[data-sync-alert]');
+  box.textContent = text;
+  box.hidden = !text;
+}
+
+// Runs one write. If it fails, says so and shows what is really saved.
+async function keep(write) {
+  try {
+    await write();
+  } catch {
+    showSyncAlert("Couldn't save your last change. Check your connection and try again; the page now shows what is saved.");
+    await loadKept();
+  }
+}
+const keepEntry = (e) => keep(() => updateMine(e.id, toStored(e)));
+
+// Adds a Tracker entry (from the form, or "I got in" on a saved match) and returns it.
+// It shows at once; the write goes on in the background (keep() reloads if it fails).
+function addEntry(fields, fromSaved = null) {
+  const e = { id: newMineId(), matchId: null, hours: 0, todos: [], finished: false, ...fields };
+  mine.push(e);
+  keep(() => addMine(toStored(e), { id: e.id, fromSaved }));
+  return e;
 }
 
 // ---------- Actions ----------
 function toggleSave(id) {
-  if (saved.has(id)) saved.delete(id);
-  else saved.set(id, { status: 'saved', done: new Set() });
+  const now = !saved.has(id);
+  if (now) saved.set(id, { status: 'saved', done: new Set() });
+  else saved.delete(id);
   render();
+  keep(() => (now ? saveOpportunity(id) : unsaveOpportunity(id)));
+}
+
+function gotIn(id) {
+  // "I got in": the match moves to the Tracker. You stay on Matches.
+  const m = matches.find((x) => x.id === id);
+  if (!m) return;
+  addEntry({ matchId: m.id, title: m.title, type: m.type, org: m.org, start: null, end: null, goal: null }, saved.has(m.id) ? m.id : null);
+  saved.delete(m.id);
+  refreshMatches();
+  matchStatus = `Nice! ${m.title} is now in your Tracker.`;
+  render();
+  app.querySelector(`[data-filter="${filter}"]`)?.focus();
 }
 
 const findMine = (id) => mine.find((x) => x.id === id);
@@ -538,15 +506,7 @@ app.addEventListener('click', (e) => {
     // Keep the keyboard where it was after the list is redrawn
     app.querySelector(`[data-save="${d.save}"]`)?.focus();
   } else if (d.accept) {
-    // "I got in": the match moves to the Tracker. You stay on Matches.
-    const m = matches.find((x) => x.id === d.accept);
-    if (!m) return;
-    saved.delete(m.id);
-    mine.push({ id: `mine-${++mineSeq}`, matchId: m.id, title: m.title, type: m.type, org: m.org, start: null, end: null, goal: null, hours: 0, todos: [], finished: false });
-    refreshMatches();
-    matchStatus = `Nice! ${m.title} is now in your Tracker.`;
-    render();
-    app.querySelector(`[data-filter="${filter}"]`)?.focus();
+    gotIn(d.accept);
   } else if (d.filter) {
     filter = d.filter;
     matchStatus = '';
@@ -579,6 +539,7 @@ app.addEventListener('click', (e) => {
     m.finished = !m.finished;
     render();
     focusCard(m.id, '[data-finish]');
+    keepEntry(m);
   } else if (d.remove) {
     confirmRemove = d.remove;
     drawTracker();
@@ -588,17 +549,20 @@ app.addEventListener('click', (e) => {
     drawTracker();
     app.querySelector(`[data-remove="${d.removeNo}"]`)?.focus();
   } else if (d.removeYes) {
-    mine = mine.filter((x) => x.id !== d.removeYes);
-    if (editing === d.removeYes) editing = null;
+    const id = d.removeYes;
+    mine = mine.filter((x) => x.id !== id);
+    if (editing === id) editing = null;
     confirmRemove = null;
     refreshMatches(); // a removed match shows up in Matches again
     render();
     app.querySelector('[data-mine-add]')?.focus();
+    keep(() => removeMine(id));
   } else if (d.hours) {
     const [id, step] = d.hours.split(':');
     const m = findMine(id);
-    m.hours = Math.max(0, m.hours + Number(step));
+    m.hours = Math.max(0, Math.min(10000, m.hours + Number(step)));
     render();
+    keepEntry(m);
     // Keep focus on the same button; if "−" just got disabled, move to "+"
     const again = app.querySelector(`[data-hours="${d.hours}"]`);
     (again && !again.disabled ? again : app.querySelector(`[data-hours="${id}:1"]`))?.focus();
@@ -607,6 +571,7 @@ app.addEventListener('click', (e) => {
     findMine(id).todos.splice(Number(i), 1);
     drawTracker();
     focusCard(id, 'input[name="todo"]');
+    keepEntry(findMine(id));
   }
 });
 
@@ -614,8 +579,10 @@ app.addEventListener('submit', (e) => {
   const form = e.target;
   if (form.matches('[data-mine-form]')) {
     e.preventDefault();
-    const entry = saveMineForm(form);
-    if (!entry) { form.elements.title.focus(); return; }
+    const result = saveMineForm(form);
+    if (!result) { form.elements.title.focus(); return; }
+    const entry = result.fields ? addEntry(result.fields) : result;
+    editing = null;
     confirmRemove = null;
     render();
     focusCard(entry.id, '[data-edit]');
@@ -624,9 +591,12 @@ app.addEventListener('submit', (e) => {
     const text = form.elements.todo.value.trim();
     if (!text) return;
     const id = form.dataset.todoForm;
-    findMine(id).todos.push({ text, done: false });
+    const entry = findMine(id);
+    if (entry.todos.length >= 30) return;
+    entry.todos.push({ text, done: false });
     drawTracker();
     focusCard(id, 'input[name="todo"]');
+    keepEntry(entry);
   }
 });
 
@@ -637,6 +607,7 @@ app.addEventListener('change', (e) => {
   findMine(id).todos[Number(i)].done = box.checked;
   drawTracker();
   app.querySelector(`[data-todo="${box.dataset.todo}"]`)?.focus();
+  keepEntry(findMine(id));
 });
 
 document.querySelector('.site-nav').addEventListener('click', (e) => {
@@ -652,6 +623,9 @@ document.addEventListener('waypoint:account', (e) => {
   if (!user) {
     // Signed out: forget everything, so the next person on this computer starts clean.
     signedIn = false;
+    keptLoad++; // ignore a load still running for the previous student
+    kept = false;
+    showSyncAlert('');
     profile = undefined;
     allMatches = [];
     matches = [];
@@ -672,10 +646,11 @@ document.addEventListener('waypoint:account', (e) => {
   profile = p;
   allMatches = p ? findMatches(p) : [];
   refreshMatches();
-  // Drop saves that no longer match (e.g. after a grade change)
-  for (const id of saved.keys()) if (!matches.some((m) => m.id === id)) saved.delete(id);
   render();
+  // Saves and Tracker entries: loaded once per sign-in (later events are profile edits).
+  if (!kept) { kept = true; loadKept(); }
 });
+let kept = false; // loaded for this sign-in yet?
 
 // Signed in, but the profile has not loaded yet
 profile = undefined;

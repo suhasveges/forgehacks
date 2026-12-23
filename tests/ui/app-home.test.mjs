@@ -1,6 +1,8 @@
 // Signed out: the description page, where only Sign in / Sign up do anything.
 // Signed in: the app (js/app-home.js): matches from the profile, save, "I got in", the tracker of what you are in, calendar, sign-out clears it.
 import { chromium } from 'playwright';
+import { findMatches } from '../../public/js/matching.js';
+import { gradYearForGrade } from '../../public/js/profile-schema.js';
 import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
@@ -82,11 +84,15 @@ await page.waitForFunction(() => document.querySelector('main.app').dataset.stat
 await expect(page.locator('main.about').isHidden(), 'signed in: the description is hidden');
 await expect(app.locator('#app-greeting').textContent().then((t) => /, Ana$/.test(t)), 'greets the student by first name');
 await expect(app.locator('[data-summary]').textContent().then((t) => t.includes('10th grade') && t.includes('Harris County')), 'summary shows grade and county');
+// What matching.js finds for Ana (it is unit-tested for every state); the page must show the same.
+const expected = findMatches({ birthYear: new Date().getFullYear() - 15, gradYear: gradYearForGrade(10), state: 'TX', county: 'Harris', opportunityTypes: ['scholarship'], interests: ['robotics', 'environment'] });
+const ofKind = (t) => expected.filter((m) => m.type === t);
+const SCH = ofKind('scholarship')[0];
+const COMP = ofKind('competition')[0];
 const titles = await app.locator('.match-title').allTextContents();
 await expect(titles.length > 0, `shows matches (${titles.length})`);
-await expect(!titles.includes('First-Gen Futures Scholarship'), 'leaves out ones for other grades (11th-12th only)');
-await expect(titles[0] === 'Bayou City STEM Scholars Award', 'best fit first (scholarship + robotics)');
-await expect(app.locator('.match-why').first().textContent().then((t) => t.includes('robotics')), 'each match says why');
+await expect(titles.join('|') === ofKind('scholarship').map((m) => m.title).join('|'), `shows the real scholarships Ana qualifies for, best fit first (${titles.join(', ')})`);
+await expect(app.locator('.match-why').first().textContent().then((t) => t === SCH.reason), 'each match says why');
 await page.screenshot({ path: `${OUT}/app-01-matches.png`, fullPage: true });
 
 // Category tabs: no "All", one kind picked at a time
@@ -99,8 +105,8 @@ await app.locator('[data-filter="internship"]').click();
 await expect(app.locator('.match').count().then(async (n) => n > 0 && n === await app.locator('.match .sym-internship').count()), 'the Internships tab shows only internships');
 await expect(app.locator('[data-filter="community"]').textContent().then((t) => t.startsWith('Volunteering')), 'the last tab is Volunteering (no Community tab)');
 await app.locator('[data-filter="community"]').click();
-await expect(app.locator('.match').count().then((n) => n === 4), 'the Volunteering tab shows the 4 volunteering samples');
-await expect(app.locator('.match .draft-tag').count().then((n) => n === 4), '...each marked Draft');
+await expect(app.locator('.match').count().then((n) => n > 0 && n === ofKind('community').length), `the Volunteering tab shows the ${ofKind('community').length} volunteering listings`);
+await expect(app.locator('.match .draft-tag').count().then((n) => n === 0), '...with no Draft tags (they are real)');
 await expect(app.locator('.match-sub').first().textContent().then((t) => t.startsWith('Volunteering')), '...and labelled Volunteering');
 await page.screenshot({ path: `${OUT}/app-01b-volunteering.png`, fullPage: true });
 await app.locator('[data-filter="scholarship"]').click();
@@ -108,21 +114,21 @@ await app.locator('[data-filter="scholarship"]').click();
 // Details
 await app.locator('.match-details summary').first().click();
 await expect(app.locator('.match-details[open] .check').count().then((n) => n >= 2), 'details list the checks');
+const open = app.locator('.match-details[open]');
+await expect(open.getByRole('link', { name: /^Official page/ }).getAttribute('href').then((h) => h === SCH.url), '...link to the official page');
+await expect(open.locator('.match-source').textContent().then((t) => /Checked by the Waypoint team on \w+ \d+, \d{4}/.test(t)), '...say when it was checked');
+await expect(open.locator('.match-quote').textContent().then((t) => t === SCH.deadlineText), '...and quote the deadline from the official page');
 
-// The draft note is at the bottom of the app, not the top
-await expect(page.evaluate(() => {
-  const app = document.querySelector('main.app');
-  const note = app.querySelector('[data-draft-note]');
-  return note && app.lastElementChild === note && note.offsetParent !== null && note.textContent.startsWith('Draft.');
-}), 'the draft note is still shown, at the bottom of the app');
+await expect(page.locator('[data-draft-note], .draft-tag').count().then((n) => n === 0), 'no Draft note or Draft tags anywhere');
+await expect(page.locator('.site-footer').textContent().then((t) => !/work in progress|samples/i.test(t)), 'the footer no longer says work in progress');
 await expect(app.locator('[data-tab-title="calendar"]').isHidden(), 'no Calendar title on Matches');
 await expect(app.locator('#app-greeting').isVisible(), 'the greeting shows on Matches');
 
 // Save two
-await app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').click();
-await expect(app.locator('[data-panel="matches"] [data-save="bayou-city-stem-scholars-2027"]').getAttribute('aria-pressed').then((v) => v === 'true'), 'Save marks it saved');
+await app.locator(`[data-panel="matches"] [data-save="${SCH.id}"]`).click();
+await expect(app.locator(`[data-panel="matches"] [data-save="${SCH.id}"]`).getAttribute('aria-pressed').then((v) => v === 'true'), 'Save marks it saved');
 await app.locator('[data-filter="competition"]').click();
-await app.locator('[data-panel="matches"] [data-save="lone-star-climate-challenge-2027"]').click();
+await app.locator(`[data-panel="matches"] [data-save="${COMP.id}"]`).click();
 await expect(page.locator('[data-tracker-count]').isHidden(), 'saving does not put anything in the Tracker');
 
 // The 3 numbers filter the matches, still split into the kind tabs
@@ -133,20 +139,20 @@ await expect(stat('saved').locator('strong').textContent().then((t) => t === '2'
 await stat('saved').click();
 await expect(app.locator('[data-filter]').count().then((n) => n === 4), '"saved" keeps the 4 kind tabs');
 await expect(app.locator('[data-filter="scholarship"]').textContent().then((t) => t.endsWith(' 1')), '...counting only saved ones (1 scholarship)');
-await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === 'Lone Star Climate Solutions Challenge'), '...staying on the kind tab you were on (the saved competition)');
+await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === COMP.title), '...staying on the kind tab you were on (the saved competition)');
 await app.locator('[data-filter="internship"]').click();
 await expect(app.locator('.match-list .empty').textContent().then((t) => t === 'You have not saved any internships yet.'), 'a kind with none shows the empty note, naming the kind');
 await expect(app.getByRole('button', { name: 'Show all matches' }).count().then((n) => n === 0), '...with no "Show all matches" button');
 await app.locator('[data-filter="scholarship"]').click();
-await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === 'Bayou City STEM Scholars Award'), '...and the saved scholarship on its tab');
+await expect(app.locator('.match-title').allTextContents().then((t) => t.length === 1 && t[0] === SCH.title), '...and the saved scholarship on its tab');
 await page.screenshot({ path: `${OUT}/app-01c-saved-filter.png`, fullPage: true });
 
 // "I got in" moves a saved match to the Tracker, and you stay on Matches
 await expect(app.locator('[data-accept]').count().then((n) => n === 1), '"I got in" shows only on saved matches');
-await app.locator('[data-accept="bayou-city-stem-scholars-2027"]').click();
+await app.locator(`[data-accept="${SCH.id}"]`).click();
 await expect(app.locator('[data-panel="matches"]').isVisible(), '"I got in" keeps you on Matches');
-await expect(app.locator('[data-match-status]').textContent().then((t) => t.includes('Bayou City STEM Scholars Award is now in your Tracker')), '...and says where it went');
-await expect(app.locator('[data-save="bayou-city-stem-scholars-2027"]').count().then((n) => n === 0), '...and it leaves the matches');
+await expect(app.locator('[data-match-status]').textContent().then((t) => t.includes(`${SCH.title} is now in your Tracker`)), '...and says where it went');
+await expect(app.locator(`[data-save="${SCH.id}"]`).count().then((n) => n === 0), '...and it leaves the matches');
 await expect(stat('saved').locator('strong').textContent().then((t) => t === '1'), '...and the saved count drops to 1');
 await expect(page.locator('[data-tracker-count]').textContent().then((t) => t === '1'), 'the Tracker tab counts 1');
 await stat('saved').click();
@@ -163,7 +169,7 @@ await expect(app.locator('[data-panel="matches"]').isHidden(), '...and hides mat
 await expect(app.locator('[data-tab-title="calendar"]').isHidden(), '...and the Calendar title');
 await expect(app.locator('#app-greeting').isVisible(), '...and still greets you');
 await expect(app.locator('[data-stats]').isHidden(), '...and the numbers (they belong to Matches)');
-await expect(tracker.locator('.mine-group[aria-label="Happening now"] .mine-title').allTextContents().then((t) => t.join() === 'Bayou City STEM Scholars Award'), 'the accepted match is under Happening now');
+await expect(tracker.locator('.mine-group[aria-label="Happening now"] .mine-title').allTextContents().then((t) => t.join() === SCH.title), 'the accepted match is under Happening now');
 
 const form = tracker.locator('[data-mine-form]');
 const day = (n) => { const d = new Date(); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
@@ -207,9 +213,22 @@ await form.getByLabel('Name').fill('Summer Coding Internship');
 await form.getByRole('button', { name: 'Save changes' }).click();
 await expect(tracker.locator('.mine-title').allTextContents().then((t) => t.includes('Summer Coding Internship')), '...and saves the change');
 
-await tracker.locator('.mine-card', { hasText: 'Bayou City' }).getByRole('button', { name: 'Mark finished' }).click();
-await expect(tracker.locator('.mine-group[aria-label="Finished"] .mine-title').allTextContents().then((t) => t.join() === 'Bayou City STEM Scholars Award'), 'Mark finished moves it under Finished');
+await tracker.locator('.mine-card', { hasText: SCH.title }).getByRole('button', { name: 'Mark finished' }).click();
+await expect(tracker.locator('.mine-group[aria-label="Finished"] .mine-title').allTextContents().then((t) => t.join() === SCH.title), 'Mark finished moves it under Finished');
 await page.screenshot({ path: `${OUT}/app-02-tracker.png`, fullPage: true });
+
+// Everything is kept in the account: reload the page and it is all still there
+await page.waitForTimeout(500); // let the last writes finish
+await page.reload();
+await page.waitForFunction(() => document.querySelector('main.app').dataset.state === 'ready');
+await page.waitForFunction(() => document.querySelector('[data-tracker-count]').textContent === '3');
+await expect(stat('saved').locator('strong').textContent().then((t) => t === '1'), 'after a reload: the saved match is still saved');
+await page.locator('[data-tab="tracker"]').click();
+await expect(tracker.locator('.mine-title').allTextContents().then((t) => [SCH.title, 'Food Drive Team Lead', 'Summer Coding Internship'].every((x) => t.includes(x))), '...the Tracker entries are still there (with the edit)');
+await expect(food.locator('.mine-hours').textContent().then((t) => t.includes('1 hour of 20')), '...with their hours');
+await expect(food.getByRole('checkbox', { name: 'Bring the sign-up sheet' }).isChecked(), '...and ticked to-dos');
+await expect(tracker.locator('.mine-group[aria-label="Finished"] .mine-title').allTextContents().then((t) => t.join() === SCH.title), '...and what was marked finished');
+await expect(tracker.locator('.mine-card', { hasText: 'Summer Coding' }).locator('.mine-dates').textContent().then((t) => t.startsWith('From ')), '...and their dates');
 
 // No button in the Tracker switches tabs
 let pressed = 0;
@@ -226,16 +245,16 @@ for (let i = 0; i < 60; i++) {
 await expect(pressed > 5, `none of the Tracker's buttons leave the Tracker (${pressed} pressed)`);
 
 // Remove asks first; a removed match goes back to Matches
-const bayou = tracker.locator('.mine-card', { hasText: 'Bayou City' });
+const bayou = tracker.locator('.mine-card', { hasText: SCH.title });
 await bayou.getByRole('button', { name: 'Remove' }).click();
 await bayou.getByRole('button', { name: 'Keep it' }).click();
 await expect(bayou.count().then((n) => n === 1), 'Remove asks first, and "Keep it" keeps it');
 await bayou.getByRole('button', { name: 'Remove' }).click();
 await bayou.getByRole('button', { name: 'Yes, remove' }).click();
-await expect(tracker.locator('.mine-card', { hasText: 'Bayou City' }).count().then((n) => n === 0), '"Yes, remove" removes it');
+await expect(tracker.locator('.mine-card', { hasText: SCH.title }).count().then((n) => n === 0), '"Yes, remove" removes it');
 await page.locator('[data-tab="matches"]').click();
 await app.locator('[data-filter="scholarship"]').click();
-await expect(app.locator('[data-save="bayou-city-stem-scholars-2027"]').count().then((n) => n === 1), '...and the match is back in Matches');
+await expect(app.locator(`[data-save="${SCH.id}"]`).count().then((n) => n === 1), '...and the match is back in Matches');
 
 // Calendar
 await page.locator('[data-tab="calendar"]').click();
@@ -246,7 +265,7 @@ await expect(page.evaluate(() => {
   const app = document.querySelector('main.app');
   const title = app.querySelector('[data-tab-title="calendar"]');
   return app.firstElementChild === title && title.textContent === 'Calendar';
-}), '...above everything else, where the draft note was');
+}), '...above everything else');
 await expect(app.locator('[data-panel="calendar"] .panel-head').textContent().then((t) => !t.includes('Calendar') && /\d{4}/.test(t)), 'the month, year and arrows take the old title spot above the calendar');
 const thisMonth = await app.locator('[data-month-name]').textContent();
 await app.getByRole('button', { name: 'Next month' }).click();
@@ -269,7 +288,9 @@ await expect(overflow <= 0, `no sideways scrolling on a phone (overflow ${overfl
 await page.screenshot({ path: `${OUT}/app-04-mobile.png`, fullPage: true });
 await page.setViewportSize({ width: 1280, height: 900 });
 
-// Sign out clears the app; signing back in starts fresh
+// Sign out clears the page; signing back in brings back what is kept in the account
+const keptTracker = await page.locator('[data-tracker-count]').textContent();
+const keptSaved = await app.locator('.stat-button[data-view="saved"] strong').textContent();
 await signOut();
 await page.waitForFunction(() => document.body.dataset.auth === 'signed-out');
 await expect(page.locator('main.about').isVisible(), 'after sign-out, the description is back');
@@ -280,8 +301,8 @@ await signin.getByLabel('Email').fill('ana@example.com');
 await signin.getByLabel('Password', { exact: true }).fill('correct-horse-9');
 await signin.getByRole('button', { name: 'Sign in', exact: true }).click();
 await page.waitForFunction(() => document.querySelector('main.app').dataset.state === 'ready');
-await expect(page.locator('[data-tracker-count]').isHidden(), 'the last session’s Tracker is gone (draft keeps it in the page only)');
-await expect(app.locator('.button-saved').count().then((n) => n === 0), '...and so are its saves');
+await expect(page.waitForFunction((n) => document.querySelector('[data-tracker-count]').textContent === n, keptTracker).then(() => true), `signing back in brings back the Tracker (${keptTracker})`);
+await expect(app.locator('.stat-button[data-view="saved"] strong').textContent().then((t) => t === keptSaved), `...and the saves (${keptSaved})`);
 await expect(app.locator('[data-panel="matches"]').isVisible(), 'back on the Matches tab');
 
 // Each allowed stream reconnect also prints one "Failed to load resource ... 400" line.

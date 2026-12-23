@@ -156,3 +156,34 @@
 - Decide: require a verified email before saving data? (rules could check `request.auth.token.email_verified`).
 - Build the hand-checked set of Texas opportunities. Each needs a lowercase-hyphen id (e.g. `tx-stem-scholarship-2027`) and checklist step ids, which `tracker.js` uses.
 - Check Devpost rules: repo visibility at submission, demo video, what counts as new work.
+
+## 2026-12-22: tour
+- Settings > Take the tour, also offered on the welcome screen after sign-up. 8 short steps: Matches, the numbers, the kind filters, a match, Tracker, Calendar, your profile, Settings. Each part gets a yellow outline; the tour switches to Tracker and Calendar for their steps.
+- Next / Back / End tour; Esc ends it. Afterwards you're back on the tab you started from, with the keyboard on Settings. Nothing is saved, so the Privacy Policy and Terms don't change.
+- Fix found by the new test: a `.button` with the `hidden` attribute still showed (CSS `display` beat `hidden`). `.button[hidden]` now stays hidden everywhere.
+- Tests: new `tests/ui/tour.test.mjs` (33 checks) passes. The other browser suites passed on the first run of this branch; they were not rerun after the one-line CSS fix.
+
+## 2026-12-22: real listings for every state and DC
+- `public/js/opportunities-data.js`: 102 real listings checked by hand on their official pages on 2026-12-22. 31 national (open in every state) plus each state's and DC's own official programs. Every state and DC has at least one. Fields: official link, grades, age, GPA, first-gen, deadline quoted from the page, checked date, confidence.
+- `public/js/matching.js` (pure, unit-tested): leaves out a listing only when the profile shows you can't apply (other state, grade, too young even next year, GPA below the minimum, not first-gen when required, deadline passed). What it can't check is shown as "can't check" or under "Also needed".
+- Deadlines: an exact date only when the official page gives the full date ("high" confidence). Dates worked out from a yearly date with no year show as "Around ..., date to confirm". Rolling ones say "Rolling".
+- Each match links to its official page, quotes the deadline text and shows the date it was checked. The Terms page now says the listings are real (Terms version unchanged: it hasn't been deployed or agreed to yet).
+- To re-check by hand before a demo (they blocked automated checks): Delaware ScIP, Virginia SCHEV, Illinois ISAC, Minnesota OHE, New Hampshire, JFK Profile in Courage. Re-check DC and Maryland dates in February 2027, and Army STEM and the Youth Conservation Corps in mid-January 2027. Research notes are in `research_notes/` (not committed).
+- Not done yet: the state question still starts on Texas in the sign-up form.
+- Tests: new `tests/unit/opportunities.test.js` (every listing's fields; every state and DC gets matches, only from where they live; each rule that leaves a listing out). The browser test now reads what matching finds and checks the page shows the same. Unit 20/20, browser 285 checks pass.
+
+## 2026-12-22: saves and the Tracker are kept in the account
+- Saved matches use `users/{uid}/saved/{opportunityId}` (rules from before). Tracker entries use the new `users/{uid}/mine/{entryId}`: title, kind, organization, the match it came from, start/end dates, hours, hours goal, to-dos (up to 30) and finished. Only the owner can read or change them.
+- `app-home.js` loads both once at sign-in. Each change shows at once and is written straight away; if a write fails, the page says so and reloads what is really saved. "I got in" removes the save and adds the Tracker entry in one write.
+- Delete account now also deletes Tracker entries. The Privacy Policy says what is kept.
+- Rules can't check each to-do inside the list, so the app trims each to { text up to 120, done }. The list itself is capped at 30.
+- Deploy note: `firestore.rules` changed. Run the rules tests, then `firebase deploy --only firestore:rules,hosting` after merging.
+- Tests: rules 22/22 (4 new for the Tracker), account 18/18 (delete account removes Tracker entries), browser 291 checks (everything is still there after a reload).
+
+
+## 2026-12-22: draft marks removed
+- Removed the "Draft" note at the bottom of the app, the Draft tag style and the footer's "Work in progress" line. Listings are real and saves are kept, so they no longer apply.
+- Fixed a weak test from the saves PR: it checked that the Tracker was empty after signing back in, and only passed because it looked before the data loaded. It now checks that the Tracker and saves come back.
+- Still sample pictures: the signed-out homepage's "Sample route" and "Sample match" use made-up names and are labelled as samples.
+- Open: which contact email (if any) goes on the Terms and Privacy pages; the sign-up state question still starts on Texas.
+- Tests: browser 292 checks pass.

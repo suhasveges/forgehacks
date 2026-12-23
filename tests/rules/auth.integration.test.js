@@ -157,15 +157,18 @@ test('password reset answers the same for known and unknown emails', async () =>
   assert.equal(known, unknown);
 });
 
-test('deleting the account removes saved items, the profile and the login', async () => {
+test('deleting the account removes saved items, Tracker entries, the profile and the login', async () => {
   const { user } = await signUp({ email: 'maya@example.com', password: PASSWORD, profile: goodProfile() });
   const uid = user.uid;
-  const { saveOpportunity } = await import('../../public/js/tracker.js');
+  const { saveOpportunity, addMine } = await import('../../public/js/tracker.js');
   await saveOpportunity('tx-stem-scholarship');
+  const entryId = await addMine({ title: 'Food Drive', type: 'community', start: '2027-01-10', end: null, goal: 20, hours: 2, todos: [{ text: 'Call', done: true }] });
   assert.ok(await adminGet(`users/${uid}/saved/tx-stem-scholarship`));
+  assert.ok(await adminGet(`users/${uid}/mine/${entryId}`), 'Tracker entry written (passes the rules)');
   await waypoint.deleteMyAccount();
   assert.equal(auth.currentUser, null);
   await rejectsWith(waypoint.signInWithEmail('maya@example.com', PASSWORD), 'auth/invalid-credential');
   assert.equal(await adminGet(`users/${uid}`), null);
   assert.equal(await adminGet(`users/${uid}/saved/tx-stem-scholarship`), null, 'saved items deleted too');
+  assert.equal(await adminGet(`users/${uid}/mine/${entryId}`), null, 'Tracker entries deleted too');
 });
