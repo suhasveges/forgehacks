@@ -114,9 +114,14 @@ await page.screenshot({ path: `${OUT}/app-01b-volunteering.png`, fullPage: true 
 await app.locator('[data-filter="scholarship"]').click();
 
 // Details
-await app.locator('.match-details summary').first().click();
-await expect(app.locator('.match-details[open] .check').count().then((n) => n >= 2), 'details list the checks');
-const open = app.locator('.match-details[open]');
+await expect(app.locator('.match details').count().then((n) => n === 0), 'no dropdowns on the cards');
+const whyWin = page.locator('#why-dialog');
+await app.locator('.match').first().getByRole('button', { name: 'Why you match and what to do' }).click();
+await whyWin.waitFor({ state: 'visible' });
+await expect(whyWin.locator('#why-dialog-title').textContent().then((t) => t === SCH.title), '"Why you match and what to do" opens its own window, named for the match');
+await expect(page.locator('#overview-dialog').isHidden(), '...and not the overview');
+await expect(whyWin.locator('.check').count().then((n) => n >= 2), 'details list the checks');
+const open = whyWin;
 await expect(open.getByRole('link', { name: /^Official page/ }).getAttribute('href').then((h) => h === SCH.url), '...link to the official page');
 await expect(open.locator('.match-source').textContent().then((t) => !/checked/i.test(t)), '...with no per-listing "checked" date');
 await expect(page.locator('.site-footer .footer-updated').textContent().then((t) => /^Last updated \w+ \d+, \d{4}$/.test(t.trim())), 'the footer has the one "Last updated" date');
@@ -126,6 +131,9 @@ const FORMAT_WORDS = { online: 'Online', 'in-person': 'In person', both: 'Online
 await expect(app.locator('.match .format-tag').first().textContent().then((t) => t === FORMAT_WORDS[SCH.format]), 'every card says in bold if it is online, in person or both');
 await expect(app.locator('.match').count().then(async (n) => n === await app.locator('.match .format-tag').count()), '...on every card');
 await expect(open.locator('.match-format-note').textContent().then((t) => t === SCH.formatNote), '...and the details say why');
+await page.screenshot({ path: `${OUT}/app-01a-why-match.png` });
+await whyWin.getByRole('button', { name: 'Close' }).click();
+await expect(whyWin.isHidden(), '...and Close closes the window');
 // Overview: pressing a listing's name opens what it is, its official website and who to contact
 const ovw = page.locator('#overview-dialog');
 await app.locator('.match').first().getByRole('button', { name: SCH.title, exact: true }).click();
@@ -159,14 +167,18 @@ await expect(dueOf(single).textContent().then((t) => t === short(single.deadline
 const sure = ofKind('scholarship').find((m) => m.dateSure);
 const unsure = ofKind('scholarship').find((m) => !m.dateSure);
 const cardOf = (m) => app.locator('.match', { has: page.getByRole('heading', { name: m.title, exact: true }) });
-await cardOf(sure).locator('details').evaluate((d) => { d.open = true; });
-const [dl] = await Promise.all([page.waitForEvent('download'), cardOf(sure).getByRole('button', { name: 'Add the deadline to my calendar' }).click()]);
+const whyOf = async (m) => { await cardOf(m).getByRole('button', { name: 'Why you match and what to do' }).click(); await whyWin.waitFor({ state: 'visible' }); };
+await whyOf(sure);
+const [dl] = await Promise.all([page.waitForEvent('download'), whyWin.getByRole('button', { name: 'Add the deadline to my calendar' }).click()]);
 const ics = readFileSync(await dl.path(), 'utf8');
 await expect(dl.suggestedFilename() === `${sure.id}-deadline.ics` && ics.includes(`DTSTART;VALUE=DATE:${sure.deadline.replace(/-/g, '')}`), `Add to calendar downloads an .ics file on the deadline (${sure.title})`);
+await page.keyboard.press('Escape');
 if (unsure) {
-  await cardOf(unsure).locator('details').evaluate((d) => { d.open = true; });
-  await expect(cardOf(unsure).getByRole('button', { name: 'Add the deadline to my calendar' }).count().then((n) => n === 0), '...and is not offered when the date is still to confirm');
+  await whyOf(unsure);
+  await expect(whyWin.getByRole('button', { name: 'Add the deadline to my calendar' }).count().then((n) => n === 0), '...and is not offered when the date is still to confirm');
+  await page.keyboard.press('Escape');
 }
+await expect(whyWin.isHidden(), 'Escape closes the window');
 await expect(app.locator('[data-suggest]').evaluate((p) => p.textContent.includes('shlokckansara@gmail.com or suhasveges@gmail.com') && !p.querySelector('a')), 'Matches ends with both team emails as plain text, not links');
 
 await expect(page.locator('[data-draft-note], .draft-tag').count().then((n) => n === 0), 'no Draft note or Draft tags anywhere');
