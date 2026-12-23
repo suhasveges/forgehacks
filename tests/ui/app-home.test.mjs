@@ -55,9 +55,9 @@ await expect(page.locator('.site-nav').isHidden(), 'signed out: no app tabs in t
 // Every button a signed-out visitor can reach opens the sign-in / sign-up dialog.
 // The description and the header only; the footer's Terms / Privacy links are meant to work signed out
 const stray = await page.evaluate(() => [...document.querySelectorAll('main.about button, main.about a[href], .site-header button, .site-header a[href]')]
-  .filter((el) => el.offsetParent !== null && !el.matches('[data-open="signin"], [data-open="signup"], .wordmark'))
+  .filter((el) => el.offsetParent !== null && !el.matches('[data-open="signin"], [data-open="signup"], [data-demo-start], .wordmark'))
   .map((el) => el.textContent.trim()));
-await expect(stray.length === 0, `signed out: only Sign in / Sign up are clickable (others: ${stray.join(', ') || 'none'})`);
+await expect(stray.length === 0, `signed out: only Sign in / Sign up / Try it as a sample student are clickable (others: ${stray.join(', ') || 'none'})`);
 await expect(page.locator('main.about .is-static').first().evaluate((el) => getComputedStyle(el).pointerEvents === 'none'), 'sample buttons are only pictures');
 
 // ---------- Sign up (email) ----------

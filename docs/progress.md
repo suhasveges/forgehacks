@@ -321,3 +321,9 @@
 - New `public/js/about-samples.js` runs the real matching for a sample 10th grader in Texas (robotics, environment, coding) when the page loads and draws: the hero route (4 real dated matches in deadline order, with days left counted from today), the sample match card (its real checks, including one Waypoint can't check), and the sample calendar (that month's real deadlines). Still nothing clickable but Sign in / Sign up.
 - The sample Tracker uses the real groups (Happening now, Coming up, Finished) with entries a student types in themselves, labelled as a sample. All the wording now matches the app.
 - Tests: new `tests/unit/about-samples.test.js` (3) and 4 browser checks in `tests/ui/layout.test.mjs`. Unit 58, browser 433 checks.
+
+## 2026-12-23: Try it as a sample student
+- New link on the signed-out page, under Sign up free / Sign in: "Try it as a sample student". It opens the real app as Alex, a 10th grader in Texas (robotics, environment, coding), with the real listings, without an account. For judges and anyone who wants to look before signing up.
+- `public/js/demo.js` starts and ends it; `app-home.js` reads and writes nothing while in the sample (saves, thumbs and Tracker entries stay in the page and are forgotten on leaving). A yellow banner says it's a sample, with Sign up free and Leave the sample. The profile and Settings buttons are hidden (no account).
+- Privacy Policy and Terms unchanged: nothing is sent or kept.
+- Tests: new `tests/ui/demo.test.mjs` (24 checks): real matches, save, thumbs, Tracker, zero requests to the database, nothing carried over after Leave or after signing up from the banner. Fails if the "no writes in the sample" guard is removed.

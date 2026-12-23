@@ -613,6 +613,13 @@ a { color: inherit; }
 body:not([data-auth="signed-in"]) [data-show="signed-in"],
 body:not([data-auth="load-error"]) [data-show="load-error"],
 body:is([data-auth="signed-in"], [data-auth="load-error"]) [data-show="signed-out"] { display: none; }
+/* The sample student (js/demo.js): its banner shows; the profile and Settings buttons don't (no account). */
+body:not([data-demo]) [data-show="demo"],
+body[data-demo] .account-slot [data-show="signed-in"] { display: none; }
+.demo-banner { display: flex; flex-wrap: wrap; gap: 0.75rem 1.5rem; align-items: center; justify-content: space-between; margin: 0 0 1.5rem; padding: 0.9rem 1.1rem; border: 2px solid var(--blaze); background: var(--blaze-tint); }
+.demo-banner p { margin: 0; max-width: 60ch; }
+.demo-banner-buttons { display: flex; flex-wrap: wrap; gap: 0.6rem; }
+.demo-try { margin-top: 1rem; }
 
 .load-error { max-width: 36rem; margin: 3rem auto; padding: 0 1.25rem; }
 .load-error-buttons { display: flex; flex-wrap: wrap; gap: 0.75rem; }
