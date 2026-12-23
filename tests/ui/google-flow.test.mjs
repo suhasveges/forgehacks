@@ -100,6 +100,7 @@ await dlg.screenshot({ path: `${OUT}/13-finish-signup.png` });
 await prof.getByLabel('Your name').fill('Ana Ruiz');
 await prof.getByLabel('Birth year').fill(String(YEAR - 15));
 await prof.getByLabel('Grade').selectOption({ label: '9th grade' });
+await prof.getByLabel('State').selectOption({ label: 'Texas' });
 await prof.locator('[data-submit]').click();
 await expect(title().then((t) => t === 'What are you looking for?'), 'step 2 is the interests');
 await looksSignedOut('on the last step');

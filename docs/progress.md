@@ -197,3 +197,14 @@
 - Terms and Privacy now end with "Questions and support" and list suhasveges@gmail.com and shlokckansara@gmail.com (both confirmed by Suhas). Both are personal Gmail addresses on public pages; a shared project inbox would be safer if spam or privacy becomes a concern.
 - Terms version unchanged (2026-12-22): adding a contact line changes nothing the pages promise. Corrected the listing count above: 26 national, not 31.
 - Live-app totals checked with the Firebase CLI (totals only, no names): 2 accounts, both Google sign-in, both email-verified, both created 2026-12-20.
+
+## 2026-12-22: state starts empty, and a bug-review pass
+- The sign-up State question now starts on "Choose" (no Texas default) and sign-up refuses an empty state ("Pick your state."). Every sign-up test now picks a state.
+- A review of the new saves, matching and tour code found 4 real bugs, all fixed with tests:
+  - Saving then un-saving quickly could leave a "ghost" save on the server. Writes now go one at a time, in order.
+  - Tracker date boxes accepted 5-digit years that the database rules reject, so the entry vanished on reload. Dates are limited to 2000 to 2100.
+  - A graduation year outside grades 6 to 12 (graduated, or younger) was shown grade-specific listings. Only listings open to every grade are shown, with a note.
+  - Tracker buttons could throw if an entry was replaced by a reload. They now check the entry exists.
+- Not changed (accepted): if the network drops in the middle of Delete account, after the data is deleted but before the login is, the student stays signed in with an empty account and can try again.
+- The ghost-save test was not proven to fail without the fix (it depends on timing).
+- Tests: unit 23, browser 297 checks. Rules unchanged (not rerun).
