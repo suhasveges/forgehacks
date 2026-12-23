@@ -225,7 +225,7 @@
 - Tests: unit 34, all browser tests pass. Rules unchanged.
 
 ## 2026-12-22: old Google accounts showed an empty profile (the real cause)
-- The Try again fix (PR #38) did not fix it for Shlok's account. The cause: the app's first test page (Dec 20) wrote `users/{uid}` = `{ name, updatedAt }` on Google sign-in. Waypoint took any document there as a finished profile, so the name opened an empty "Your profile" form, matches skipped the grade check (no grade saved), and saving failed (the rules refuse an update to a document with no `createdAt`). Reproduced in the emulators by planting that document.
+- The Try again fix (PR #38) did not fix it for an early Google account. The cause: the app's first test page (Dec 20) wrote `users/{uid}` = `{ name, updatedAt }` on Google sign-in. Waypoint took any document there as a finished profile, so the name opened an empty "Your profile" form, matches skipped the grade check (no grade saved), and saving failed (the rules refuse an update to a document with no `createdAt`). Reproduced in the emulators by planting that document.
 - Fix: `isCompleteProfile()` in `profile-schema.js`. Only a whole profile counts. A leftover opens "Finish your profile" (2 steps, name filled in, Terms box). Saving deletes the leftover and writes a real profile; saves and Tracker entries are separate collections and stay. An account with a leftover is never deleted: closing the window only signs out.
 - Tests: unit 35; new browser test `tests/ui/leftover-profile.test.mjs`; all browser tests pass. Rules unchanged.
 - After the deploy, a student with a leftover sees "Finish your profile" on their next visit and answers the questions once. Anything they typed into the empty form before was never saved.
