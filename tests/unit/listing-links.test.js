@@ -3,7 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { deadlineIcs, reportLink, suggestLink, sourceDomain, TEAM_EMAILS } from '../../public/js/listing-links.js';
+import { deadlineIcs, reportLink, suggestLink, sourceDomain, telHref, TEAM_EMAILS } from '../../public/js/listing-links.js';
 
 const o = {
   id: 'us-test-2027', title: 'Test Prize, Science; Art', url: 'https://www.example.org/apply',
@@ -42,4 +42,14 @@ test('the source is shown as the site name', () => {
 test('the team emails match the ones on the Terms page', () => {
   const html = readFileSync(new URL('../../public/terms.html', import.meta.url), 'utf8');
   for (const e of TEAM_EMAILS) assert.ok(html.includes(`mailto:${e}`));
+});
+
+test('a phone number as a listing shows it becomes a tap-to-call link', () => {
+  assert.equal(telHref('1-800-537-7508, press 2'), 'tel:+18005377508');
+  assert.equal(telHref('(541) 687-7400, press 3'), 'tel:+15416877400');
+  assert.equal(telHref('202.296.2992'), 'tel:+12022962992');
+  assert.equal(telHref('+1 (304) 205-9724'), 'tel:+13042059724');
+  assert.equal(telHref('877-272-4456 (option 3)'), 'tel:+18772724456');
+  assert.equal(telHref('ext. 12'), null, 'no number, no link');
+  assert.equal(telHref('+44 20 7946 0958'), null, 'only US numbers get a link');
 });

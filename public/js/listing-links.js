@@ -76,3 +76,13 @@ export function deadlineIcs(o, now = new Date()) {
   ];
   return lines.map(fold).join('\r\n') + '\r\n';
 }
+
+// A US phone number as a listing shows it -> a tel: link. "1-800-537-7508, press 2" -> "tel:+18005377508".
+// Only the first number counts; anything that is not a 10-digit US number gets no link (null).
+export function telHref(phone) {
+  const first = phone.match(/\+?\d[\d\s().-]{6,}\d/);
+  if (!first) return null;
+  let digits = first[0].replace(/\D/g, '');
+  if (digits.length === 10) digits = `1${digits}`;
+  return digits.length === 11 && digits.startsWith('1') ? `tel:+${digits}` : null;
+}

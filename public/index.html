@@ -679,6 +679,16 @@
   </dialog>
 
   <!-- The tour (js/tour.js): one card at the bottom of the screen, one part of the app at a time -->
+  <dialog class="account-dialog overview-dialog" id="overview-dialog" aria-labelledby="overview-title">
+    <div class="dialog-head">
+      <h2 id="overview-title" class="dialog-title"></h2>
+      <button type="button" class="dialog-close" data-overview-close aria-label="Close">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg>
+      </button>
+    </div>
+    <div class="view" data-overview-body></div>
+  </dialog>
+
   <dialog class="tour" id="tour" aria-labelledby="tour-title" aria-describedby="tour-text">
     <p class="tour-count" data-tour-count></p>
     <h2 class="tour-title" id="tour-title"></h2>

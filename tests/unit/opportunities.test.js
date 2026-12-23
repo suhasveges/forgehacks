@@ -45,6 +45,24 @@ test('every listing says if it is online, in person, both or by mail, and why', 
   }
 });
 
+test('every listing has checked contact info, or null when the official site gave none we could check', () => {
+  const EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+  let withContact = 0;
+  for (const o of OPPORTUNITIES) {
+    assert.ok('contact' in o, `${o.id}: contact (null if none)`);
+    const c = o.contact;
+    if (c === null) continue;
+    withContact++;
+    assert.ok(c.email || c.phone || c.page, `${o.id}: contact has an email, phone or page`);
+    assert.ok(c.email === null || EMAIL.test(c.email), `${o.id}: email looks like one`);
+    assert.ok(c.phone === null || /\d{3}.*\d{4}/.test(c.phone), `${o.id}: phone has digits`);
+    assert.ok(c.page === null || c.page.startsWith('https://'), `${o.id}: contact page is https`);
+    assert.equal(typeof c.note, 'string', `${o.id}: note`);
+    assert.match(c.checked, DATE, `${o.id}: contact checked date`);
+  }
+  assert.ok(withContact >= 100, `listings with contact info: ${withContact}`);
+});
+
 test('an opening day, when given, is a real date before the deadline', () => {
   for (const o of OPPORTUNITIES.filter((x) => 'opens' in x)) {
     assert.match(o.opens, DATE, `${o.id}: opens format`);
