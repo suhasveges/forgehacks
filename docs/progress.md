@@ -164,7 +164,7 @@
 - Tests: new `tests/ui/tour.test.mjs` (33 checks) passes. The other browser suites passed on the first run of this branch; they were not rerun after the one-line CSS fix.
 
 ## 2026-12-22: real listings for every state and DC
-- `public/js/opportunities-data.js`: 102 real listings checked by hand on their official pages on 2026-12-22. 31 national (open in every state) plus each state's and DC's own official programs. Every state and DC has at least one. Fields: official link, grades, age, GPA, first-gen, deadline quoted from the page, checked date, confidence.
+- `public/js/opportunities-data.js`: 102 real listings checked by hand on their official pages on 2026-12-22. 26 national (open in every state) plus each state's and DC's own official programs. Every state and DC has at least one. Fields: official link, grades, age, GPA, first-gen, deadline quoted from the page, checked date, confidence.
 - `public/js/matching.js` (pure, unit-tested): leaves out a listing only when the profile shows you can't apply (other state, grade, too young even next year, GPA below the minimum, not first-gen when required, deadline passed). What it can't check is shown as "can't check" or under "Also needed".
 - Deadlines: an exact date only when the official page gives the full date ("high" confidence). Dates worked out from a yearly date with no year show as "Around ..., date to confirm". Rolling ones say "Rolling".
 - Each match links to its official page, quotes the deadline text and shows the date it was checked. The Terms page now says the listings are real (Terms version unchanged: it hasn't been deployed or agreed to yet).
@@ -192,3 +192,8 @@
 - After PRs #28 to #31 merged: rules 22/22 and unit 20/20 passed on `main`, then `firebase deploy --only firestore:rules,hosting`.
 - Checked live: tour.js, matching.js and opportunities-data.js (102 listings) load; the homepage says all 50 states and DC; no Draft note or "Work in progress" line.
 - The Terms and Privacy pages (version 2026-12-22) are live now, so any later change to either page must change `TERMS_VERSION`, both pages' dates and the list in `firestore.rules` together.
+
+## 2026-12-22: team contact emails
+- Terms and Privacy now end with "Questions and support" and list suhasveges@gmail.com and shlokckansara@gmail.com (both confirmed by Suhas). Both are personal Gmail addresses on public pages; a shared project inbox would be safer if spam or privacy becomes a concern.
+- Terms version unchanged (2026-12-22): adding a contact line changes nothing the pages promise. Corrected the listing count above: 26 national, not 31.
+- Live-app totals checked with the Firebase CLI (totals only, no names): 2 accounts, both Google sign-in, both email-verified, both created 2026-12-20.
