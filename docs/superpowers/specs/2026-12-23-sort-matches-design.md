@@ -7,12 +7,13 @@ Students want to reorder and narrow their match suggestions by what matters to t
 Two drop-down menus above the match list, in the Scholarships, Competitions and Internships tabs:
 
 ```
-Skill: [Any skill ▾]    Sort by: [Best fit ▾]
+Skill: [Any skill ▾]    Sort by: [Choose ▾]
 ```
 
 - **Skill**: lists only the student's own skills (the interests in their profile), and only the ones some listing in that tab has. Picking one shows only listings tagged with it. "Any skill" shows everything.
-- **Sort by**: Best fit (today's order, the default) · Deadline, soonest first · Yellow ring first (due in under 30 days, then best fit) · Easiest first · Hardest first · Name A–Z. Listings with no date go last when sorting by deadline. Ties keep best-fit order.
-- **Volunteering tab**: no menus; best-fit order as today.
+- **Sort by**: Deadline, soonest first · Yellow ring first (due in under 30 days first) · Easiest first · Hardest first · Name A–Z. There is no "Best fit" choice. Listings with no date go last when sorting by deadline.
+- **Before a sort is picked** (the menu shows "Choose"), the matches are in a random order. It is shuffled once per page load, so the cards don't jump when you press Save or switch tabs. Ties within a sort keep that random order. Turned-down matches stay hidden as today, but liked ones no longer move up (best-fit order is not shown anywhere). The note above the list stops saying "Sorted by how well each one fits you".
+- **Volunteering tab**: no menus; random order, like the other tabs before a sort is picked.
 - Each tab keeps its own choices while you switch tabs; they reset on sign-out or reload.
 - They work together with the 3 number buttons (all / due soon / saved).
 - If the skill leaves nothing, the list says so and offers "Show all skills".
