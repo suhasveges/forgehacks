@@ -7,8 +7,8 @@ const ids = (list) => list.map((m) => m.id);
 const twenty = Array.from({ length: 20 }, (_, i) => ({ id: `opp-${i}` }));
 
 test('the sort menu has the right choices for each kind', () => {
-  assert.deepEqual(sortChoices('community'), ['deadline', 'soon']);
-  assert.deepEqual(sortChoices('scholarship'), ['deadline', 'soon', 'beginner', 'intermediate', 'competitive']);
+  assert.deepEqual(sortChoices('community'), ['goals', 'deadline', 'soon']);
+  assert.deepEqual(sortChoices('scholarship'), ['goals', 'deadline', 'soon', 'beginner', 'intermediate', 'competitive']);
   const words = Object.values(SORTS).join(' ');
   assert.ok(!words.includes('Best fit'));
   assert.ok(!words.includes('A–Z'));

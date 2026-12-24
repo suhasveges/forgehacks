@@ -25,7 +25,7 @@ beforeEach(async () => { await env.clearFirestore(); });
 const as = (uid) => env.authenticatedContext(uid).firestore();
 const guest = () => env.unauthenticatedContext().firestore();
 const YEAR = new Date().getUTCFullYear();
-const TERMS = '2026-12-23'; // TERMS_VERSION in profile-schema.js
+const TERMS = '2026-12-24'; // TERMS_VERSION in profile-schema.js
 const T0 = Timestamp.fromMillis(0); // a time in the past, for documents that already exist
 
 // A complete, valid new profile, exactly as auth.js writes it (agreed to the Terms just now).

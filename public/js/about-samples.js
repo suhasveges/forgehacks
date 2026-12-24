@@ -9,6 +9,8 @@ export const SAMPLE = {
   displayName: 'Alex', birthYear: new Date().getFullYear() - 15, gradYear: gradYearForGrade(10),
   state: 'TX', opportunityTypes: ['scholarship', 'competition', 'internship', 'community'],
   interests: ['robotics', 'environment', 'coding'],
+  // For Sort by > Closest to my goals in the sample (js/demo.js uses this profile).
+  goals: 'I want to build robots that help clean up the environment, and maybe study engineering.',
 };
 const KINDS = { scholarship: 'Scholarship', competition: 'Competition', internship: 'Internship', community: 'Volunteering' };
 const fmt = (d, opts) => d.toLocaleDateString('en-US', opts);

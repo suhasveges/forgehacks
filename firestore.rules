@@ -52,7 +52,7 @@ service cloud.firestore {
     // Agreeing to the Terms of Service (public/terms.html): a version that exists, at this moment.
     // Keep this list in step with TERMS_VERSION in profile-schema.js (tests/unit checks it).
     function agreesToTerms(data) {
-      return data.termsVersion in ['2026-12-23']
+      return data.termsVersion in ['2026-12-24']
         && data.termsAcceptedAt == request.time;
     }
 

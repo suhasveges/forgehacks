@@ -13,6 +13,10 @@
 // visit hides matches like those turned down. (The order is random until the student picks a sort.)
 // The feedback is never shown.
 //
+// Sort by > Closest to my goals: Waypoint's on-device AI (js/goals-ai.js, js/goals-match.js) orders
+// the matches by how close they are to the goals sentence in the student's profile, combined with
+// keyword search. It runs in the browser; the goals sentence is not sent to any AI service.
+//
 // account-ui.js sends a 'waypoint:account' event with { user, profile } after sign-in,
 // after each profile save, and after sign-out. Student text is written with textContent only.
 import { findMatches, tagLabel } from './matching.js';
@@ -21,6 +25,8 @@ import { openOverview } from './overview.js';
 import { OPPORTUNITIES } from './opportunities-data.js';
 import { learn, rank } from './personalize.js';
 import { SORTS, sortChoices, skillChoices, randomOrder, applyChoices } from './sort-matches.js';
+import { goalScores } from './goals-ai.js';
+import { keywordIndex, keywordScores, combineScores, goalTopics } from './goals-match.js';
 import {
   saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine,
   listFeedback, setFeedback, clearFeedback, MAX_REASON_LENGTH,
@@ -95,6 +101,10 @@ let undoHide = null; // { id, title, wasSaved, text }: the match just hidden, wh
 // The Sort by and Skill menus, one pair for each kind tab: kind -> { sort, skill } (null = nothing chosen).
 let choices = {};
 let query = ''; // the search box above the matches (name, organization or summary)
+// Closest to my goals: the goals sentence it was worked out for, and how far it got.
+// status: 'loading' | 'ready' | 'failed'; ai: id -> { score, topics } once ready.
+let goalsAI = { text: null, status: 'loading', progress: 0, ai: null };
+let wordIndex = null; // keyword counts for the listings, made the first time they're needed
 // Decides the "random" order of the matches. Read once, so Save, thumbs and tab switches never reshuffle them.
 // (A test can set window.waypointSeed to get the same order every time.)
 const SEED = window.waypointSeed ?? Math.random();
@@ -311,6 +321,42 @@ function drawMatchTools(skills, picked) {
     ...(filter !== 'community' ? [menu('skill', 'Skill', 'Any skill', skills.map((k) => [k, tagLabel(k)]))] : []));
 }
 
+// ---------- Closest to my goals (Waypoint's on-device AI) ----------
+const goalsLoadingText = () => `Waypoint's AI is reading your goal on this device…${goalsAI.progress ? ` ${Math.round(goalsAI.progress * 100)}%.` : ''} The first time, it downloads about 23 MB; after that it's quick.`;
+
+// Starts working out the scores for this goals sentence (once per sentence), then redraws.
+function startGoals(goals) {
+  if (goalsAI.text === goals) return;
+  goalsAI = { text: goals, status: 'loading', progress: 0, ai: null };
+  goalScores(goals, (p) => {
+    if (goalsAI.text !== goals) return;
+    goalsAI.progress = p;
+    const line = app.querySelector('[data-goals-progress]');
+    if (line) line.textContent = goalsLoadingText();
+  }).then((ai) => {
+    if (goalsAI.text === goals) { goalsAI = { ...goalsAI, status: 'ready', ai }; render(); }
+  }).catch(() => {
+    if (goalsAI.text === goals) { goalsAI = { ...goalsAI, status: 'failed' }; render(); }
+  });
+}
+
+// The line above the list while this sort is on: loading, the goal it's sorted by, or why it can't.
+function drawGoalsStatus(on, goals) {
+  const box = app.querySelector('[data-goals-status]');
+  box.hidden = !on || !goals;
+  if (box.hidden) { box.replaceChildren(); return; }
+  if (goalsAI.status === 'loading') {
+    box.replaceChildren(h('p', { 'data-goals-progress': '', text: goalsLoadingText() }));
+  } else if (goalsAI.status === 'failed') {
+    box.replaceChildren(
+      h('p', { text: "Couldn't load Waypoint's on-device AI, so your matches are in the usual order. Everything else still works." }),
+      h('button', { type: 'button', class: 'button button-small button-quiet', 'data-goals-retry': '', text: 'Try again' }));
+  } else {
+    box.replaceChildren(h('p', {}, 'Closest first to your goal: ', h('q', { text: goals })),
+      h('p', { class: 'fine', text: "Waypoint's AI works this out on your device, so your goal isn't sent to any AI service. Who can apply is still decided by each listing's rules." }));
+  }
+}
+
 // The search box: every word typed must be in the listing's name, organization or summary.
 function fitsQuery(m) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -353,7 +399,26 @@ function drawMatches() {
   choices[filter] ||= { sort: null, skill: null };
   const active = { sort: choices[filter].sort, skill: skills.includes(choices[filter].skill) ? choices[filter].skill : null };
   drawMatchTools(skills, active);
-  const shown = applyChoices(randomOrder(ofKind, SEED), active);
+  // Closest to my goals: the AI's scores combined with keyword search, for this kind's matches.
+  const goals = profile.goals?.trim() || '';
+  const byGoals = active.sort === 'goals';
+  let scores = null;
+  if (byGoals && goals) {
+    startGoals(goals);
+    if (goalsAI.status === 'ready') {
+      wordIndex ||= keywordIndex(OPPORTUNITIES);
+      scores = combineScores(goalsAI.ai, keywordScores(goals, wordIndex), ofKind.map((m) => m.id));
+    }
+  }
+  drawGoalsStatus(byGoals, goals);
+  if (byGoals && !goals) {
+    note.textContent = '';
+    list.replaceChildren(h('li', { class: 'empty' },
+      h('p', { text: "Add a sentence about your goals to your profile, and Waypoint's on-device AI will put the matches closest to it first." }),
+      h('button', { type: 'button', class: 'button button-small button-primary', 'data-open': 'edit', text: 'Add my goals' })));
+    return;
+  }
+  const shown = applyChoices(randomOrder(ofKind, SEED), active, scores);
   note.textContent = [
     VIEW_NOTES[view],
     'A yellow ring means the deadline is less than 30 days away.',
@@ -382,6 +447,9 @@ function drawMatches() {
       difficultyLine(m),
       // One sentence on what it is; why the student matches opens in its own window (showWhyMatch).
       h('p', { class: 'match-summary', text: m.summary }),
+      // Sorted by goals: the listing's own topics that the AI found close to the goal.
+      scores && goalTopics(m, scores).length > 0 && h('p', { class: 'match-goal' },
+        h('span', { class: 'match-goal-label', text: 'Close to your goal: ' }), goalTopics(m, scores).join(' and ')),
       h('p', { class: 'match-format' }, h('span', { class: 'format-tag', text: FORMATS[m.format] })),
       h('p', { class: 'match-why-open' },
         h('button', { type: 'button', class: 'link link-small', 'data-why-match': m.id, 'aria-haspopup': 'dialog', text: 'Why you match and what to do' }))),
@@ -749,7 +817,7 @@ app.addEventListener('click', (e) => {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
   }
-  const t = e.target.closest('[data-clear-search], [data-clear-choices], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-month-go], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-clear-search], [data-clear-choices], [data-goals-retry], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-month-go], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
   if ('clearSearch' in d) {
@@ -759,6 +827,10 @@ app.addEventListener('click', (e) => {
     app.querySelector('[data-search]').focus();
   } else if ('clearChoices' in d) {
     choices[filter] = { sort: null, skill: null };
+    drawMatches();
+    app.querySelector('[data-sort]')?.focus();
+  } else if ('goalsRetry' in d) {
+    goalsAI = { text: null, status: 'loading', progress: 0, ai: null }; // forget the failure
     drawMatches();
     app.querySelector('[data-sort]')?.focus();
   } else if (d.save) {
