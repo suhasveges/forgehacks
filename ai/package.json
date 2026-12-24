@@ -5,7 +5,8 @@
   "description": "Build-time AI tools: embed the listings for on-device goal matching, and measure how well it works.",
   "scripts": {
     "embed": "node embed-listings.mjs",
-    "eval": "node goals-eval.mjs"
+    "eval": "node goals-eval.mjs",
+    "keystones": "node find-keystones.mjs"
   },
   "devDependencies": {
     "@huggingface/transformers": "4.3.2"
