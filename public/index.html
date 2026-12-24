@@ -148,6 +148,25 @@
       <article class="match-card" aria-label="Sample match" data-sample-match></article>
     </section>
 
+    <section class="ai-section" aria-labelledby="ai-title">
+      <h2 id="ai-title" class="section-title">Waypoint's AI reads your goals, on your device</h2>
+      <p class="section-lede">Write what you want to do in your own words. A small AI model running in your browser puts the matches closest to it first and names the topics that made them close. The rules still decide who can apply.</p>
+      <ul class="ai-points">
+        <li>
+          <h3>Your goal stays with you</h3>
+          <p>The model downloads once and runs on your device. What you write isn't sent to any AI service.</p>
+        </li>
+        <li>
+          <h3>Measured, not guessed</h3>
+          <p>On 20 test goals it put a right answer in the top 5 for 83% of them, against 53% for keyword search and 10% for random order.</p>
+        </li>
+        <li>
+          <h3>Within reach</h3>
+          <p>Below your matches: what opens up for you in a later grade, at an older age or with a slightly higher GPA. Never what you can't change.</p>
+        </li>
+      </ul>
+    </section>
+
     <section class="steps-section" aria-labelledby="steps-title">
       <h2 id="steps-title" class="section-title">How it works</h2>
       <ol class="steps">
@@ -161,7 +180,7 @@
         </li>
         <li>
           <h3>Read your matches</h3>
-          <p>Sort them by deadline, difficulty or your skills, each with the reasons you qualify.</p>
+          <p>Sort them by your goal, deadline, difficulty or skills, each with the reasons you qualify.</p>
         </li>
         <li>
           <h3>Save and track</h3>
@@ -227,7 +246,10 @@
 
     <!-- Only while trying the sample student (js/demo.js) -->
     <div class="demo-banner" data-show="demo" data-demo-banner tabindex="-1" role="region" aria-label="Sample student">
-      <p><strong>You're trying Waypoint as Alex, a sample 10th grader in Texas.</strong> These are real listings. Nothing you do here is saved.</p>
+      <div class="demo-banner-text">
+        <p><strong>You're trying Waypoint as Alex, a sample 10th grader in Texas.</strong> These are real listings. Nothing you do here is saved.</p>
+        <p class="demo-goal">Alex's goal: <q data-demo-goal></q> <button type="button" class="link" data-goals-try>Sort Alex's matches by this goal</button> <span class="fine">(Waypoint's on-device AI)</span></p>
+      </div>
       <div class="demo-banner-buttons">
         <button type="button" class="button button-primary button-small" data-demo-end data-open="signup">Sign up free</button>
         <button type="button" class="button button-quiet button-small" data-demo-end>Leave the sample</button>

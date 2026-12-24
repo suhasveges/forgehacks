@@ -847,7 +847,7 @@ app.addEventListener('click', (e) => {
     showOverview(e.target.closest('[data-overview]').dataset.overview);
     return;
   }
-  const t = e.target.closest('[data-clear-search], [data-clear-choices], [data-goals-retry], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-month-go], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
+  const t = e.target.closest('[data-clear-search], [data-clear-choices], [data-goals-try], [data-goals-retry], [data-save], [data-vote], [data-why-cancel], [data-undo-hide], [data-accept], [data-filter], [data-view], [data-month], [data-month-go], [data-mine-add], [data-mine-cancel], [data-edit], [data-finish], [data-remove], [data-remove-yes], [data-remove-no], [data-hours], [data-todo-delete]');
   if (!t) return;
   const d = t.dataset;
   if ('clearSearch' in d) {
@@ -859,6 +859,15 @@ app.addEventListener('click', (e) => {
     choices[filter] = { sort: null, skill: null };
     drawMatches();
     app.querySelector('[data-sort]')?.focus();
+  } else if ('goalsTry' in d) {
+    // The sample student's banner: sort the kind on screen by Alex's goal, then show the result.
+    // It sits above the tabs, not inside one, so it may bring back the Matches tab.
+    tab = 'matches';
+    drawTabs();
+    if (!(filter in TYPES)) drawMatches(); // picks the kind on screen
+    choices[filter] = { sort: 'goals', skill: null };
+    drawMatches();
+    app.querySelector('[data-goals-status]')?.scrollIntoView({ block: 'center' });
   } else if ('goalsRetry' in d) {
     goalsAI = { text: null, status: 'loading', progress: 0, ai: null }; // forget the failure
     drawMatches();

@@ -3,7 +3,7 @@
 Our project for [ForgeHacks](https://devpost.com) 2026 (Dec 20–27, "AI for real problems").
 **Live site:** https://forgehacks-2026.web.app
 
-**Try it without an account:** open the live site and press **Try it as a sample student**. It opens the real app as Alex, a 10th grader in Texas, with real listings. Nothing is saved.
+**Try it without an account:** open the live site and press **Try it as a sample student**. It opens the real app as Alex, a 10th grader in Texas, with real listings. Nothing is saved. To see the AI, press **Sort Alex's matches by this goal** in the yellow banner; scroll below the matches for **Within reach**.
 
 Waypoint helps students find scholarships, competitions, internships and volunteering they would otherwise never hear about. It matches real, hand-checked listings to each student's profile, explains which rules they meet, and keeps what they got into in one Tracker. Its AI runs on the student's own device: it reads the goal they write in their own words and puts the closest opportunities first, without sending that goal to any AI service.
 
@@ -17,7 +17,7 @@ Waypoint helps students find scholarships, competitions, internships and volunte
 - **Safe for students:** 13 and older, Terms and Privacy Policy, every database rule tested, no ads or tracking.
 
 > **Status:** live at the link above. Sign-up and sign-in (email or Google), matches, saves, thumbs, the Tracker and the calendar all work and are kept in the account.
-> Tested: unit (72), Firestore rules (25), account and Tracker against the emulators (19), and browser tests in a real Chromium (507 checks), all passing. The AI is measured separately (below).
+> Tested: unit (72), Firestore rules (25), account and Tracker against the emulators (19), and browser tests in a real Chromium (512 checks), all passing. The AI is measured separately (below).
 
 ## The AI: how it works and how well it works
 **What it does.** A sentence-embedding model ([all-MiniLM-L6-v2](https://huggingface.co/Xenova/all-MiniLM-L6-v2), 8-bit, about 23 MB, Apache-2.0) turns text into 384 numbers so that texts with similar meanings get similar numbers. Each listing's name, summary and topics were turned into numbers ahead of time ([public/js/listing-vectors.json](public/js/listing-vectors.json), 83 KB, made by [ai/embed-listings.mjs](ai/embed-listings.mjs)). When a student picks *Closest to my goals*, [Transformers.js](https://huggingface.co/docs/transformers.js) runs the same model in a background thread in their browser ([public/js/goals-worker.js](public/js/goals-worker.js)) on just their goal, and [public/js/goals-match.js](public/js/goals-match.js) compares it with every listing. That order is merged with plain keyword search using reciprocal rank fusion, a standard way to merge two rankings (nothing tuned).

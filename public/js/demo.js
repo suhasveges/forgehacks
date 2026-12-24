@@ -13,6 +13,7 @@ function startDemo() {
   body.dataset.auth = 'signed-in';
   document.querySelector('.account-first').textContent = 'Sample';
   document.querySelector('.account-initial').textContent = 'S';
+  document.querySelector('[data-demo-goal]').textContent = SAMPLE.goals;
   document.dispatchEvent(new CustomEvent('waypoint:account', { detail: { user: { uid: 'sample', demo: true }, profile: SAMPLE } }));
   window.scrollTo({ top: 0 });
   document.querySelector('[data-demo-banner]')?.focus();
