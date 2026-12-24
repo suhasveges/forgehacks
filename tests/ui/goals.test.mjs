@@ -94,6 +94,22 @@ await sortMenu.selectOption('');
 await expect(status.isHidden().then(async (h) => h && (await app.locator('.match-goal').count()) === 0), 'back to "Choose": the goals line and topics go away');
 await page.context().close();
 
+// ---------- Judges find it: the signed-out page and the sample's banner point to it ----------
+page = await newPage();
+await page.goto(HOME);
+await expect(page.locator('main.about #ai-title').textContent().then((t) => t.includes('on your device')), 'signed out: a section says the AI reads your goals on your device');
+await startSample(page);
+const banner = page.locator('[data-demo-banner]');
+await expect(banner.locator('[data-demo-goal]').textContent().then((t) => t === SAMPLE.goals), "the sample's banner quotes Alex's goal");
+await page.locator('[data-tab="calendar"]').first().click();
+await banner.getByRole('button', { name: "Sort Alex's matches by this goal" }).click();
+await page.waitForFunction(() => /Closest first/.test(document.querySelector('[data-goals-status]').textContent));
+await expect(page.locator('[data-panel="matches"]').isVisible(), '...its button brings back Matches');
+await expect(page.locator('main.app').getByLabel('Sort by').inputValue().then((v) => v === 'goals'), '...with Sort by set to "Closest to my goals"');
+const kindShown = await page.locator('main.app [data-filter][aria-pressed="true"]').getAttribute('data-filter');
+await expect(page.locator('main.app .match-title').allTextContents().then((t) => JSON.stringify(t) === JSON.stringify(expected(SAMPLE, kindShown, SAMPLE.goals).titles)), `...and the ${kindShown} matches in the AI + keyword order`);
+await page.context().close();
+
 // ---------- The model can't load (offline, or a school network blocks it) ----------
 page = await newPage({ standIn: false });
 await page.route(/huggingface\.co|cdn\.jsdelivr\.net/, (route) => route.abort());

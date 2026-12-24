@@ -348,3 +348,10 @@
 - Why: most listings (72 of 124) start at grade 11 or later, so 9th and 10th graders saw little. Research on "what would I need to change" explanations warns against suggesting things people can't change, hence the rules above.
 - Plain code, no AI. `public/js/within-reach.js` is pure; names open the overview like a match. Nothing new is kept, so the Privacy Policy is unchanged.
 - Tests: `tests/unit/within-reach.test.js` (6 tests, incl. every grade × 5 states on the real listings: each item would match once its one thing is fixed; fails if the state rule is removed), `tests/ui/within-reach.test.mjs` (14 checks).
+
+## 2026-12-24: Judges can find the AI
+- The signed-out page had no word about the AI or Within reach, and the AI is a sort you have to pick, so a judge could miss both. Added a short section "Waypoint's AI reads your goals, on your device" (goal stays on the device, the measured 83% vs 53% vs 10%, Within reach) and "your goal" in How it works.
+- The sample student's banner now quotes Alex's goal with a "Sort Alex's matches by this goal" button that turns the AI sort on.
+- If the eval numbers change, change them in the README and in that section of `index.html`.
+- Tests: 5 new browser checks (512 in all), all passing; the button check was shown to fail when the button is broken.
+- Still to do by the team: parent/guardian permission, check the eval labels, make the GitHub repo public (it's private, and judges need to see the code), the video.
