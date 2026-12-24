@@ -355,3 +355,12 @@
 - If the eval numbers change, change them in the README and in that section of `index.html`.
 - Tests: 5 new browser checks (512 in all), all passing; the button check was shown to fail when the button is broken.
 - Still to do by the team: parent/guardian permission, check the eval labels, make the GitHub repo public (it's private, and judges need to see the code), the video.
+
+## 2026-12-24: ready for real testers (check of the live site)
+- All tests pass: unit 72, rules 25, auth 19, browser 512 checks (run on port 8085 because 8080 was taken on Suhas's Mac).
+- The live site is the same as main (compared file by file).
+- Listings: 124, none past its deadline, all checked Dec 22–23. The link check found 119 of 124 links fine (the other 5 block robots; they were checked by hand before). Re-read 7 official pages by hand (3 flagged "page changed": Indiana Senate Page, TEXAS Grant, Vermont Grant; 4 due within 14 days: Amazon Future Engineer, GE-Reagan, Taco Bell Live Más, Audubon bird count). All still say what the listings say; the "changes" were holiday banners and news.
+- Live-site run in a real browser with a throwaway account (deleted after): the sample student's real AI model loaded in 2.3 s; sign-up, matches (42 for an 11th grader in Texas), Save, "I got in" → Tracker, Tracker kept after a reload, no sideways scroll at 360px, Delete account; no console errors.
+- New `docs/testing-guide.md`: a 10-minute task list and 4 questions to send testers with the link.
+- Not checked by a robot: Google sign-in on the live site (needs a real Google account). Do it once by hand before sending the link.
+- Still to do by the team: parent/guardian permission, check the eval labels, make the GitHub repo public, the video.
