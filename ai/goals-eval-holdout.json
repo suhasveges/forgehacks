@@ -1,0 +1,25 @@
+{
+  "about": "A second, separate set: 20 new goals labeled by hand after the first results on goals-eval-set.json and before trying to combine the AI with keyword search, so the method was chosen without seeing these. Same rules as goals-eval-set.json.",
+  "cases": [
+    { "goal": "I want to code games and maybe work at a tech company.", "state": "TX", "relevant": ["us-usa-computing-olympiad-2027", "us-hack-club-hackathons-2027", "us-amazon-future-engineer-scholarship-2027"] },
+    { "goal": "Science fair is my thing.", "state": "TX", "relevant": ["us-jshs-2027", "us-toshiba-exploravision-2027"] },
+    { "goal": "I want to give back by working with animals and nature.", "state": "TX", "relevant": ["us-audubon-christmas-bird-count-2027", "us-volunteer-gov-public-lands-2027", "us-youth-conservation-corps-2027"] },
+    { "goal": "I'm a sophomore who wants a summer job outside.", "state": "TX", "relevant": ["us-youth-conservation-corps-2027"] },
+    { "goal": "I want to argue about laws and learn how government works.", "state": "TX", "relevant": ["us-jfk-profile-in-courage-essay-2027", "us-cspan-studentcam-2027"] },
+    { "goal": "I want to teach people about recycling and pollution.", "state": "TX", "relevant": ["us-presidents-environmental-youth-award-2027", "us-blue-planet-awareness-contest-2027"] },
+    { "goal": "I want to be a journalist.", "state": "TX", "relevant": ["us-cspan-studentcam-2027", "us-scholastic-art-writing-awards-2027"] },
+    { "goal": "I'm good with numbers and want to use math on real problems.", "state": "TX", "relevant": ["us-m3-math-modeling-challenge-2027"] },
+    { "goal": "I want to raise money to fight hunger.", "state": "TX", "relevant": ["us-sodexo-stop-hunger-youth-grants-2027", "us-feeding-america-food-bank-volunteering-2027"] },
+    { "goal": "I'm an artist who cares about the environment.", "state": "TX", "relevant": ["us-blue-planet-awareness-contest-2027", "us-junior-duck-stamp-contest-2027"] },
+    { "goal": "I want to spend the summer doing research at a university.", "state": "TX", "relevant": ["us-army-stem-internships-2027", "us-afrl-scholars-program-2027", "us-mit-llrise-2027"] },
+    { "goal": "I'm a junior with strong grades from a low-income family and I'm aiming for top colleges.", "state": "TX", "relevant": ["us-questbridge-college-prep-scholars-2027"] },
+    { "goal": "I want to be a nurse or work in a hospital someday.", "state": "MD", "relevant": ["us-nih-summer-internship-program-2027"] },
+    { "goal": "I want to start a nonprofit or a social enterprise.", "state": "TX", "relevant": ["us-diamond-challenge-2027", "us-gloria-barron-prize-2027"] },
+    { "goal": "I want to recite poems in a competition.", "state": "TX", "relevant": ["us-poetry-out-loud-2027"] },
+    { "goal": "I want to help count animals for scientists.", "state": "TX", "relevant": ["us-audubon-christmas-bird-count-2027", "us-nasa-citizen-science-2027"] },
+    { "goal": "I want a paid job helping at the legislature.", "state": "WA", "relevant": ["wa-legislative-page-program-2027"] },
+    { "goal": "I want free college tuition in my state if I keep my grades up.", "state": "GA", "relevant": ["ga-hope-scholarship-2027"] },
+    { "goal": "I want to film a short video about an issue Congress should fix.", "state": "TX", "relevant": ["us-cspan-studentcam-2027"] },
+    { "goal": "I want to make blankets for children in need.", "state": "TX", "relevant": ["us-project-linus-2027"] }
+  ]
+}

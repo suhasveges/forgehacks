@@ -111,7 +111,7 @@ await expect(app.getByLabel('Sort by').count().then((n) => n === 1), '...the Sor
 await expect(app.getByLabel('Skill').count().then((n) => n === 1), '...and so does the Skill menu');
 await expect(Promise.all([app.getByLabel('Search your matches').boundingBox(), app.locator('.match').first().boundingBox()]).then(([a, b]) => Math.abs(a.x - b.x) <= 1), '...on the left side: the search box lines up with the list');
 await expect(Promise.all([app.getByLabel('Search your matches').boundingBox(), sortMenu.boundingBox()]).then(([a, b]) => b.x > a.x && Math.abs(a.y - b.y) <= 1), '...and Sort by sits next to it, in the same row');
-await expect(sortMenu.locator('option').allTextContents().then((t) => t.join('|') === ['Choose', ...Object.values(SORTS)].join('|')), '...the sort menu offers Choose and the five sorts');
+await expect(sortMenu.locator('option').allTextContents().then((t) => t.join('|') === ['Choose', ...Object.values(SORTS)].join('|')), '...the sort menu offers Choose and the six sorts');
 const mySkills = skillChoices(schols, ['robotics', 'environment']);
 await expect(skillMenu.locator('option').allTextContents().then((t) => t.join('|') === ['Any skill', ...mySkills.map(tagLabel)].join('|')), `...the skill menu offers Any skill and Ana's skills the scholarships use (${mySkills.join(', ')})`);
 // The behaviour checks run on Ana's Competitions (16 of them: 4 competitive, 4 beginner, 3 due soon, a skill on 4), where every sort has something to show.
@@ -148,7 +148,7 @@ await expect(Promise.all([sortMenu.inputValue(), skillMenu.inputValue()]).then((
 await sortMenu.selectOption('deadline');
 await skillMenu.selectOption('environment');
 await app.locator('[data-filter="community"]').click();
-await expect(sortMenu.locator('option').allTextContents().then((t) => t.join('|') === 'Choose|Deadline, soonest first|Yellow ring only'), 'on Volunteering the sort menu has only Choose, Deadline and Yellow ring');
+await expect(sortMenu.locator('option').allTextContents().then((t) => t.join('|') === 'Choose|Closest to my goals|Deadline, soonest first|Yellow ring only'), 'on Volunteering the sort menu has only Choose, Closest to my goals, Deadline and Yellow ring');
 await expect(skillMenu.count().then((n) => n === 0), '...and there is no Skill menu');
 await expect(app.locator('[data-match-tools] select').count().then((n) => n === 1), '...just the one menu');
 await expect(app.locator('[data-match-tools]').textContent().then((t) => !t.includes('false')), '...and no stray "false" next to it');

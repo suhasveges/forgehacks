@@ -1584,3 +1584,12 @@ a.settings-row { text-decoration: none; }
 @media (max-width: 30rem) {
   .overview-facts > div, .overview-contact li { grid-template-columns: minmax(0, 1fr); gap: 0.1rem; }
 }
+
+/* Sort by > Closest to my goals (js/app-home.js): the status line above the list, and each card's
+   line from the listing that is closest to the student's goal. */
+.goals-status { display: grid; gap: 0.35rem; justify-items: start; margin: 0 0 0.9rem; padding: 0.7rem 0.9rem; border-left: 3px solid var(--sign); background: var(--sign-tint); }
+.goals-status[hidden] { display: none; }
+.goals-status p { margin: 0; }
+.goals-status q { font-weight: 600; }
+.match-goal { margin: 0.35rem 0 0; font-size: 0.92rem; }
+.match-goal-label { font-weight: 700; }
