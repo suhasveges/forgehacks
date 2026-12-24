@@ -1593,3 +1593,15 @@ a.settings-row { text-decoration: none; }
 .goals-status q { font-weight: 600; }
 .match-goal { margin: 0.35rem 0 0; font-size: 0.92rem; }
 .match-goal-label { font-weight: 700; }
+
+/* Within reach (js/within-reach.js, drawn by js/app-home.js): below the matches of each kind. */
+.reach { margin-top: 2rem; padding-top: 1.2rem; border-top: 2px dashed var(--rule); }
+.reach[hidden] { display: none; }
+.reach-title { margin: 0 0 0.3rem; font-size: var(--step-1); }
+.reach-note { margin: 0 0 0.8rem; color: var(--ink-soft); max-width: 60ch; }
+.reach-group { margin: 1rem 0 0.4rem; font-size: var(--step-0); }
+.reach-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.5rem; }
+.reach-list li { display: grid; gap: 0.1rem; padding: 0.6rem 0.8rem; border: 1px solid var(--rule); background: var(--sheet); }
+.reach-list .title-button { justify-self: start; text-align: left; }
+.reach-why { font-weight: 700; font-size: 0.92rem; }
+.reach-value { color: var(--ink-soft); font-size: 0.92rem; }

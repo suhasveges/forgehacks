@@ -26,6 +26,7 @@ import { OPPORTUNITIES } from './opportunities-data.js';
 import { learn, rank } from './personalize.js';
 import { SORTS, sortChoices, skillChoices, randomOrder, applyChoices } from './sort-matches.js';
 import { goalScores } from './goals-ai.js';
+import { findWithinReach, groupWithinReach, reachLine } from './within-reach.js';
 import { keywordIndex, keywordScores, combineScores, goalTopics } from './goals-match.js';
 import {
   saveOpportunity, unsaveOpportunity, listSaved, listMine, addMine, newMineId, updateMine, removeMine,
@@ -105,6 +106,7 @@ let query = ''; // the search box above the matches (name, organization or summa
 // status: 'loading' | 'ready' | 'failed'; ai: id -> { score, topics } once ready.
 let goalsAI = { text: null, status: 'loading', progress: 0, ai: null };
 let wordIndex = null; // keyword counts for the listings, made the first time they're needed
+let reach = { profile: null, items: [] }; // "Within reach" for this profile, worked out once per profile
 // Decides the "random" order of the matches. Read once, so Save, thumbs and tab switches never reshuffle them.
 // (A test can set window.waypointSeed to get the same order every time.)
 const SEED = window.waypointSeed ?? Math.random();
@@ -357,6 +359,30 @@ function drawGoalsStatus(on, goals) {
   }
 }
 
+// ---------- Within reach: one step away (js/within-reach.js) ----------
+function withinReach() {
+  if (reach.profile !== profile) reach = { profile, items: findWithinReach(profile, undefined, new Date(), new Set(allMatches.map((m) => m.id))) };
+  return reach.items;
+}
+
+// Below the list: this kind's listings that open later (a higher grade or age) or need a little higher GPA.
+function drawWithinReach(items) {
+  const box = app.querySelector('[data-reach]');
+  box.hidden = !items.length;
+  if (!items.length) { box.replaceChildren(); return; }
+  box.replaceChildren(
+    h('h3', { id: 'reach-title', class: 'reach-title', text: `Within reach: ${plural(items.length, `more ${TYPES[filter].label.toLowerCase()}`, `more ${TYPES[filter].noun}`)}` }),
+    h('p', { class: 'reach-note', text: "You can't apply to these yet, but you're one step away. Waypoint only counts what will change, like your grade, or what you can change, like your GPA; never where you live." }),
+    ...groupWithinReach(items).flatMap((g) => [
+      h('h4', { class: 'reach-group', text: g.title }),
+      h('ul', { class: 'reach-list' }, g.items.map((m) => h('li', { 'data-reach-item': m.id },
+        titleButton(m.id, m.title),
+        // The group heading already says the grade; a GPA or age line adds the details.
+        m.reach.kind !== 'grade' && h('span', { class: 'reach-why', text: reachLine(m.reach) }),
+        m.value && h('span', { class: 'reach-value', text: m.value })))),
+    ]));
+}
+
 // The search box: every word typed must be in the listing's name, organization or summary.
 function fitsQuery(m) {
   const words = query.toLowerCase().split(/\s+/).filter(Boolean);
@@ -380,6 +406,7 @@ function drawMatches() {
 
   const list = app.querySelector('[data-match-list]');
   const note = app.querySelector('[data-match-note]');
+  app.querySelector('[data-reach]').hidden = true; // drawn again below once the matches are known
   // After hiding a match, its note offers Undo.
   app.querySelector('[data-match-status]').replaceChildren(matchStatus,
     ...(undoHide && undoHide.text === matchStatus ? [' ', h('button', { type: 'button', class: 'link link-small', 'data-undo-hide': undoHide.id, text: 'Undo' })] : []));
@@ -419,6 +446,9 @@ function drawMatches() {
     return;
   }
   const shown = applyChoices(randomOrder(ofKind, SEED), active, scores);
+  // Within reach shows under all of this kind's matches (not the Saved or Due soon views), searched like them.
+  const later = view === 'all' ? withinReach().filter((m) => m.type === filter && fitsQuery(m) && (!active.skill || m.tags.includes(active.skill))) : [];
+  drawWithinReach(later);
   note.textContent = [
     VIEW_NOTES[view],
     'A yellow ring means the deadline is less than 30 days away.',
