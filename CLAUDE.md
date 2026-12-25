@@ -7,7 +7,7 @@ Current state: `public/index.html` is the homepage. Signed out it is a descripti
 
 ## Tech and budget
 - Frontend: plain HTML, CSS and JavaScript in `public/` (no build step). Firebase JS SDK loaded from gstatic, version 13.5.1.
-- Backend: Firebase project `forgehacks-2026` (Authentication: Email/Password + Google; Firestore in nam5; Hosting at https://forgehacks-2026.web.app).
+- Backend: Firebase project `forgehacks-2026` (Authentication: Email/Password + Google; Firestore in nam5; Hosting site `waypoint-2026` at https://waypoint-2026.web.app; the old https://forgehacks-2026.web.app is the same project's first site).
 - Free Spark plan only. No Cloud Functions or anything that needs billing. Ask the team before adding any paid service.
 - AI features: any AI API key must NEVER be in `public/` or committed. Put it in `.env.local` (git-ignored). A key in browser code is public to everyone, so calls to paid AI APIs need a server-side piece. Check the provider's age rules (many require 18+).
 

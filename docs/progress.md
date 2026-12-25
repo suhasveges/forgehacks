@@ -355,3 +355,8 @@
 - If the eval numbers change, change them in the README and in that section of `index.html`.
 - Tests: 5 new browser checks (512 in all), all passing; the button check was shown to fail when the button is broken.
 - Still to do by the team: parent/guardian permission, check the eval labels, make the GitHub repo public (it's private, and judges need to see the code), the video.
+
+## Site address renamed to Waypoint
+- Added a second Hosting site, `waypoint-2026`, and deployed to it: https://waypoint-2026.web.app (`waypoint` and `waypoint-app` were already taken by other projects). `firebase.json` now has `"site": "waypoint-2026"`, so `firebase deploy` goes there. The project ID `forgehacks-2026` can't be renamed.
+- The old https://forgehacks-2026.web.app still works but is no longer updated.
+- Still to do in the Firebase console: Authentication > Settings > Authorized domains > add `waypoint-2026.web.app` (needed for Google sign-in).

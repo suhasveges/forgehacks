@@ -1,5 +1,6 @@
 {
   "hosting": {
+    "site": "waypoint-2026",
     "public": "public",
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "headers": [
