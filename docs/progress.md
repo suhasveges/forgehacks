@@ -356,6 +356,10 @@
 - Tests: 5 new browser checks (512 in all), all passing; the button check was shown to fail when the button is broken.
 - Still to do by the team: parent/guardian permission, check the eval labels, make the GitHub repo public (it's private, and judges need to see the code), the video.
 
+## Site address renamed to Waypoint
+- Added a second Hosting site, `waypoint-2026`, and deployed to it: https://waypoint-2026.web.app (`waypoint` and `waypoint-app` were already taken by other projects). `firebase.json` now has `"site": "waypoint-2026"`, so `firebase deploy` goes there. The project ID `forgehacks-2026` can't be renamed.
+- The old https://forgehacks-2026.web.app still works but is no longer updated.
+- Still to do in the Firebase console: Authentication > Settings > Authorized domains > add `waypoint-2026.web.app` (needed for Google sign-in).
 ## 2026-12-24: ready for real testers (check of the live site)
 - All tests pass: unit 72, rules 25, auth 19, browser 512 checks (run on port 8085 because 8080 was taken on Suhas's Mac).
 - The live site is the same as main (compared file by file).

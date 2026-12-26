@@ -1,7 +1,7 @@
 # Waypoint
 
 Our project for [ForgeHacks](https://devpost.com) 2026 (Dec 20–27, "AI for real problems").
-**Live site:** https://forgehacks-2026.web.app
+**Live site:** https://waypoint-2026.web.app
 
 **Try it without an account:** open the live site and press **Try it as a sample student**. It opens the real app as Alex, a 10th grader in Texas, with real listings. Nothing is saved. To see the AI, press **Sort Alex's matches by this goal** in the yellow banner; scroll below the matches for **Within reach**.
 

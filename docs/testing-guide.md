@@ -2,7 +2,7 @@
 
 Thanks for helping! Waypoint finds scholarships, competitions, internships and volunteering you can actually apply for, explains why each one fits you, and keeps track of your deadlines.
 
-**Open:** https://forgehacks-2026.web.app (a phone or a computer both work)
+**Open:** https://waypoint-2026.web.app (a phone or a computer both work)
 
 ## Try these (about 10 minutes)
 1. **Look first, no account:** press "Try it as a sample student", then "Sort Alex's matches by this goal". The first time, it downloads a small AI model (about 23 MB), so give it a few seconds. Then press "Leave the sample".
