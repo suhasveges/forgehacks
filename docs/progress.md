@@ -368,3 +368,8 @@
 - New `docs/testing-guide.md`: a 10-minute task list and 4 questions to send testers with the link.
 - Not checked by a robot: Google sign-in on the live site (needs a real Google account). Do it once by hand before sending the link.
 - Still to do by the team: parent/guardian permission, check the eval labels, make the GitHub repo public, the video.
+
+## 2026-12-28: standard repo files
+- Added `LICENSE` (MIT, Suhas Vegesena and Shlok), `SECURITY.md` (GitHub private vulnerability reporting, now turned on), `CONTRIBUTING.md` (our workflow), `.github/pull_request_template.md` (test checklist) and a License section in the README. Nothing in `public/` changed, so nothing to deploy during judging.
+- GitHub page: website set to https://waypoint-2026.web.app, description updated from the old link, topics added.
+- Still to do: 56 commits are signed "My name" (a computer's git name was never set); still open from Dec 27: Google sign-in on waypoint-2026.web.app fails until `waypoint-2026.web.app` is added under Firebase Authentication > Settings > Authorized domains.
