@@ -47,6 +47,9 @@ const MESSAGES = {
   'auth/popup-blocked': 'Your browser blocked the Google window. Allow pop-ups for this site.',
   'auth/account-exists-with-different-credential': 'This email already uses a different sign-in method.',
   'auth/requires-recent-login': 'For your security, sign in again and then retry.',
+  // This web address isn't on Firebase's authorized domains list (npm run check:live catches it).
+  'auth/unauthorized-domain': 'Google sign-in is not set up for this web address yet. Sign in with your email and password instead.',
+  'auth/operation-not-allowed': 'This way of signing in is turned off right now. Try the other one.',
   'permission-denied': 'That change was not allowed. Check your answers and try again.',
 };
 

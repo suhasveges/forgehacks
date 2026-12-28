@@ -9,6 +9,7 @@
     "test:auth": "firebase emulators:exec --only auth,firestore \"npm --prefix tests/rules run test:auth\"",
     "test:ui": "firebase emulators:exec --only auth,firestore,hosting \"npm --prefix tests/ui test\"",
     "deploy": "firebase deploy --only hosting,firestore",
-    "check:listings": "node scripts/check-listings.mjs listing-check/hashes.json"
+    "check:listings": "node scripts/check-listings.mjs listing-check/hashes.json",
+    "check:live": "node scripts/check-live.mjs"
   }
 }

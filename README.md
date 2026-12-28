@@ -59,7 +59,7 @@ Open http://localhost:5050. On localhost the site uses the **local emulators**, 
 ```
 firebase deploy --only hosting,firestore
 ```
-Run the tests first: `npm run test:unit`, `npm run test:rules`, `npm run test:auth` (see [tests/rules/README.md](tests/rules/README.md)) and `npm run test:ui` (see [tests/ui/README.md](tests/ui/README.md)).
+After deploying, run `npm run check:live`: it checks that every site address loads and is on Firebase's Authorized domains list (Google sign-in fails on an address that isn't). Run the tests first: `npm run test:unit`, `npm run test:rules`, `npm run test:auth` (see [tests/rules/README.md](tests/rules/README.md)) and `npm run test:ui` (see [tests/ui/README.md](tests/ui/README.md)).
 
 ## Team
 Suhas and Shlok.
