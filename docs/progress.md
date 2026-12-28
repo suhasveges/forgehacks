@@ -372,4 +372,9 @@
 ## 2026-12-28: standard repo files
 - Added `LICENSE` (MIT, Suhas Vegesena and Shlok), `SECURITY.md` (GitHub private vulnerability reporting, now turned on), `CONTRIBUTING.md` (our workflow), `.github/pull_request_template.md` (test checklist) and a License section in the README. Nothing in `public/` changed, so nothing to deploy during judging.
 - GitHub page: website set to https://waypoint-2026.web.app, description updated from the old link, topics added.
-- Still to do: 56 commits are signed "My name" (a computer's git name was never set); still open from Dec 27: Google sign-in on waypoint-2026.web.app fails until `waypoint-2026.web.app` is added under Firebase Authentication > Settings > Authorized domains.
+- Still to do: 56 commits are signed "My name" (a computer's git name was never set); the Google sign-in error ("Something went wrong") on waypoint-2026.web.app is fixed: the address is now on Firebase's Authorized domains.
+
+## 2026-12-28: sign-in error fixed, and a check so it can't come back
+- Cause: Google sign-in on https://waypoint-2026.web.app failed with `auth/unauthorized-domain`, because the new address was not on Firebase Authentication's Authorized domains; the app had no message for that code, so it said "Something went wrong". Email sign-in was not affected. The address is now on the list (checked through Firebase's public config).
+- New `npm run check:live` (`scripts/check-live.mjs`): every Hosting address loads and is an authorized domain; exits 1 otherwise (shown failing with a made-up site). Run it after every deploy or new site.
+- `auth.js`: plain messages for `auth/unauthorized-domain` and `auth/operation-not-allowed` instead of "Something went wrong". **Not deployed yet**, on purpose: judging runs Dec 28 - Jan 2, so deploy it after Jan 2 (`firebase deploy --only hosting`, then `npm run check:live`).
