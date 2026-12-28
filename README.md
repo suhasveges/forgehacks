@@ -62,7 +62,7 @@ firebase deploy --only hosting,firestore
 After deploying, run `npm run check:live`: it checks that every site address loads and is on Firebase's Authorized domains list (Google sign-in fails on an address that isn't). Run the tests first: `npm run test:unit`, `npm run test:rules`, `npm run test:auth` (see [tests/rules/README.md](tests/rules/README.md)) and `npm run test:ui` (see [tests/ui/README.md](tests/ui/README.md)).
 
 ## Team
-Suhas and Shlok.
+Suhas Vegesena and Shlok Kansara.
 
 ## License
 Code: [MIT](LICENSE). The AI model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), is Apache-2.0 and is downloaded from Hugging Face, not stored here. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md); to report a security problem, see [SECURITY.md](SECURITY.md).
