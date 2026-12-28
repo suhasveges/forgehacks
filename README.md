@@ -63,3 +63,6 @@ Run the tests first: `npm run test:unit`, `npm run test:rules`, `npm run test:au
 
 ## Team
 Suhas and Shlok.
+
+## License
+Code: [MIT](LICENSE). The AI model, [all-MiniLM-L6-v2](https://huggingface.co/sentence-transformers/all-MiniLM-L6-v2), is Apache-2.0 and is downloaded from Hugging Face, not stored here. Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md); to report a security problem, see [SECURITY.md](SECURITY.md).
