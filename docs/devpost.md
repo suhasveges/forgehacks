@@ -1,14 +1,14 @@
 # Waypoint: Devpost submission draft
 
-Deadline: **Sun Dec 27, 2026, 11:00 AM Texas time** (12:00 PM ET). Video 3 minutes or less. Entrants under 18 need parent/guardian permission. Planned track: **AI + Education**.
+Deadline was **Sun Dec 27, 2026, 11:00 AM Texas time** (12:00 PM ET), now passed. Judging Dec 28 to Jan 2, winners Jan 3. Video 3 minutes or less. Entrants under 18 need parent/guardian permission. Planned track: **AI + Education**.
 
 ## Name and tagline
 **Waypoint**: Scholarships, competitions, internships and volunteering you would never hear about, matched to you, and the AI reads your goals on your own device.
 
 ## Links
 - Live site: https://waypoint-2026.web.app (press "Try it as a sample student": no account needed)
-- Code: https://github.com/suhasveges/forgehacks (**private now; make it public before submitting**)
-- Video: TODO
+- Code: https://github.com/suhasveges/forgehacks (public, MIT license)
+- Video: add the YouTube link here (and on the Devpost page) once it is uploaded
 
 ## Inspiration
 Most students only find the opportunities their school or friends already know about. The deadlines are scattered over hundreds of sites, and many "scholarship" sites are scams. We are high school students and we wanted one place with real, checked listings and a clear "why this fits you".
@@ -56,10 +56,15 @@ Ticking off application steps in the Tracker (needs a Privacy Policy update firs
 ## Built with
 JavaScript, HTML, CSS, Firebase (Auth, Firestore, Hosting), Transformers.js, all-MiniLM-L6-v2, Hugging Face, Playwright
 
-## Before you submit (still open)
-1. Parent/guardian permission (under 18).
-2. Add `waypoint-2026.web.app` to Firebase Authentication > Authorized domains (Google sign-in).
-3. Make the GitHub repo public.
-4. Check the eval labels (`ai/goals-eval-set.json`, `ai/goals-eval-holdout.json`); rerun `npm --prefix ai run eval` if any change and update the numbers in the README and `index.html`.
-5. Record the 3-minute video: sample student, press "Sort Alex's matches by this goal", show Within reach, show a card's "Why you match", show the eval table.
-6. Don't deploy risky changes between Dec 28 and Jan 2 (judging).
+## Status (checked 2026-12-30)
+Done and verified:
+- GitHub repo is **public**, with description, topics, LICENSE, SECURITY.md, CONTRIBUTING.md, issue and PR templates.
+- `waypoint-2026.web.app` and `forgehacks-2026.web.app` load and are on Firebase Authentication > Authorized domains (`npm run check:live`: all good).
+- Tests pass: 72 unit (`npm run test:unit`); the rules, account and browser suites are described in `CONTRIBUTING.md`.
+
+Still only the team can do:
+1. Parent/guardian permission (under 18), if not already given.
+2. Upload the demo video (3 minutes or less) and add its link above and on the Devpost page.
+3. Check the eval labels (`ai/goals-eval-set.json`, `ai/goals-eval-holdout.json`; drafted with Claude). If any change, rerun `npm --prefix ai run eval` and update the numbers in the README and `index.html`.
+
+Rules while judging (until Jan 3): don't deploy risky changes; keep the live site and the sample student stable.
